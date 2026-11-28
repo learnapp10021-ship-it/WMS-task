@@ -89,7 +89,7 @@ export function Nav({ role, badge }: { role: Role; badge: number }) {
   return (
     <>
       {open && <div className="fixed inset-0 z-6 hidden bg-slate-900/30 md:block lg:hidden" aria-hidden="true" onClick={() => setNav(false)} />}
-      <nav id="nav" aria-label="Menu utama" className={`fixed inset-x-0 bottom-0 z-7 flex flex-row border-t border-bd bg-cd pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] shadow-[0_-1px_8px_rgba(15,23,42,.06)] md:inset-x-auto md:inset-y-0 md:left-0 md:flex-col md:border-t-0 md:border-r md:pt-[env(safe-area-inset-top,0px)] md:pr-0 md:shadow-none md:transition-[width] md:duration-200 ${open ? "md:w-64 md:shadow-2xl lg:shadow-none" : "md:w-24"}`}>
+      <nav id="nav" aria-label="Menu utama" className={`fixed inset-x-0 bottom-0 z-7 flex flex-row border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] shadow-[0_-2px_10px_rgba(15,23,42,.08)] md:border-bd md:bg-cd md:inset-x-auto md:inset-y-0 md:left-0 md:flex-col md:border-t-0 md:border-r md:pt-[env(safe-area-inset-top,0px)] md:pr-0 md:shadow-none md:transition-[width] md:duration-200 ${open ? "md:w-64 md:shadow-2xl lg:shadow-none" : "md:w-24"}`}>
         <div className={`hidden h-14 flex-none items-center border-b border-bd md:flex ${open ? "justify-between px-3" : "justify-center"}`}>
           {open ? (
             <>
@@ -108,12 +108,13 @@ export function Nav({ role, badge }: { role: Role; badge: number }) {
             const on = S.tab === k, b = badgeOf(k), hide = over && i >= nPrim;
             return (
               <button type="button" key={k} data-tab={k} aria-label={l} aria-current={on ? "page" : undefined} title={l}
-                className={`relative min-w-0 cursor-pointer select-none items-center justify-center font-medium transition-colors ${hide ? "hidden md:flex" : "flex"} min-h-16 flex-1 flex-col gap-1 px-1 text-[11px] md:min-h-14 md:flex-none md:rounded-xl md:text-[10px] ${open ? "md:min-h-11 md:w-full md:flex-row md:justify-start md:gap-3 md:px-3 md:text-[15px]" : "md:w-full md:gap-0.5 md:py-1.5"} ${on ? "font-semibold text-pri md:bg-pbg" : "text-mut md:hover:bg-bg md:hover:text-tx"}`}
+                className={`relative min-w-0 cursor-pointer select-none items-center justify-center font-medium transition-colors ${hide ? "hidden md:flex" : "flex"} min-h-16 flex-1 flex-col gap-1 px-1 text-[11px] md:min-h-14 md:flex-none md:rounded-xl md:text-[10px] ${open ? "md:min-h-11 md:w-full md:flex-row md:justify-start md:gap-3 md:px-3 md:text-[15px]" : "md:w-full md:gap-0.5 md:py-1.5"} ${on ? "font-semibold text-[#2563eb] md:text-pri md:bg-pbg" : "text-slate-500 md:text-mut md:hover:bg-bg md:hover:text-tx"}`}
                 onClick={() => go(k)}>
-                <span className={`relative grid h-8 w-16 flex-none place-items-center rounded-full transition-colors md:h-auto md:w-auto md:rounded-none ${on ? "bg-pbg md:bg-transparent" : ""}`}>
+                <span className="relative grid h-8 w-16 flex-none place-items-center md:h-auto md:w-auto">
                   <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={ICON[k]} /></svg>
                   {b > 0 && <em className="absolute -top-0.5 right-2 min-w-4.5 rounded-full bg-er px-1 text-center text-[11px] leading-4.5 not-italic text-onp md:hidden">{b}</em>}
                 </span>
+                {on && <i aria-hidden="true" className="absolute inset-x-0 top-0 mx-auto h-[3px] w-10 rounded-b-full bg-[#2563eb] md:hidden" />}
                 <span className={`max-w-full truncate leading-tight ${open ? "md:flex-1 md:text-left" : ""}`}>{l}</span>
                 {b > 0 && <em className={`hidden min-w-4.5 rounded-full bg-er px-1 text-center text-[11px] leading-4.5 not-italic text-onp md:block ${open ? "md:ml-auto" : "md:absolute md:top-1 md:right-1.5"}`}>{b}</em>}
               </button>
@@ -121,8 +122,9 @@ export function Nav({ role, badge }: { role: Role; badge: number }) {
           })}
           {over && (
             <button type="button" data-act="nav-more" aria-label="Lainnya" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)}
-              className={`flex min-h-16 min-w-0 flex-1 cursor-pointer select-none flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors md:hidden ${inMore || more ? "font-semibold text-pri" : "text-mut"}`}>
-              <span className={`grid h-8 w-16 flex-none place-items-center rounded-full transition-colors ${inMore || more ? "bg-pbg" : ""}`}>
+              className={`relative flex min-h-16 min-w-0 flex-1 cursor-pointer select-none flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors md:hidden ${inMore || more ? "font-semibold text-[#2563eb]" : "text-slate-500"}`}>
+              {(inMore || more) && <i aria-hidden="true" className="absolute inset-x-0 top-0 mx-auto h-[3px] w-10 rounded-b-full bg-[#2563eb]" />}
+              <span className="grid h-8 w-16 flex-none place-items-center">
                 <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round" strokeWidth="3"><path d={MORE_D} /></svg>
               </span>
               <span className="leading-tight">Lainnya</span>

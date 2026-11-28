@@ -23,6 +23,7 @@ const EXPECT = { Admin: ["Monitor", "Dashboard", "Selisih", "Hasil", "Data", "Pe
       const labels = await p.locator("#nav button:visible").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
       const want = tabs.length > 5 ? [...tabs.slice(0, 4), "Lainnya"] : tabs; assert.deepEqual(labels, want, `${tag}: isi bilah bawah`);
       assert.equal(await p.locator('[data-act="nav-toggle"]').isVisible(), false, `${tag}: tanpa hamburger di HP`);
+      assert.equal(await p.locator("#nav").evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(255, 255, 255)", `${tag}: bilah bawah putih`);
       for (const b of await p.locator("#nav button:visible").all()) { const bb = await b.boundingBox(); assert.ok(bb.height >= 48 && bb.width >= 48, `${tag}: target sentuh >= 48px (${bb.width}x${bb.height})`); }
       if (tabs.length > 5) { /* Lainnya */
         await p.click('[data-act="nav-more"]'); await p.waitForTimeout(100); assert.ok(await p.locator("#more").isVisible(), `${tag}: sheet Lainnya terbuka`);
@@ -30,7 +31,7 @@ const EXPECT = { Admin: ["Monitor", "Dashboard", "Selisih", "Hasil", "Data", "Pe
         await p.keyboard.press("Escape"); await p.waitForTimeout(80); assert.equal(await p.locator("#more").count(), 0, `${tag}: Escape menutup`);
         await p.click('[data-act="nav-more"]'); await p.click('#more [data-tab="set"]'); await p.waitForTimeout(150);
         assert.equal(await p.locator("#more").count(), 0, `${tag}: sheet tertutup setelah pilih`); assert.match(await p.locator("header").innerText(), /Pengaturan/, `${tag}: pindah ke Pengaturan`);
-        assert.match(await p.locator('[data-act="nav-more"]').getAttribute("class"), /text-pri/, `${tag}: Lainnya aktif saat tab di dalamnya`);
+        assert.match(await p.locator('[data-act="nav-more"]').getAttribute("class"), /font-semibold/, `${tag}: Lainnya aktif saat tab di dalamnya`);
         await p.click('#nav [data-tab="mon"]'); await p.waitForTimeout(100);
       }
     } else {
