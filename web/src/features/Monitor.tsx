@@ -4,7 +4,7 @@ import { fdt, nat } from "../lib/util.ts";
 import { ST } from "../domain/config.ts";
 import { activePics, allRacks, areasOf, conf, dq, entries, hasDif, owner, pname, primary, remain, summary } from "../domain/derive.ts";
 import { S, emit } from "../store/state.ts";
-import { Alerts, Bar, Chip, Options, Pill, Stats } from "../components/ui.tsx";
+import { Alerts, Bar, Chip, ChipRow, FilterBar, FilterSelect, Pill, SearchBox, Seg, Stats } from "../components/ui.tsx";
 
 export function EntryLine({ e }: { e: Entry; key?: string }) {
   return <div className="it"><div><b>{e.rack}</b> · {pname(e.pic) || e.name}<div className="mut">{fdt(e.t)} · {e.a === "batal" ? "SO dibatalkan" : hasDif(e) ? `Selisih ${dq(e)} pcs (${e.type === "item" ? "Item" : "Stock"})` : "Sesuai"}</div></div></div>;
@@ -22,11 +22,11 @@ function Tasks({ scheduleId }: { scheduleId: string }) {
   const shown = match[filter];
   return (
     <>
-      <div className="cd">
-        <div className="chips">{([["todo", "Belum SO"], ["done", "Selesai"], ["diff", "Selisih"]] as const).map(([k, l]) => <Chip key={k} on={filter === k} onClick={() => setFilter(k)}>{l} ({match[k].length})</Chip>)}</div>
-        <select aria-label="Filter PIC" value={pic} onChange={(e) => setPic(e.target.value)}><Options list={[["", "Semua PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])]} /></select>
-        <input type="text" className="mt" placeholder="Cari kode rak" aria-label="Cari tugas rak" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
+      <FilterBar label="Filter tugas rak">
+        <Seg label="Status tugas" value={filter} onChange={setFilter} options={([["todo", "Belum SO"], ["done", "Selesai"], ["diff", "Selisih"]] as const).map(([k, l]): [string, string] => [k, `${l} (${match[k].length})`])} />
+        <FilterSelect label="Filter PIC" value={pic} onChange={setPic} list={[["", "Semua PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])]} />
+        <SearchBox placeholder="Cari kode rak" label="Cari tugas rak" value={q} onChange={setQ} />
+      </FilterBar>
       <div className="cd" id="tasks">
         {shown.slice(0, 150).map((t) => <div className="it" key={t.c}><div><div className="r"><b>{t.c}</b><span className={`tg f0 ${t.d ? (hasDif(t.d) ? "w" : "ok") : ""}`}>{t.d ? (hasDif(t.d) ? `Selisih ${dq(t.d)} pcs` : "Selesai") : "Belum SO"}</span></div><div className="mut">Area {t.area} · {t.who!.name}{t.d ? ` · ${fdt(t.d.t)} oleh ${pname(t.d.pic) || t.d.name}` : ""}</div></div></div>)}
         {!shown.length && <div className="mut">Tidak ada rak pada filter ini.</div>}
@@ -44,8 +44,10 @@ export function Monitor({ al }: { al: Alert[] }) {
   return (
     <>
       {!(window as any).claude && <div className="al in">Mode lokal: yang tampil hanya data di perangkat ini. Data dari HP PIC masuk otomatis jika aplikasi dibuka dari link yang dibagikan.</div>}
-      <div className="chips"><Chip on={view === "sum"} onClick={() => setView("sum")}>Ringkasan</Chip><Chip on={view === "task"} onClick={() => setView("task")}>Tugas rak</Chip></div>
-      <div className="chips">{act.map((x) => <Chip key={x.id} on={x.id === s.id} onClick={() => { S.sched = x.id; emit(); }}>{x.name}</Chip>)}</div>
+      <FilterBar bare label="Tampilan dan deadline">
+        <Seg label="Tampilan" value={view} onChange={setView} options={[["sum", "Ringkasan"], ["task", "Tugas rak"]]} />
+        <ChipRow label="Deadline" cls="md:flex-1 md:basis-0">{act.map((x) => <Chip key={x.id} on={x.id === s.id} onClick={() => { S.sched = x.id; emit(); }}>{x.name}</Chip>)}</ChipRow>
+      </FilterBar>
       {view === "task" ? <Tasks scheduleId={s.id} /> : <>
         <div className="cd"><div className="r"><span className="mut">Progress seluruh PIC</span><span className="f0"><Pill r={all} /></span></div><div className="big">{pc}%</div><Bar a={A} b={T} /><Stats items={[[T, "Target rak"], [actual, "Actual"], [T - A, "Kurang"]]} /><div className="mut">Batas {fdt(per.due)}{T > 0 && <> · <b>{remain(all)}</b></>}</div></div>
         <div className="chips">{(["ns", "ip", "ok", "od"] as const).map((k) => <span key={k} className={`tg ${ST[k][1]}`}>{ST[k][0]}: {count(k)}</span>)}</div>

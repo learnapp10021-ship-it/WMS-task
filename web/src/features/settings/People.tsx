@@ -4,7 +4,7 @@ import { nat } from "../../lib/util.ts";
 import { ROLE } from "../../domain/config.ts";
 import { activePics, allRacks, areasOf, conf, primary, statusOf } from "../../domain/derive.ts";
 import { editPic } from "../../store/admin.ts";
-import { Bar, Btn, Chip, Pill, run } from "../../components/ui.tsx";
+import { Bar, Btn, FilterBar, Pill, SearchBox, Seg, run } from "../../components/ui.tsx";
 
 const sorted = (l: Person[]) => [...l].sort((a, b) => Number(b.active) - Number(a.active) || nat(ROLE[a.role], ROLE[b.role]) || nat(a.name, b.name));
 export function UserManagement() {
@@ -13,7 +13,10 @@ export function UserManagement() {
   return (
     <>
       <Btn cls="mb-2.5" onClick={() => editPic("")}>+ Tambah pengguna</Btn>
-      <div className="cd"><div className="chips"><Chip on={!role} onClick={() => setRole("")}>Semua</Chip>{(["admin", "supervisor", "pic"] as Role[]).map((r) => <Chip key={r} on={role === r} onClick={() => setRole(r)}>{ROLE[r]}</Chip>)}</div><input type="text" placeholder="Cari nama" aria-label="Cari pengguna" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <FilterBar label="Filter pengguna">
+        <Seg label="Role" value={role} onChange={(v) => setRole(v as "" | Role)} options={[["", "Semua"], ...(["admin", "supervisor", "pic"] as Role[]).map((r): [string, string] => [r, ROLE[r]])]} />
+        <SearchBox placeholder="Cari nama" label="Cari pengguna" value={q} onChange={setQ} />
+      </FilterBar>
       {list.map((p) => (
         <button type="button" className={`rk ${p.active ? "" : "opacity-65"}`} key={p.id} data-edit={p.id} onClick={() => run(() => editPic(p.id))}>
           <span className="min-w-0 flex-1"><b>{p.name}</b> <span className="tg">{ROLE[p.role]}</span>{!p.active && <> <span className="tg w">Nonaktif</span></>}<br /><span className="mut">{p.role === "pic" ? "Area " + (areasOf(p.id).join(", ") || "belum ada") : "Semua area"}{p.pin ? " · PIN aktif" : ""}{p.uid ? " · akun tertaut" : ""}</span></span>

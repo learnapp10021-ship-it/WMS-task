@@ -4,6 +4,7 @@ declare module "react" {
   export function useState<T>(v: T | (() => T)): [T, (v: T | ((p: T) => T)) => void];
   export function useEffect(f: () => void | (() => void), d?: unknown[]): void;
   export function useRef<T>(v: T): { current: T };
+  export function useRef<T>(v: T | null): { current: T | null };
   export function useSyncExternalStore<T>(s: (cb: () => void) => () => void, g: () => T): T;
   export const StrictMode: (p: { children?: any }) => any;
 }

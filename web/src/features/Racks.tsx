@@ -1,7 +1,7 @@
 import { curDone, mine, visibleAreas } from "../domain/derive.ts";
 import { S, emit } from "../store/state.ts";
 import { openRack } from "../store/rack.ts";
-import { Chip, run } from "../components/ui.tsx";
+import { Chip, ChipRow, FilterBar, SearchBox, Seg, run } from "../components/ui.tsx";
 
 export const signalClass = (s: string) => (/merah/i.test(s) ? "od" : /kuning/i.test(s) ? "w" : "ok");
 export function Racks() {
@@ -11,11 +11,11 @@ export function Racks() {
   if (S.pend) rs = rs.filter(([c]) => !done[c]);
   return (
     <>
-      <div className="cd">
-        <div className="chips"><Chip on={!S.area} onClick={set(() => (S.area = ""))}>Semua</Chip>{visibleAreas().map((a) => <Chip key={a} on={S.area === a} onClick={set(() => (S.area = a))}>{a}</Chip>)}</div>
-        <input id="q" type="text" placeholder="Cari rak, kode item, atau nama" value={S.q} aria-label="Cari rak" onChange={(e) => { S.q = e.target.value; emit(); }} />
-        <div className="chips mt mb-0!"><Chip on={S.pend} onClick={set(() => (S.pend = true))}>Belum SO</Chip><Chip on={!S.pend} onClick={set(() => (S.pend = false))}>Semua</Chip></div>
-      </div>
+      <FilterBar>
+        <ChipRow label="Filter area"><Chip on={!S.area} onClick={set(() => (S.area = ""))}>Semua</Chip>{visibleAreas().map((a) => <Chip key={a} on={S.area === a} onClick={set(() => (S.area = a))}>{a}</Chip>)}</ChipRow>
+        <SearchBox id="q" placeholder="Cari rak, kode item, atau nama" label="Cari rak" value={S.q} onChange={(v) => { S.q = v; emit(); }} />
+        <Seg label="Status SO" value={S.pend ? "pend" : "all"} options={[["pend", "Belum SO"], ["all", "Semua"]]} onChange={(v) => { S.pend = v === "pend"; emit(); }} />
+      </FilterBar>
       <div id="ls">
         {rs.length ? <div className="mut mb-1.5">{rs.length} rak</div> : <div className="cd">{mine().length ? "Tidak ada rak yang cocok, atau semua sudah SO." : "Belum ada data rak untuk areamu."}</div>}
         {rs.slice(0, 120).map(([c, r]) => {

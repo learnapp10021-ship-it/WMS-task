@@ -7,7 +7,7 @@ import { ini } from "../lib/util.ts";
 import { exitDemo, resetDemo } from "../store/demo.ts";
 import { closeSheet, logout } from "../store/rack.ts";
 import { UI } from "../store/ui.ts";
-import { Btn, run } from "./ui.tsx";
+import { Btn, SearchBox, run } from "./ui.tsx";
 import { RackSheet } from "../features/RackSheet.tsx";
 import { AreaSheet, DueSheet, PicSheet, RackCfgSheet } from "../features/settings/Sheets.tsx";
 
@@ -189,7 +189,7 @@ function PickList({ list, onPick }: { list: [string, string][]; onPick: (code: s
   const k = q.trim().toLowerCase(), hit = k ? list.filter(([c, n]) => c.toLowerCase().includes(k) || n.toLowerCase().includes(k)) : list;
   return (
     <>
-      <input id="pickq" autoFocus type="text" aria-label="Cari nama atau kode item" placeholder="Cari nama atau kode item" value={q} onChange={(e) => setQ(e.target.value)} />
+      <SearchBox id="pickq" autoFocus label="Cari nama atau kode item" placeholder="Cari nama atau kode item" value={q} onChange={setQ} />
       <div className="mut mt">{hit.length} item{hit.length > 30 ? " (30 pertama, ketik untuk mempersempit)" : ""}</div>
       <div className="mt max-h-[45vh] overflow-auto" id="picklist">
         {hit.slice(0, 30).map(([c, n]) => (

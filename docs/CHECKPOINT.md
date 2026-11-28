@@ -67,6 +67,7 @@ State: objek global dimutasi, lalu `emit()` memicu render (`useSyncExternalStore
 - Pengaturan: sub-menu lama "PIC" menjadi **Pengguna** (ditambah filter role & cari); halaman **PIC** dan **Assignment** baru.
 - Layar lebar: Dashboard dua kolom.
 - Isian formulir kini state React; guard `refresh()` lama tidak diperlukan.
+- **Filter seragam** (Rak, Monitor › Tugas rak, Selisih, Hasil, Pengguna, cari rak di Pengaturan, picker item): komponen `FilterBar`, `Seg`, `ChipRow`, `FilterSelect`, `SearchBox` di `components/ui.tsx`, gaya `.fb .seg .fchips .fs .fi` di `index.css`. Tinggi kontrol 44px di HP (font 16px, iOS tidak zoom) dan 38px di layar lebar; chip bisa digeser di HP; kotak cari punya tombol hapus. Filter PIC di Hasil kini dropdown (sebelumnya deretan chip); logika filter tidak berubah. Tes: `npm run test:filter` (butuh `build:offline` + Playwright).
 
 ## 7. Belum teruji
 
@@ -82,6 +83,8 @@ Isi `.xlsx` asli (SheetJS di-stub; jalur baca file Excel tidak dijalankan) · ho
 | P3 | Belum ada CI dan CSP. |
 
 `DEVELOPMENT_STATUS.md` menyebut folder `tests/` dan `patches/`, tetapi keduanya tidak ada di repo.
+
+`tests/e2e.cjs` (paritas HTML lama vs baru) sudah tidak lulus sejak login didesain ulang (mencari tombol "Admin" di layar login) dan selector `.chips >> nth=` miliknya mengacu ke markup lama; perlu diperbarui terpisah.
 
 ## 9. Saran lanjutan
 

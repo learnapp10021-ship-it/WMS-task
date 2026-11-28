@@ -4,17 +4,21 @@ import { build, type AdjFile } from "../domain/adjust.ts";
 import { activePics, cycle, dq, doneList, hasDif, pname, primary, role } from "../domain/derive.ts";
 import { S, emit } from "../store/state.ts";
 import { copyAdj, dlAdj } from "../store/files.ts";
-import { Btn, Chip } from "../components/ui.tsx";
+import { Btn, FilterBar, FilterSelect, Seg } from "../components/ui.tsx";
 
-const set = (f: () => void) => () => { f(); emit(); };
-const PerChips = () => (primary().freq === "sekali" ? null : <div className="chips"><Chip on={!S.per} onClick={set(() => (S.per = 0))}>Siklus ini</Chip><Chip on={S.per === 1} onClick={set(() => (S.per = 1))}>Siklus lalu</Chip></div>);
+const PerSeg = () => <Seg label="Siklus" value={String(S.per)} onChange={(v) => { S.per = +v; emit(); }} options={[["0", "Siklus ini"], ["1", "Siklus lalu"]]} />;
+/* siklus (kecuali jadwal "sekali") dan, untuk Admin/Supervisor, filter PIC dalam satu toolbar */
+function ResultFilters({ withPic }: { withPic: boolean }) {
+  const once = primary().freq === "sekali"; if (once && !withPic) return null;
+  return <FilterBar label="Filter hasil">{!once && <PerSeg />}{withPic && <FilterSelect label="Filter PIC" value={S.hpic} onChange={(v) => { S.hpic = v; emit(); }} list={[["", "Semua PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])]} />}</FilterBar>;
+}
 
 export function Diff() {
   const l = doneList().filter(([, e]) => hasDif(e)).sort((a, b) => dq(b[1]) - dq(a[1]));
-  if (!l.length) return <><PerChips /><div className="cd">Belum ada rak dengan selisih.</div></>;
+  if (!l.length) return <><ResultFilters withPic={false} /><div className="cd">Belum ada rak dengan selisih.</div></>;
   return (
     <>
-      <PerChips />
+      <ResultFilters withPic={false} />
       <div className="mut mb-2">{l.length} rak dengan selisih (terbesar di atas)</div>
       {l.slice(0, 80).map(([c, e]) => (
         <div className="cd" key={c}>
@@ -28,7 +32,7 @@ export function Diff() {
 export function Results() {
   const [copy, setCopy] = useState("");
   const b = build(), per = cycle(S.per);
-  const head = <><PerChips />{role() !== "pic" && <div className="chips"><Chip on={!S.hpic} onClick={set(() => (S.hpic = ""))}>Semua PIC</Chip>{activePics().map((p) => <Chip key={p.id} on={S.hpic === p.id} onClick={set(() => (S.hpic = p.id))}>{p.name}</Chip>)}</div>}</>;
+  const head = <ResultFilters withPic={role() !== "pic"} />;
   if (!b.cs && !b.ci) return <>{head}<div className="cd">Belum ada rak yang selesai SO pada siklus ini.</div></>;
   const card = (k: AdjFile, t: string, n: number, cl: string) => (
     <div className="cd"><Btn cls={cl} disabled={!n} data-dl={k} onClick={() => dlAdj(k)}>Unduh {t}</Btn><div className="r mt"><span className="mut">{n} baris</span><Btn cls="s sm f0" disabled={!n} data-copy={k} onClick={async () => { const tx = await copyAdj(k); if (tx !== null) { setCopy(tx); setTimeout(() => (document.getElementById("cp") as HTMLTextAreaElement | null)?.select(), 0); } }}>Salin</Btn></div></div>

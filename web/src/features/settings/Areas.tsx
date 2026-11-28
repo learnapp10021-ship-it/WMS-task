@@ -3,7 +3,7 @@ import { nat } from "../../lib/util.ts";
 import { activePics, allRacks, areasOf, conf, owner, rackCount } from "../../domain/derive.ts";
 import { S, emit } from "../../store/state.ts";
 import { editArea, editRack, reassign } from "../../store/admin.ts";
-import { Btn, Options, run } from "../../components/ui.tsx";
+import { Btn, Options, SearchBox, run } from "../../components/ui.tsx";
 
 const picOptions = (): [string, string][] => [["", "Tanpa PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])];
 function OwnerSelect({ code }: { code: string }) {
@@ -34,7 +34,7 @@ export function AreaRack() {
   return (
     <>
       <div className="r mb-2.5"><Btn onClick={() => editArea("")}>+ Tambah area</Btn><Btn cls="s" onClick={() => editRack("")}>+ Tambah rak</Btn></div>
-      <div className="cd"><label htmlFor="rq" className="mt-0!">Cari rak untuk diubah</label><input type="text" id="rq" placeholder="Contoh: A1-03" value={S.rq} onChange={(e) => { S.rq = e.target.value; emit(); }} /><div id="rl"><RackSearch /></div></div>
+      <div className="cd"><label htmlFor="rq" className="mt-0!">Cari rak untuk diubah</label><SearchBox id="rq" placeholder="Contoh: A1-03" value={S.rq} onChange={(v) => { S.rq = v; emit(); }} /><div id="rl"><RackSearch /></div></div>
       {sortAreas(conf().areas).map((a) => (
         <div className={`cd ${a.active ? "" : "opacity-65"}`} key={a.code}>
           <div className="r"><div><b>Area {a.code}</b>{!a.active && <> <span className="tg w">Nonaktif</span></>}<div className="mut">{cnt[a.code] || 0} rak{a.master ? ` · master ${a.master}` : ""}</div></div><Btn cls="s sm f0" data-area-edit={a.code} onClick={() => editArea(a.code)}>Ubah</Btn></div>
