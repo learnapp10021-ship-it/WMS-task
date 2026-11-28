@@ -32,7 +32,7 @@ export function Header() {
   if (login && !DEMO) return null;
   const title = p ? TABS[p.role].find((t) => t[0] === S.tab)?.[1] || "" : "SO Rak WMS";
   return (
-    <header id="ab" className="sticky top-[env(safe-area-inset-top,0px)] z-5 border-b border-bd bg-cd/90 backdrop-blur">
+    <header id="ab" className="sticky top-[env(safe-area-inset-top,0px)] z-5 border-b border-bd bg-white shadow-[0_1px_0_rgba(16,24,40,.02),0_4px_12px_-8px_rgba(16,24,40,.12)]">
       {DEMO && (
         <div id="demobar" className="bg-[#f9ab00] px-4 py-1.5 text-[13px] font-semibold text-[#202124]">
           <div className={`${colw()} flex items-center justify-between gap-2`}>

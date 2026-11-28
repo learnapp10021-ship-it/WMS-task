@@ -1,9 +1,7 @@
 @import "tailwindcss";
 
-/* Palet putih bergaya SaaS enterprise (netral dingin + aksen biru). Tema gelap mengikuti sistem, atau dipaksa lewat data-theme. */
-:root{--bg:#f6f7f9;--cd:#fff;--tx:#0f172a;--mut:#586174;--pri:#2563eb;--ok:#047857;--wa:#b45309;--er:#dc2626;--bd:#e5e7eb;--hd:#1e3a8a;--onp:#fff;--wbg:#fffbeb;--ebg:#fef2f2;--pbg:#eff6ff;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--cd:#111a2b;--tx:#e5e7eb;--mut:#9aa4b5;--pri:#6ea0ff;--ok:#34d399;--wa:#fbbf24;--er:#f87171;--bd:#243049;--hd:#172554;--onp:#0b1220;--wbg:#2a2310;--ebg:#3a1a1a;--pbg:#16243f;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0b1220;--cd:#111a2b;--tx:#e5e7eb;--mut:#9aa4b5;--pri:#6ea0ff;--ok:#34d399;--wa:#fbbf24;--er:#f87171;--bd:#243049;--hd:#172554;--onp:#0b1220;--wbg:#2a2310;--ebg:#3a1a1a;--pbg:#16243f;color-scheme:dark}
+/* Tema putih premium (terinspirasi AppSheet): permukaan putih bersih, latar abu sangat muda, aksen biru, bayangan berlapis halus. Selalu terang: tidak mengikuti mode gelap sistem. */
+:root{--bg:#f4f6fa;--cd:#fff;--tx:#0f172a;--mut:#5b6678;--pri:#2563eb;--ok:#047857;--wa:#b45309;--er:#dc2626;--bd:#e6e9f0;--hd:#1e3a8a;--onp:#fff;--wbg:#fffbeb;--ebg:#fef2f2;--pbg:#eaf1ff;--sh1:0 1px 2px rgba(16,24,40,.05);--sh2:0 1px 2px rgba(16,24,40,.04),0 4px 14px -4px rgba(16,24,40,.08);color-scheme:light}
 
 @theme inline {
   --color-bg: var(--bg); --color-cd: var(--cd); --color-tx: var(--tx); --color-mut: var(--mut); --color-pri: var(--pri);
@@ -13,12 +11,12 @@
 
 @layer base {
   [hidden]{display:none!important}
-  body{@apply bg-bg text-tx pb-22;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  body{@apply bg-bg text-tx pb-22;letter-spacing:-.003em;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   h1{@apply text-xl font-semibold tracking-tight mt-1 mb-2.5}
   h2{@apply text-[15px] font-semibold tracking-tight mt-5 mb-2}
   ol{@apply list-decimal my-1.5 pl-5.5} li{@apply my-1.5} summary{@apply cursor-pointer font-bold}
   label{@apply block text-sm text-mut mt-2.5 mb-1}
-  select,input:not([type=checkbox]):not([type=file]),textarea{@apply w-full min-h-12 rounded-xl border border-bd bg-cd px-3 py-2.5 text-tx shadow-[0_1px_2px_rgba(15,23,42,.04)] focus:border-pri}
+  select,input:not([type=checkbox]):not([type=file]),textarea{@apply w-full min-h-12 rounded-xl border border-bd bg-cd px-3 py-2.5 text-tx shadow-[0_1px_2px_rgba(15,23,42,.04)] focus:border-pri focus:ring-4 focus:ring-pri/15 focus:outline-none}
   textarea{@apply min-h-28 text-[13px]}
   input[type=file]{@apply max-w-full}
   button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
@@ -28,23 +26,23 @@
 @layer components {
   .w{@apply mx-auto max-w-[720px] py-3;padding-inline:max(16px,env(safe-area-inset-left,0px))}
   .w.wide{@apply lg:max-w-5xl}
-  .btn{@apply w-full min-h-13 cursor-pointer rounded-xl bg-pri p-3 font-semibold text-onp shadow-[0_1px_2px_rgba(15,23,42,.12)] transition hover:brightness-110 active:scale-[.99] disabled:cursor-default disabled:opacity-45}
-  .btn.s{@apply border border-bd bg-cd text-tx shadow-[0_1px_2px_rgba(15,23,42,.05)] hover:bg-bg hover:brightness-100} .btn.o{@apply bg-ok} .btn.dg{@apply border border-er bg-transparent text-er}
+  .btn{@apply w-full min-h-13 cursor-pointer rounded-xl bg-pri p-3 font-semibold text-onp shadow-[0_1px_2px_rgba(37,99,235,.35),0_6px_14px_-6px_rgba(37,99,235,.45),inset_0_1px_0_rgba(255,255,255,.18)] transition hover:brightness-110 active:scale-[.99] disabled:cursor-default disabled:opacity-45 disabled:shadow-none}
+  .btn.s{@apply border border-bd bg-cd text-tx shadow-(--sh1) hover:bg-bg hover:brightness-100} .btn.o{@apply bg-ok shadow-[0_1px_2px_rgba(4,120,87,.35),0_6px_14px_-6px_rgba(4,120,87,.45),inset_0_1px_0_rgba(255,255,255,.18)]} .btn.dg{@apply border border-er bg-transparent text-er shadow-none}
   .btn.sm{@apply w-auto min-h-11 px-3.5 py-2 text-[15px]}
-  .cd{@apply mb-3 rounded-2xl border border-bd bg-cd p-4 shadow-[0_1px_2px_rgba(15,23,42,.04),0_1px_3px_rgba(15,23,42,.04)]}
+  .cd{@apply mb-3 rounded-2xl border border-bd bg-cd p-4 shadow-(--sh2)}
   .mt{@apply mt-2.5} .r{@apply flex items-center gap-2 [&>*]:min-w-0 [&>*]:flex-1} .r>.f0{@apply flex-none}
   .big{@apply text-[32px] font-bold tabular-nums} .mut{@apply text-sm text-mut}
-  .bar{@apply my-2 h-2.25 overflow-hidden rounded-md bg-bd} .bar i{@apply block h-full bg-ok}
-  .tg{@apply inline-block whitespace-nowrap rounded-full bg-bd px-2.5 py-0.5 text-[13px] font-semibold}
+  .bar{@apply my-2 h-2.25 overflow-hidden rounded-full bg-[#e9edf4]} .bar i{@apply block h-full rounded-full bg-ok}
+  .tg{@apply inline-block whitespace-nowrap rounded-full bg-[#eef1f6] px-2.5 py-0.5 text-[13px] font-semibold}
   .tg.ok{@apply bg-ok text-onp} .tg.ip{@apply bg-pri text-onp} .tg.od{@apply bg-er text-onp} .tg.w{@apply bg-wbg text-wa}
   .al{@apply mb-2 rounded-[10px] bg-wbg px-3 py-2.5 text-[15px] text-wa} .al.er{@apply bg-ebg text-er} .al.in{@apply bg-pbg text-tx}
-  .rk{@apply mb-2 flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-bd bg-cd p-3 text-left font-medium shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:border-pri}
+  .rk{@apply mb-2 flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-bd bg-cd p-3 text-left font-medium shadow-(--sh1) transition hover:border-pri hover:shadow-(--sh2)}
   .ic{@apply grid size-10 flex-none place-items-center rounded-full bg-bd font-bold} .ic.ok{@apply bg-ok text-onp}
   .chips{@apply mb-2 flex flex-wrap gap-1.5}
-  .chip{@apply min-h-11 cursor-pointer rounded-full border border-bd bg-cd px-3.75 py-2 text-[15px] font-medium} .chip.on{@apply border-pri bg-pri text-onp}
+  .chip{@apply min-h-11 cursor-pointer rounded-full border border-bd bg-cd px-3.75 py-2 text-[15px] font-medium} .chip.on{@apply border-pri bg-pri text-onp shadow-[0_4px_10px_-4px_rgba(37,99,235,.5)]}
   label.ck{@apply my-1 flex min-h-11 items-center gap-2.5 text-base text-tx} label.ck input{@apply size-5.5 flex-none}
   .cks{@apply grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-x-2}
-  .gr{@apply my-2.5 grid grid-cols-3 gap-2} .gr>div{@apply rounded-[10px] bg-bg p-2 text-center} .gr b{@apply block text-[22px] tabular-nums}
+  .gr{@apply my-2.5 grid grid-cols-3 gap-2} .gr>div{@apply rounded-xl border border-bd bg-[#f8f9fc] p-2 text-center} .gr b{@apply block text-[22px] tabular-nums}
   .it{@apply flex flex-wrap items-center gap-2 border-b border-bd py-3 last:border-b-0} .it>div:first-child{@apply min-w-0 basis-full}
   .ct{@apply flex min-w-0 basis-full gap-1.5} .ct input[type=number]{@apply w-0 min-w-0 flex-1 text-center text-[22px]} .ct .btn{@apply flex-[0_0_54px] p-0 text-2xl}
   .wk{@apply mt-2.5 flex items-end gap-1.5} .wk>div{@apply flex-1 rounded-lg py-1 text-center text-xs text-mut} .wk>div.tdy{@apply outline-2 outline-pri} .wk i{@apply mx-auto mb-0.5 block w-[70%] rounded bg-pri} .wk b{@apply block text-[15px] text-tx}
@@ -52,7 +50,7 @@
   .pn{@apply mx-auto max-h-[92%] w-full max-w-[720px] overflow-auto rounded-t-[18px] bg-bg p-4} .dlg .pn{@apply max-w-[440px] rounded-2xl}
   .cols{@apply lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-2.5}
   /* layar login */
-  .hero{@apply mb-3 rounded-2xl p-5 text-white shadow-md;background:linear-gradient(135deg,#1e3a8a,#2563eb)}
-  .uc{@apply mb-2 flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border border-bd bg-cd p-3 text-left shadow-sm transition hover:border-pri active:scale-[.99]}
+  .hero{@apply mb-3 rounded-2xl p-5 text-white shadow-[0_10px_24px_-10px_rgba(30,58,138,.55)];background:linear-gradient(135deg,#1e3a8a,#2563eb)}
+  .uc{@apply mb-2 flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border border-bd bg-cd p-3 text-left shadow-(--sh1) transition hover:border-pri hover:shadow-(--sh2) active:scale-[.99]}
   .av{@apply grid size-11 flex-none place-items-center rounded-full text-base font-bold}
 }
