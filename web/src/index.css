@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* Palet asli. Tema gelap mengikuti sistem, atau dipaksa lewat data-theme. */
-:root{--bg:#f1f3f4;--cd:#fff;--tx:#202124;--mut:#5f6368;--pri:#1a73e8;--ok:#188038;--wa:#9a5200;--er:#c5221f;--bd:#dadce0;--hd:#1558b0;--onp:#fff;--wbg:#fef0d9;--ebg:#fce8e6;--pbg:#e8f0fe;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#202124;--cd:#2d2e31;--tx:#e8eaed;--mut:#a8adb3;--pri:#8ab4f8;--ok:#81c995;--wa:#fdd663;--er:#f28b82;--bd:#44474b;--hd:#28344d;--onp:#202124;--wbg:#413619;--ebg:#442a29;--pbg:#28344d;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#202124;--cd:#2d2e31;--tx:#e8eaed;--mut:#a8adb3;--pri:#8ab4f8;--ok:#81c995;--wa:#fdd663;--er:#f28b82;--bd:#44474b;--hd:#28344d;--onp:#202124;--wbg:#413619;--ebg:#442a29;--pbg:#28344d;color-scheme:dark}
+/* Palet putih bergaya SaaS enterprise (netral dingin + aksen biru). Tema gelap mengikuti sistem, atau dipaksa lewat data-theme. */
+:root{--bg:#f6f7f9;--cd:#fff;--tx:#0f172a;--mut:#586174;--pri:#2563eb;--ok:#047857;--wa:#b45309;--er:#dc2626;--bd:#e5e7eb;--hd:#1e3a8a;--onp:#fff;--wbg:#fffbeb;--ebg:#fef2f2;--pbg:#eff6ff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--cd:#111a2b;--tx:#e5e7eb;--mut:#9aa4b5;--pri:#6ea0ff;--ok:#34d399;--wa:#fbbf24;--er:#f87171;--bd:#243049;--hd:#172554;--onp:#0b1220;--wbg:#2a2310;--ebg:#3a1a1a;--pbg:#16243f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1220;--cd:#111a2b;--tx:#e5e7eb;--mut:#9aa4b5;--pri:#6ea0ff;--ok:#34d399;--wa:#fbbf24;--er:#f87171;--bd:#243049;--hd:#172554;--onp:#0b1220;--wbg:#2a2310;--ebg:#3a1a1a;--pbg:#16243f;color-scheme:dark}
 
 @theme inline {
   --color-bg: var(--bg); --color-cd: var(--cd); --color-tx: var(--tx); --color-mut: var(--mut); --color-pri: var(--pri);
@@ -13,12 +13,12 @@
 
 @layer base {
   [hidden]{display:none!important}
-  body{@apply bg-bg text-tx pb-22;font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  h1{@apply text-xl font-bold mt-1 mb-2.5}
-  h2{@apply text-base font-bold mt-4.5 mb-2}
+  body{@apply bg-bg text-tx pb-22;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  h1{@apply text-xl font-semibold tracking-tight mt-1 mb-2.5}
+  h2{@apply text-[15px] font-semibold tracking-tight mt-5 mb-2}
   ol{@apply list-decimal my-1.5 pl-5.5} li{@apply my-1.5} summary{@apply cursor-pointer font-bold}
   label{@apply block text-sm text-mut mt-2.5 mb-1}
-  select,input:not([type=checkbox]):not([type=file]),textarea{@apply w-full min-h-12 rounded-[10px] border border-bd bg-cd px-3 py-2.5 text-tx}
+  select,input:not([type=checkbox]):not([type=file]),textarea{@apply w-full min-h-12 rounded-xl border border-bd bg-cd px-3 py-2.5 text-tx shadow-[0_1px_2px_rgba(15,23,42,.04)] focus:border-pri}
   textarea{@apply min-h-28 text-[13px]}
   input[type=file]{@apply max-w-full}
   button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
@@ -28,17 +28,17 @@
 @layer components {
   .w{@apply mx-auto max-w-[720px] py-3;padding-inline:max(16px,env(safe-area-inset-left,0px))}
   .w.wide{@apply lg:max-w-5xl}
-  .btn{@apply w-full min-h-13 cursor-pointer rounded-[10px] bg-pri p-3 font-semibold text-onp disabled:cursor-default disabled:opacity-45}
-  .btn.s{@apply bg-bd text-tx} .btn.o{@apply bg-ok} .btn.dg{@apply border border-er bg-transparent text-er}
+  .btn{@apply w-full min-h-13 cursor-pointer rounded-xl bg-pri p-3 font-semibold text-onp shadow-[0_1px_2px_rgba(15,23,42,.12)] transition hover:brightness-110 active:scale-[.99] disabled:cursor-default disabled:opacity-45}
+  .btn.s{@apply border border-bd bg-cd text-tx shadow-[0_1px_2px_rgba(15,23,42,.05)] hover:bg-bg hover:brightness-100} .btn.o{@apply bg-ok} .btn.dg{@apply border border-er bg-transparent text-er}
   .btn.sm{@apply w-auto min-h-11 px-3.5 py-2 text-[15px]}
-  .cd{@apply mb-2.5 rounded-xl border border-bd bg-cd p-3.5}
+  .cd{@apply mb-3 rounded-2xl border border-bd bg-cd p-4 shadow-[0_1px_2px_rgba(15,23,42,.04),0_1px_3px_rgba(15,23,42,.04)]}
   .mt{@apply mt-2.5} .r{@apply flex items-center gap-2 [&>*]:min-w-0 [&>*]:flex-1} .r>.f0{@apply flex-none}
   .big{@apply text-[32px] font-bold tabular-nums} .mut{@apply text-sm text-mut}
   .bar{@apply my-2 h-2.25 overflow-hidden rounded-md bg-bd} .bar i{@apply block h-full bg-ok}
   .tg{@apply inline-block whitespace-nowrap rounded-full bg-bd px-2.5 py-0.5 text-[13px] font-semibold}
   .tg.ok{@apply bg-ok text-onp} .tg.ip{@apply bg-pri text-onp} .tg.od{@apply bg-er text-onp} .tg.w{@apply bg-wbg text-wa}
   .al{@apply mb-2 rounded-[10px] bg-wbg px-3 py-2.5 text-[15px] text-wa} .al.er{@apply bg-ebg text-er} .al.in{@apply bg-pbg text-tx}
-  .rk{@apply mb-2 flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border border-bd bg-cd p-3 text-left font-medium}
+  .rk{@apply mb-2 flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-bd bg-cd p-3 text-left font-medium shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:border-pri}
   .ic{@apply grid size-10 flex-none place-items-center rounded-full bg-bd font-bold} .ic.ok{@apply bg-ok text-onp}
   .chips{@apply mb-2 flex flex-wrap gap-1.5}
   .chip{@apply min-h-11 cursor-pointer rounded-full border border-bd bg-cd px-3.75 py-2 text-[15px] font-medium} .chip.on{@apply border-pri bg-pri text-onp}
@@ -52,7 +52,7 @@
   .pn{@apply mx-auto max-h-[92%] w-full max-w-[720px] overflow-auto rounded-t-[18px] bg-bg p-4} .dlg .pn{@apply max-w-[440px] rounded-2xl}
   .cols{@apply lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-2.5}
   /* layar login */
-  .hero{@apply mb-3 rounded-2xl p-5 text-white shadow-md;background:linear-gradient(135deg,#0f4c9c,#1967d2)}
+  .hero{@apply mb-3 rounded-2xl p-5 text-white shadow-md;background:linear-gradient(135deg,#1e3a8a,#2563eb)}
   .uc{@apply mb-2 flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border border-bd bg-cd p-3 text-left shadow-sm transition hover:border-pri active:scale-[.99]}
   .av{@apply grid size-11 flex-none place-items-center rounded-full text-base font-bold}
 }

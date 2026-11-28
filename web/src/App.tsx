@@ -41,12 +41,15 @@ export function App() {
   };
   return (
     <>
-      <Header />
-      <main className={`w ${tab === "dash" ? "wide" : ""}`}>
-        {p ? page() : who.wait ? <div className="cd">Menghubungkan…</div> : who.block ? <div className="cd"><b>Akses belum tersedia</b><div className="mut mt">{who.block}</div></div> : <Login />}
-      </main>
       {p && <Nav role={p.role} badge={al.length} />}
-      {fab && <Btn cls="o fixed! right-4 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] z-6 w-auto! rounded-[28px]! px-5.5! shadow-lg" id="fab" onClick={startSO}>Mulai SO</Btn>}
+      {/* konten bergeser sebesar lebar sidebar: rail di layar kecil, rail atau penuh di layar lebar */}
+      <div className={p ? `pl-14 transition-[padding] duration-200 sm:pl-20 ${S.nav ? "lg:pl-64" : "lg:pl-20"}` : ""}>
+        <Header />
+        <main className={`w ${tab === "dash" ? "wide" : ""}`}>
+          {p ? page() : who.wait ? <div className="cd">Menghubungkan…</div> : who.block ? <div className="cd"><b>Akses belum tersedia</b><div className="mut mt">{who.block}</div></div> : <Login />}
+        </main>
+      </div>
+      {fab && <Btn cls="o fixed! right-4 bottom-[calc(20px+env(safe-area-inset-bottom,0px))] z-6 w-auto! rounded-[28px]! px-5.5! shadow-lg" id="fab" onClick={startSO}>Mulai SO</Btn>}
       <SheetHost />
       <Dialog />
       <Toast />

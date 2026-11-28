@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { Role } from "../lib/types.ts";
 import { ROLE } from "../domain/config.ts";
 import { identity } from "../domain/derive.ts";
-import { D, DEMO, R, S, emit } from "../store/state.ts";
+import { D, DEMO, R, S, emit, isWide, setNav } from "../store/state.ts";
+import { ini } from "../lib/util.ts";
 import { exitDemo, resetDemo } from "../store/demo.ts";
 import { closeSheet, logout } from "../store/rack.ts";
 import { UI } from "../store/ui.ts";
@@ -21,17 +22,20 @@ export const TABS: Record<Role, [string, string][]> = {
   supervisor: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["hist","Riwayat"]],
   admin: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["data","Data"],["set","Pengaturan"]],
 };
+/* lebar kolom isi; header mengikuti agar judul sejajar dengan konten */
+export const colw = () => `mx-auto w-full max-w-[720px] ${S.tab === "dash" ? "lg:max-w-5xl" : ""}`;
 export function Header() {
   const who = identity(), p = who.p, pend = D.log.filter((e) => !e.s).length;
   const net = DEMO ? "Demo" : !R.db ? (R.connected || !(window as any).claude ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
-  /* layar login punya hero sendiri; bilah biru hanya muncul setelah masuk atau saat menunggu/ditolak */
+  /* layar login punya hero sendiri; bilah atas hanya muncul setelah masuk atau saat menunggu/ditolak */
   const login = !p && !who.wait && !who.block;
   if (login && !DEMO) return null;
+  const title = p ? TABS[p.role].find((t) => t[0] === S.tab)?.[1] || "" : "SO Rak WMS";
   return (
-    <header id="ab" className="sticky top-[env(safe-area-inset-top,0px)] z-5 bg-hd text-white">
+    <header id="ab" className="sticky top-[env(safe-area-inset-top,0px)] z-5 border-b border-bd bg-cd/90 backdrop-blur">
       {DEMO && (
         <div id="demobar" className="bg-[#f9ab00] px-4 py-1.5 text-[13px] font-semibold text-[#202124]">
-          <div className="mx-auto flex max-w-[720px] items-center justify-between gap-2">
+          <div className={`${colw()} flex items-center justify-between gap-2`}>
             <span>MODE DEMO · data contoh</span>
             <span className="flex gap-1.5">
               <button type="button" data-act="reset-demo" className="min-h-9 cursor-pointer rounded-lg bg-black/10 px-3 font-semibold" onClick={() => run(resetDemo)}>Reset</button>
@@ -41,26 +45,71 @@ export function Header() {
         </div>
       )}
       {!login && (
-        <div className="mx-auto flex max-w-[720px] items-center justify-between gap-2 px-4 py-2.5">
-          <div className="min-w-0"><div className="text-[13px] opacity-85">SO Rak WMS · {net}</div><b className="text-lg">{p ? `${p.name} · ${ROLE[p.role]}` : "Pilih pengguna"}</b></div>
-          {p && !who.locked && <button type="button" className="min-h-11 cursor-pointer rounded-[10px] bg-white/20 px-4 py-2 font-semibold" onClick={() => run(logout)}>Ganti</button>}
+        <div className={`${colw()} flex min-h-14 items-center justify-between gap-3 px-4 py-2`}>
+          <div className="min-w-0">
+            <b className="block truncate text-[17px] leading-tight tracking-tight">{title || "Pilih pengguna"}</b>
+            <div className="mut truncate">{net}</div>
+          </div>
+          {p && (
+            <div className="flex flex-none items-center gap-2.5">
+              <span className="av size-9! bg-pbg text-sm! text-pri" aria-hidden="true">{ini(p.name)}</span>
+              <div className="hidden min-w-0 text-right leading-tight sm:block"><b className="block max-w-40 truncate text-sm">{p.name}</b><span className="mut">{ROLE[p.role]}</span></div>
+              {!who.locked && <button type="button" className="min-h-10 cursor-pointer rounded-lg border border-bd bg-cd px-3.5 text-sm font-semibold transition hover:bg-bg" onClick={() => run(logout)}>Ganti</button>}
+            </div>
+          )}
         </div>
       )}
     </header>
   );
 }
-export function Nav({ role, badge }: { role: Role; badge: number }) {
+const IC = "size-5.5 flex-none fill-none stroke-current stroke-[1.75]";
+function RailBtn({ label, d, onClick, expanded }: { label: string; d: string; onClick: () => void; expanded: boolean }) {
   return (
-    <nav id="nav" aria-label="Menu utama" className="fixed inset-x-0 bottom-0 z-5 flex border-t border-bd bg-cd pb-[env(safe-area-inset-bottom,0px)]">
-      {TABS[role].map(([k, l]) => (
-        <button type="button" key={k} data-tab={k} className={`relative min-h-15 min-w-0 flex-1 cursor-pointer px-0.5 py-2 text-[11px] font-semibold sm:text-xs ${S.tab === k ? "text-pri shadow-[inset_0_3px_0_var(--pri)]" : "text-mut"}`}
-          onClick={() => run(() => { S.tab = k; S.msg = ""; emit(); })}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="mx-auto mb-0.5 size-5.5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[k]} /></svg>
-          {l}
-          {(k === "home" || k === "mon") && badge > 0 && <em className="absolute top-1 left-[calc(50%+6px)] min-w-4.5 rounded-full bg-er px-1 text-[11px] not-italic text-onp">{badge}</em>}
-        </button>
-      ))}
-    </nav>
+    <button type="button" aria-label={label} aria-expanded={expanded} aria-controls="nav-items" data-act="nav-toggle" onClick={onClick} className="grid size-10 flex-none cursor-pointer place-items-center rounded-xl text-mut transition hover:bg-bg hover:text-tx">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+    </button>
+  );
+}
+/* Sidebar kiri: rail ikon (+label di layar >= sm) yang bisa dilebarkan. Di layar kecil, versi lebar menjadi laci di atas konten. */
+export function Nav({ role, badge }: { role: Role; badge: number }) {
+  const open = S.nav;
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape" && S.nav && !isWide() && !UI.dlg && !S.sheet) setNav(false); };
+    document.addEventListener("keydown", f); return () => document.removeEventListener("keydown", f);
+  }, []);
+  return (
+    <>
+      {open && <div className="fixed inset-0 z-6 bg-slate-900/30 lg:hidden" aria-hidden="true" onClick={() => setNav(false)} />}
+      <nav id="nav" aria-label="Menu utama" className={`fixed inset-y-0 left-0 z-7 flex flex-col border-r border-bd bg-cd pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] transition-[width] duration-200 ${open ? "w-64 shadow-2xl lg:shadow-none" : "w-14 sm:w-20"}`}>
+        <div className={`flex h-14 flex-none items-center border-b border-bd ${open ? "justify-between px-3" : "justify-center"}`}>
+          {open ? (
+            <>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="grid size-9 flex-none place-items-center rounded-xl text-white" aria-hidden="true" style={{ background: "linear-gradient(135deg,#1e3a8a,#2563eb)" }}>
+                  <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round"><path d={ICON.rak} /></svg>
+                </span>
+                <b className="truncate text-[15px] tracking-tight">SO Rak WMS</b>
+              </div>
+              <RailBtn label="Ciutkan menu" d="M15 6l-6 6 6 6" expanded onClick={() => setNav(false)} />
+            </>
+          ) : <RailBtn label="Buka menu" d="M4 6h16M4 12h16M4 18h16" expanded={false} onClick={() => setNav(true)} />}
+        </div>
+        <div id="nav-items" className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
+          {TABS[role].map(([k, l]) => {
+            const on = S.tab === k, b = (k === "home" || k === "mon") && badge > 0;
+            return (
+              <button type="button" key={k} data-tab={k} aria-label={l} aria-current={on ? "page" : undefined} title={l}
+                className={`relative flex w-full cursor-pointer items-center rounded-xl font-medium transition-colors ${open ? "min-h-11 flex-row gap-3 px-3 text-[15px]" : "min-h-11 flex-col justify-center gap-0.5 py-1.5 text-[10px] sm:min-h-14"} ${on ? "bg-pbg font-semibold text-pri" : "text-mut hover:bg-bg hover:text-tx"}`}
+                onClick={() => run(() => { S.tab = k; S.msg = ""; if (S.nav && !isWide()) S.nav = false; emit(); })}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={ICON[k]} /></svg>
+                <span className={open ? "truncate" : "sr-only sm:not-sr-only sm:max-w-full sm:truncate sm:leading-tight"}>{l}</span>
+                {b && <em className={`min-w-4.5 rounded-full bg-er px-1 text-center text-[11px] leading-[18px] not-italic text-onp ${open ? "ml-auto" : "absolute top-1 right-1.5"}`}>{badge}</em>}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </>
   );
 }
 export function SheetHost() {

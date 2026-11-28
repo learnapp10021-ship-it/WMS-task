@@ -6,8 +6,8 @@ import { DEMO, R } from "../store/state.ts";
 import { doLogin } from "../store/rack.ts";
 import { exitDemo, startDemo } from "../store/demo.ts";
 import { Btn } from "../components/ui.tsx";
+import { ini } from "../lib/util.ts";
 
-const ini = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("") || "?";
 const TONE: Record<Role, string> = { pic: "bg-pbg text-pri", supervisor: "bg-wbg text-wa", admin: "bg-tx text-bg" };
 const SVG = "size-5 flex-none fill-none stroke-current stroke-2";
 

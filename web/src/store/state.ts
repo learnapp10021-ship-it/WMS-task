@@ -27,10 +27,15 @@ export const R = {
 export type Sheet =
   | { kind: "rack"; n: number; c: string; items: Item[]; val: Record<number, string | number>; type: CorrType; was: boolean }
   | { kind: "pic"; id: string; role?: string } | { kind: "area"; code: string } | { kind: "rackcfg"; code: string } | { kind: "due"; id: string };
+/* Sidebar: di layar lebar (lg) bisa dilebarkan permanen dan pilihannya diingat; di layar kecil selalu mulai sebagai rail ikon dan melebar sebagai laci sementara. */
+const NAVK = "so_nav", wide = () => typeof matchMedia === "function" && matchMedia("(min-width:1024px)").matches;
+export const isWide = wide;
+function navInit() { if (!wide()) return false; try { const v = localStorage.getItem(NAVK); if (v !== null) return v === "1"; } catch { /* abaikan */ } return true; }
 export const S = {
   tab: "", area: "", q: "", pend: true, msg: "", auto: false, sheet: null as Sheet | null, sched: "", per: 0, set: "user",
-  hpic: "", rq: "", paste: "", seen: null as Set<string> | null,
+  hpic: "", rq: "", paste: "", seen: null as Set<string> | null, nav: navInit(),
 };
+export function setNav(v: boolean) { S.nav = v; if (wide()) try { localStorage.setItem(NAVK, v ? "1" : "0"); } catch { /* abaikan */ } emit(); }
 
 let version = 0;
 const subs = new Set<() => void>();
