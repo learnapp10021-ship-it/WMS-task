@@ -5,6 +5,7 @@ import { allRacks, canWork, curDone, cycle, me, mine, person } from "../domain/d
 import { D, R, S, emit, save, type Sheet } from "./state.ts";
 import { ask, info, toast } from "./ui.ts";
 import { flush, notifyCheck, writeAccount } from "./sync.ts";
+import { M } from "./master.ts";
 
 export async function doLogin(id: string) {
   const p = person(id); if (!p) return;
@@ -53,10 +54,11 @@ export function nextRack() {
   openRack(p[0][0]);
 }
 export function startSO() { S.auto = true; nextRack(); }
-/* Item yang dikenal aplikasi: nama dari import (D.names) + semua item di data rak lokal. Kode (article) inilah yang masuk ke file adjustment. */
+/* Item yang dikenal aplikasi: master Supabase (diutamakan) + nama dari import (D.names) + semua item di data rak lokal. Kode (article) inilah yang masuk ke file adjustment. */
 export function knownItems(skip: Set<string>): [string, string][] {
   const m = new Map<string, string>();
-  Object.entries(D.names).forEach(([c, n]) => { if (c && n) m.set(c, n); });
+  M.items.forEach(([c, n]) => m.set(c, n));
+  Object.entries(D.names).forEach(([c, n]) => { if (c && n && !m.has(c)) m.set(c, n); });
   Object.values(D.racks).forEach((r) => (r.items || []).forEach((i) => { if (i.s && !m.has(i.s)) m.set(i.s, i.n || i.s); }));
   return [...m.entries()].filter(([c]) => !skip.has(c)).sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true }));
 }
@@ -74,7 +76,7 @@ export async function addItem() {
     if (!/^\d+$/.test(s) && !(await ask("Kode item bukan angka semua. Tetap dipakai?"))) return;
   }
   if (sh.items.some((i) => i.s === s)) { toast("Item sudah ada di daftar"); return; }
-  sh.items.push({ s, n: D.names[s] || list.find(([c]) => c === s)?.[1] || "(item di luar sistem)", q: 0, x: 1 }); emit();
+  sh.items.push({ s, n: list.find(([c]) => c === s)?.[1] || D.names[s] || "(item di luar sistem)", q: 0, x: 1 }); emit();
 }
 export async function undoRack() {
   const sh = sheet()!; if (!(await ask("Batalkan hasil SO rak ini?\nPembatalan tetap tercatat di riwayat.", { ok: "Batalkan SO", danger: true }))) return;
