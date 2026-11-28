@@ -63,6 +63,8 @@ export function Header() {
   );
 }
 const IC = "size-5.5 flex-none fill-none stroke-current stroke-[1.75]";
+const MAXBAR = 5; /* bilah bawah di HP memuat paling banyak 5 slot; sisanya masuk "Lainnya" */
+const MORE_D = "M5 12h.01M12 12h.01M19 12h.01";
 function RailBtn({ label, d, onClick, expanded }: { label: string; d: string; onClick: () => void; expanded: boolean }) {
   return (
     <button type="button" aria-label={label} aria-expanded={expanded} aria-controls="nav-items" data-act="nav-toggle" onClick={onClick} className="grid size-10 flex-none cursor-pointer place-items-center rounded-xl text-mut transition hover:bg-bg hover:text-tx">
@@ -70,18 +72,25 @@ function RailBtn({ label, d, onClick, expanded }: { label: string; d: string; on
     </button>
   );
 }
-/* Sidebar kiri: rail ikon (+label di layar >= sm) yang bisa dilebarkan. Di layar kecil, versi lebar menjadi laci di atas konten. */
+const go = (k: string) => run(() => { S.tab = k; S.msg = ""; if (S.nav && !isWide()) S.nav = false; emit(); });
+/* Menu bergaya AppSheet: di HP berupa bilah tab di bawah (maks. 5 slot, sisanya di "Lainnya"); di tablet dan desktop berupa sidebar kiri (rail ikon + label, bisa dilebarkan). Satu elemen <nav>, tampilan dibedakan CSS. */
 export function Nav({ role, badge }: { role: Role; badge: number }) {
-  const open = S.nav;
+  const open = S.nav, tabs = TABS[role], over = tabs.length > MAXBAR, nPrim = over ? MAXBAR - 1 : tabs.length;
+  const [more, setMore] = useState(false);
+  const inMore = over && tabs.slice(nPrim).some((t) => t[0] === S.tab);
   useEffect(() => {
-    const f = (e: KeyboardEvent) => { if (e.key === "Escape" && S.nav && !isWide() && !UI.dlg && !S.sheet) setNav(false); };
+    const f = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || UI.dlg || S.sheet) return;
+      if (more) setMore(false); else if (S.nav && !isWide()) setNav(false);
+    };
     document.addEventListener("keydown", f); return () => document.removeEventListener("keydown", f);
-  }, []);
+  }, [more]);
+  const badgeOf = (k: string) => (k === "home" || k === "mon") && badge > 0 ? badge : 0;
   return (
     <>
-      {open && <div className="fixed inset-0 z-6 bg-slate-900/30 lg:hidden" aria-hidden="true" onClick={() => setNav(false)} />}
-      <nav id="nav" aria-label="Menu utama" className={`fixed inset-y-0 left-0 z-7 flex flex-col border-r border-bd bg-cd pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] transition-[width] duration-200 ${open ? "w-64 shadow-2xl lg:shadow-none" : "w-14 sm:w-20"}`}>
-        <div className={`flex h-14 flex-none items-center border-b border-bd ${open ? "justify-between px-3" : "justify-center"}`}>
+      {open && <div className="fixed inset-0 z-6 hidden bg-slate-900/30 md:block lg:hidden" aria-hidden="true" onClick={() => setNav(false)} />}
+      <nav id="nav" aria-label="Menu utama" className={`fixed inset-x-0 bottom-0 z-7 flex flex-row border-t border-bd bg-cd pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] shadow-[0_-1px_8px_rgba(15,23,42,.06)] md:inset-x-auto md:inset-y-0 md:left-0 md:flex-col md:border-t-0 md:border-r md:pt-[env(safe-area-inset-top,0px)] md:pr-0 md:shadow-none md:transition-[width] md:duration-200 ${open ? "md:w-64 md:shadow-2xl lg:shadow-none" : "md:w-24"}`}>
+        <div className={`hidden h-14 flex-none items-center border-b border-bd md:flex ${open ? "justify-between px-3" : "justify-center"}`}>
           {open ? (
             <>
               <div className="flex min-w-0 items-center gap-2.5">
@@ -94,21 +103,51 @@ export function Nav({ role, badge }: { role: Role; badge: number }) {
             </>
           ) : <RailBtn label="Buka menu" d="M4 6h16M4 12h16M4 18h16" expanded={false} onClick={() => setNav(true)} />}
         </div>
-        <div id="nav-items" className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
-          {TABS[role].map(([k, l]) => {
-            const on = S.tab === k, b = (k === "home" || k === "mon") && badge > 0;
+        <div id="nav-items" className="flex w-full flex-1 flex-row items-stretch md:flex-col md:gap-1 md:overflow-y-auto md:p-2">
+          {tabs.map(([k, l], i) => {
+            const on = S.tab === k, b = badgeOf(k), hide = over && i >= nPrim;
             return (
               <button type="button" key={k} data-tab={k} aria-label={l} aria-current={on ? "page" : undefined} title={l}
-                className={`relative flex w-full cursor-pointer items-center rounded-xl font-medium transition-colors ${open ? "min-h-11 flex-row gap-3 px-3 text-[15px]" : "min-h-11 flex-col justify-center gap-0.5 py-1.5 text-[10px] sm:min-h-14"} ${on ? "bg-pbg font-semibold text-pri" : "text-mut hover:bg-bg hover:text-tx"}`}
-                onClick={() => run(() => { S.tab = k; S.msg = ""; if (S.nav && !isWide()) S.nav = false; emit(); })}>
-                <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={ICON[k]} /></svg>
-                <span className={open ? "truncate" : "sr-only sm:not-sr-only sm:max-w-full sm:truncate sm:leading-tight"}>{l}</span>
-                {b && <em className={`min-w-4.5 rounded-full bg-er px-1 text-center text-[11px] leading-[18px] not-italic text-onp ${open ? "ml-auto" : "absolute top-1 right-1.5"}`}>{badge}</em>}
+                className={`relative min-w-0 cursor-pointer select-none items-center justify-center font-medium transition-colors ${hide ? "hidden md:flex" : "flex"} min-h-16 flex-1 flex-col gap-1 px-1 text-[11px] md:min-h-14 md:flex-none md:rounded-xl md:text-[10px] ${open ? "md:min-h-11 md:w-full md:flex-row md:justify-start md:gap-3 md:px-3 md:text-[15px]" : "md:w-full md:gap-0.5 md:py-1.5"} ${on ? "font-semibold text-pri md:bg-pbg" : "text-mut md:hover:bg-bg md:hover:text-tx"}`}
+                onClick={() => go(k)}>
+                <span className={`relative grid h-8 w-16 flex-none place-items-center rounded-full transition-colors md:h-auto md:w-auto md:rounded-none ${on ? "bg-pbg md:bg-transparent" : ""}`}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={ICON[k]} /></svg>
+                  {b > 0 && <em className="absolute -top-0.5 right-2 min-w-4.5 rounded-full bg-er px-1 text-center text-[11px] leading-4.5 not-italic text-onp md:hidden">{b}</em>}
+                </span>
+                <span className={`max-w-full truncate leading-tight ${open ? "md:flex-1 md:text-left" : ""}`}>{l}</span>
+                {b > 0 && <em className={`hidden min-w-4.5 rounded-full bg-er px-1 text-center text-[11px] leading-4.5 not-italic text-onp md:block ${open ? "md:ml-auto" : "md:absolute md:top-1 md:right-1.5"}`}>{b}</em>}
               </button>
             );
           })}
+          {over && (
+            <button type="button" data-act="nav-more" aria-label="Lainnya" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)}
+              className={`flex min-h-16 min-w-0 flex-1 cursor-pointer select-none flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors md:hidden ${inMore || more ? "font-semibold text-pri" : "text-mut"}`}>
+              <span className={`grid h-8 w-16 flex-none place-items-center rounded-full transition-colors ${inMore || more ? "bg-pbg" : ""}`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round" strokeWidth="3"><path d={MORE_D} /></svg>
+              </span>
+              <span className="leading-tight">Lainnya</span>
+            </button>
+          )}
         </div>
       </nav>
+      {more && (
+        <div id="more" className="ov z-8 md:hidden" onClick={() => setMore(false)}>
+          <div className="pn rounded-t-[22px] pb-[calc(16px+env(safe-area-inset-bottom,0px))]" role="dialog" aria-modal="true" aria-label="Menu lainnya" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-bd" aria-hidden="true" />
+            {tabs.slice(nPrim).map(([k, l]) => {
+              const on = S.tab === k;
+              return (
+                <button type="button" key={k} data-tab={k} aria-current={on ? "page" : undefined}
+                  className={`mb-1.5 flex min-h-14 w-full cursor-pointer items-center gap-3.5 rounded-2xl px-4 text-left text-base font-medium transition-colors ${on ? "bg-pbg font-semibold text-pri" : "bg-cd text-tx hover:bg-cd/70"}`}
+                  onClick={() => { setMore(false); go(k); }}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={ICON[k]} /></svg>
+                  <span className="flex-1">{l}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </>
   );
 }
