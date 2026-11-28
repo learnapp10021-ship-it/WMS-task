@@ -15,7 +15,7 @@ const EXPECT = { Admin: ["Monitor", "Dashboard", "Selisih", "Hasil", "Data", "Pe
     const p = await ctx.newPage(), errs = []; p.setDefaultTimeout(6000);
     p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED/.test(m.text())) errs.push(m.text()); });
     await p.route("**/*", (r) => { const u = r.request().url(); if (u === "https://app.test/") return r.fulfill({ contentType: "text/html", body: HTML }); return r.abort(); });
-    await p.goto("https://app.test/"); await p.click('[data-act="demo"]'); await p.click(`main button:has-text("${WHO[role]}")`); await p.waitForTimeout(150);
+    await p.goto("https://app.test/"); await p.click('[data-act="demo"]'); await p.selectOption("#lg-user", { label: WHO[role] }); await p.click("#lg-go"); await p.waitForTimeout(150);
     const phone = w < 768, tag = `${sz}-${role}`, tabs = EXPECT[role], box = (s) => p.locator(s).boundingBox();
     const nb = await box("#nav"); assert.ok(nb, `${tag}: nav ada`);
     if (phone) {
@@ -55,7 +55,7 @@ const EXPECT = { Admin: ["Monitor", "Dashboard", "Selisih", "Hasil", "Data", "Pe
   /* FAB "Mulai SO" tidak menimpa bilah bawah */
   { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }); const p = await ctx.newPage();
     await p.route("**/*", (r) => r.request().url() === "https://app.test/" ? r.fulfill({ contentType: "text/html", body: HTML }) : r.abort());
-    await p.goto("https://app.test/"); await p.click('[data-act="demo"]'); await p.click('main button:has-text("Andi")'); await p.click('#nav [data-tab="rak"]'); await p.waitForTimeout(150);
+    await p.goto("https://app.test/"); await p.click('[data-act="demo"]'); await p.selectOption("#lg-user", { label: "Andi" }); await p.click("#lg-go"); await p.click('#nav [data-tab="rak"]'); await p.waitForTimeout(150);
     const f = await p.locator("#fab").boundingBox(), nb = await p.locator("#nav").boundingBox(); assert.ok(f.y + f.height <= nb.y, "FAB di atas bilah bawah"); await p.screenshot({ path: resolve(web, ".test-build/nav-fab.png") }); await ctx.close(); n++; }
   await browser.close(); console.log(`Tes menu LULUS (${n} skenario)`);
 })().catch((e) => { console.error(e.message); process.exit(1); });

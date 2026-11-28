@@ -7,10 +7,17 @@ import { ask, info, toast } from "./ui.ts";
 import { flush, notifyCheck, writeAccount } from "./sync.ts";
 import { M } from "./master.ts";
 
+function enter(id: string) { D.who = id; S.tab = ""; S.area = ""; S.seen = null; save(); emit(); notifyCheck(); writeAccount(); }
 export async function doLogin(id: string) {
   const p = person(id); if (!p) return;
   if (p.pin && !R.owner) { const v = await ask(`Masukkan PIN ${p.name}`, { input: "password", ok: "Masuk" }); if (v === null) return; if ((await hashPin(v)) !== p.pin) { toast("PIN salah"); return; } }
-  D.who = id; S.tab = ""; S.area = ""; S.seen = null; save(); emit(); notifyCheck(); writeAccount();
+  enter(id);
+}
+/* Login lewat formulir (pilih pengguna + PIN). Mengembalikan pesan kesalahan, atau "" bila berhasil. Aturan PIN sama dengan doLogin. */
+export async function loginWith(id: string, pin: string): Promise<string> {
+  const p = person(id); if (!p) return "Pilih pengguna dulu.";
+  if (p.pin && !R.owner) { if (!pin.trim()) return "Masukkan PIN."; if ((await hashPin(pin.trim())) !== p.pin) return "PIN salah. Coba lagi."; }
+  enter(id); return "";
 }
 export function logout() { D.who = ""; S.tab = ""; S.seen = null; save(); emit(); }
 export function closeSheet() { S.sheet = null; S.auto = false; emit(); }
