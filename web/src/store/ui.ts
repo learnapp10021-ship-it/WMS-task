@@ -1,7 +1,8 @@
 /* Toast dan dialog konfirmasi */
 import { emit } from "./state.ts";
 
-export interface AskOpts { input?: "text" | "password"; select?: [string, string][]; info?: boolean; ok?: string; danger?: boolean }
+/* pick: daftar [kode, nama] yang bisa dicari; mengetuk satu baris menutup dialog dengan kodenya. Tombol ok menutup dengan true (mis. "ketik manual"). */
+export interface AskOpts { input?: "text" | "password"; select?: [string, string][]; pick?: [string, string][]; info?: boolean; ok?: string; danger?: boolean }
 export const UI = { toast: "", dlg: null as null | { n: number; msg: string; o: AskOpts; done: (v: string | boolean | null) => void } };
 let toastT: ReturnType<typeof setTimeout> | undefined, seq = 0;
 export function toast(m: string) { UI.toast = m; clearTimeout(toastT); toastT = setTimeout(() => { UI.toast = ""; emit(); }, 3200); emit(); }

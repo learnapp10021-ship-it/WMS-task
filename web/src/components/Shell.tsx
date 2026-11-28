@@ -60,6 +60,25 @@ export function SheetHost() {
 export function SheetHead({ title, sub }: { title: string; sub?: string }) {
   return <div className="r mb-1.5"><div><h1 className="m-0!">{title}</h1>{sub && <div className="mut">{sub}</div>}</div><Btn cls="s sm f0" onClick={closeSheet}>Tutup</Btn></div>;
 }
+/* Daftar item yang bisa dicari (nama atau kode); hanya 30 baris pertama yang dirender */
+function PickList({ list, onPick }: { list: [string, string][]; onPick: (code: string) => void }) {
+  const [q, setQ] = useState("");
+  const k = q.trim().toLowerCase(), hit = k ? list.filter(([c, n]) => c.toLowerCase().includes(k) || n.toLowerCase().includes(k)) : list;
+  return (
+    <>
+      <input id="pickq" autoFocus type="text" aria-label="Cari nama atau kode item" placeholder="Cari nama atau kode item" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="mut mt">{hit.length} item{hit.length > 30 ? " (30 pertama, ketik untuk mempersempit)" : ""}</div>
+      <div className="mt max-h-[45vh] overflow-auto" id="picklist">
+        {hit.slice(0, 30).map(([c, n]) => (
+          <button type="button" key={c} className="rk" data-pick={c} onClick={() => onPick(c)}>
+            <span className="min-w-0 flex-1"><b>{n}</b><br /><span className="mut">Kode Item {c}</span></span>
+          </button>
+        ))}
+        {!hit.length && <div className="mut">Tidak ada yang cocok. Ketuk "Ketik kode manual" kalau barangnya belum ada di daftar.</div>}
+      </div>
+    </>
+  );
+}
 function DialogBody() {
   const d = UI.dlg!, o = d.o;
   const [v, setV] = useState<string>(o.select ? o.select[0]?.[0] ?? "" : "");
@@ -68,11 +87,12 @@ function DialogBody() {
     <div id="dlg" className="ov dlg">
       <div className="pn" id="dlgc" role="alertdialog" aria-modal="true" aria-label="Konfirmasi">
         <div className="mb-3 whitespace-pre-line">{d.msg}</div>
+        {o.pick && <PickList list={o.pick} onPick={(c) => d.done(c)} />}
         {o.input && <input id="dlgi" autoFocus type={o.input} {...(o.input === "password" ? { inputMode: "numeric" as const, autoComplete: "off" } : {})} aria-label="Isian" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); yes(); } }} />}
         {o.select && <select id="dlgi" autoFocus aria-label="Pilihan" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); yes(); } }}>{o.select.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
         <div className="r mt">
           {!o.info && <button type="button" className="btn s" data-dlg="no" onClick={() => d.done(null)}>Batal</button>}
-          <button type="button" className={`btn ${o.danger ? "dg" : ""}`} data-dlg="yes" autoFocus={!o.input && !o.select} onClick={yes}>{o.ok || "Ya"}</button>
+          <button type="button" className={`btn ${o.danger ? "dg" : ""}`} data-dlg="yes" autoFocus={!o.input && !o.select && !o.pick} onClick={yes}>{o.ok || "Ya"}</button>
         </div>
       </div>
     </div>

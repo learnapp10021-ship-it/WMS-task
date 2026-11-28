@@ -53,11 +53,28 @@ export function nextRack() {
   openRack(p[0][0]);
 }
 export function startSO() { S.auto = true; nextRack(); }
+/* Item yang dikenal aplikasi: nama dari import (D.names) + semua item di data rak lokal. Kode (article) inilah yang masuk ke file adjustment. */
+export function knownItems(skip: Set<string>): [string, string][] {
+  const m = new Map<string, string>();
+  Object.entries(D.names).forEach(([c, n]) => { if (c && n) m.set(c, n); });
+  Object.values(D.racks).forEach((r) => (r.items || []).forEach((i) => { if (i.s && !m.has(i.s)) m.set(i.s, i.n || i.s); }));
+  return [...m.entries()].filter(([c]) => !skip.has(c)).sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true }));
+}
 export async function addItem() {
-  const sh = sheet(); if (!sh) return; const s = ((await ask("Ketik Kode Item barang yang ada di rak", { input: "text", ok: "Tambah" })) || "").trim(); if (!s || S.sheet !== sh) return;
-  if (!/^\d+$/.test(s) && !(await ask("Kode item bukan angka semua. Tetap dipakai?"))) return;
+  const sh = sheet(); if (!sh) return;
+  const list = knownItems(new Set(sh.items.map((i) => i.s)));
+  let s = "", typed = false;
+  if (list.length) {
+    const r = await ask("Pilih barang yang ada di rak ini, tapi tidak sesuai sistem.", { pick: list, ok: "Ketik kode manual" });
+    if (r === null || S.sheet !== sh) return;
+    if (typeof r === "string") s = r; else typed = true;
+  } else typed = true;
+  if (typed) {
+    s = ((await ask("Ketik Kode Item barang yang ada di rak", { input: "text", ok: "Tambah" })) || "").trim(); if (!s || S.sheet !== sh) return;
+    if (!/^\d+$/.test(s) && !(await ask("Kode item bukan angka semua. Tetap dipakai?"))) return;
+  }
   if (sh.items.some((i) => i.s === s)) { toast("Item sudah ada di daftar"); return; }
-  sh.items.push({ s, n: D.names[s] || "(item di luar sistem)", q: 0, x: 1 }); emit();
+  sh.items.push({ s, n: D.names[s] || list.find(([c]) => c === s)?.[1] || "(item di luar sistem)", q: 0, x: 1 }); emit();
 }
 export async function undoRack() {
   const sh = sheet()!; if (!(await ask("Batalkan hasil SO rak ini?\nPembatalan tetap tercatat di riwayat.", { ok: "Batalkan SO", danger: true }))) return;
