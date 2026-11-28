@@ -24,9 +24,9 @@ async function scenario(browser, isNew, host) {
   await p.goto("https://app.test/");
   const wait = () => p.waitForTimeout(80);
   const btn = async (text, scope = "body") => { await p.locator(scope).getByRole("button", { name: text }).first().click(); await wait(); };
-  const nav = async (t) => { /* baru: di HP tab ke-5 dst. ada di sheet "Lainnya" */
+  const nav = async (t) => { /* baru: di HP tab ke-5 dst. ada di drawer ☰ */
     const re = new RegExp("^" + t), inBar = p.locator("nav").getByRole("button", { name: re }).first();
-    if (isNew && !(await inBar.isVisible())) { await btn("Lainnya", "nav"); return btn(re, "#more"); }
+    if (isNew && !(await inBar.isVisible())) { await p.click('header [data-act="menu"]'); return btn(re, "#drawer"); }
     return btn(re, "nav");
   };
   const sub = (t) => btn(new RegExp("^" + (isNew && t === "PIC" ? "Pengguna" : t) + "$"), "main");

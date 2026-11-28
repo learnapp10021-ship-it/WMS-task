@@ -46,15 +46,22 @@ export function Header() {
       )}
       {!login && (
         <div className={`${colw()} flex min-h-14 items-center justify-between gap-3 px-4 py-2`}>
-          <div className="min-w-0">
-            <b className="block truncate text-[17px] leading-tight tracking-tight">{title || "Pilih pengguna"}</b>
-            <div className="mut truncate">{net}</div>
+          <div className="flex min-w-0 items-center gap-1.5">
+            {p && (
+              <button type="button" data-act="menu" aria-label="Buka menu" onClick={() => setNav(true)} className="-ml-2 grid size-11 flex-none cursor-pointer place-items-center rounded-xl text-tx transition hover:bg-bg md:hidden">
+                <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+              </button>
+            )}
+            <div className="min-w-0">
+              <b className="block truncate text-[17px] leading-tight tracking-tight">{title || "Pilih pengguna"}</b>
+              <div className="mut truncate">{net}</div>
+            </div>
           </div>
           {p && (
             <div className="flex flex-none items-center gap-2.5">
               <span className="av size-9! bg-pbg text-sm! text-pri" aria-hidden="true">{ini(p.name)}</span>
               <div className="hidden min-w-0 text-right leading-tight sm:block"><b className="block max-w-40 truncate text-sm">{p.name}</b><span className="mut">{ROLE[p.role]}</span></div>
-              {!who.locked && <button type="button" className="min-h-10 cursor-pointer rounded-lg border border-bd bg-cd px-3.5 text-sm font-semibold transition hover:bg-bg" onClick={() => run(logout)}>Ganti</button>}
+              {!who.locked && <button type="button" className="hidden min-h-10 cursor-pointer sm:block rounded-lg border border-bd bg-cd px-3.5 text-sm font-semibold transition hover:bg-bg" onClick={() => run(logout)}>Ganti</button>}
             </div>
           )}
         </div>
@@ -63,8 +70,7 @@ export function Header() {
   );
 }
 const IC = "size-5.5 flex-none fill-none stroke-current stroke-[1.75]";
-const MAXBAR = 5; /* bilah bawah di HP memuat paling banyak 5 slot; sisanya masuk "Lainnya" */
-const MORE_D = "M5 12h.01M12 12h.01M19 12h.01";
+const MAXBAR = 4; /* bilah bawah di HP maksimal 4 tab utama (sisa ruang untuk tab baru); semua menu ada di drawer lewat tombol ☰ di bilah atas */
 function RailBtn({ label, d, onClick, expanded }: { label: string; d: string; onClick: () => void; expanded: boolean }) {
   return (
     <button type="button" aria-label={label} aria-expanded={expanded} aria-controls="nav-items" data-act="nav-toggle" onClick={onClick} className="grid size-10 flex-none cursor-pointer place-items-center rounded-xl text-mut transition hover:bg-bg hover:text-tx">
@@ -73,18 +79,18 @@ function RailBtn({ label, d, onClick, expanded }: { label: string; d: string; on
   );
 }
 const go = (k: string) => run(() => { S.tab = k; S.msg = ""; if (S.nav && !isWide()) S.nav = false; emit(); });
-/* Menu bergaya AppSheet: di HP berupa bilah tab di bawah (maks. 5 slot, sisanya di "Lainnya"); di tablet dan desktop berupa sidebar kiri (rail ikon + label, bisa dilebarkan). Satu elemen <nav>, tampilan dibedakan CSS. */
+const Logo = ({ cls }: { cls: string }) => (
+  <span className={`grid flex-none place-items-center rounded-xl text-white ${cls}`} aria-hidden="true" style={{ background: "linear-gradient(135deg,#1e3a8a,#2563eb)" }}>
+    <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round"><path d={ICON.rak} /></svg>
+  </span>
+);
+/* Menu bergaya AppSheet. HP: bilah tab putih di bawah (maks. 4 tab utama) + drawer menu penuh dari bilah atas (☰). Tablet/desktop: sidebar kiri (rail ikon+label, bisa dilebarkan). Satu elemen <nav>, tampilan dibedakan CSS. */
 export function Nav({ role, badge }: { role: Role; badge: number }) {
-  const open = S.nav, tabs = TABS[role], over = tabs.length > MAXBAR, nPrim = over ? MAXBAR - 1 : tabs.length;
-  const [more, setMore] = useState(false);
-  const inMore = over && tabs.slice(nPrim).some((t) => t[0] === S.tab);
+  const open = S.nav, tabs = TABS[role], who = identity(), p = who.p;
   useEffect(() => {
-    const f = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || UI.dlg || S.sheet) return;
-      if (more) setMore(false); else if (S.nav && !isWide()) setNav(false);
-    };
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape" && !UI.dlg && !S.sheet && S.nav && !isWide()) setNav(false); };
     document.addEventListener("keydown", f); return () => document.removeEventListener("keydown", f);
-  }, [more]);
+  }, []);
   const badgeOf = (k: string) => (k === "home" || k === "mon") && badge > 0 ? badge : 0;
   return (
     <>
@@ -93,19 +99,14 @@ export function Nav({ role, badge }: { role: Role; badge: number }) {
         <div className={`hidden h-14 flex-none items-center border-b border-bd md:flex ${open ? "justify-between px-3" : "justify-center"}`}>
           {open ? (
             <>
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="grid size-9 flex-none place-items-center rounded-xl text-white" aria-hidden="true" style={{ background: "linear-gradient(135deg,#1e3a8a,#2563eb)" }}>
-                  <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round"><path d={ICON.rak} /></svg>
-                </span>
-                <b className="truncate text-[15px] tracking-tight">SO Rak WMS</b>
-              </div>
+              <div className="flex min-w-0 items-center gap-2.5"><Logo cls="size-9" /><b className="truncate text-[15px] tracking-tight">SO Rak WMS</b></div>
               <RailBtn label="Ciutkan menu" d="M15 6l-6 6 6 6" expanded onClick={() => setNav(false)} />
             </>
           ) : <RailBtn label="Buka menu" d="M4 6h16M4 12h16M4 18h16" expanded={false} onClick={() => setNav(true)} />}
         </div>
         <div id="nav-items" className="flex w-full flex-1 flex-row items-stretch md:flex-col md:gap-1 md:overflow-y-auto md:p-2">
           {tabs.map(([k, l], i) => {
-            const on = S.tab === k, b = badgeOf(k), hide = over && i >= nPrim;
+            const on = S.tab === k, b = badgeOf(k), hide = i >= MAXBAR;
             return (
               <button type="button" key={k} data-tab={k} aria-label={l} aria-current={on ? "page" : undefined} title={l}
                 className={`relative min-w-0 cursor-pointer select-none items-center justify-center font-medium transition-colors ${hide ? "hidden md:flex" : "flex"} min-h-16 flex-1 flex-col gap-1 px-1 text-[11px] md:min-h-14 md:flex-none md:rounded-xl md:text-[10px] ${open ? "md:min-h-11 md:w-full md:flex-row md:justify-start md:gap-3 md:px-3 md:text-[15px]" : "md:w-full md:gap-0.5 md:py-1.5"} ${on ? "font-semibold text-[#2563eb] md:text-pri md:bg-pbg" : "text-slate-500 md:text-mut md:hover:bg-bg md:hover:text-tx"}`}
@@ -120,39 +121,54 @@ export function Nav({ role, badge }: { role: Role; badge: number }) {
               </button>
             );
           })}
-          {over && (
-            <button type="button" data-act="nav-more" aria-label="Lainnya" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)}
-              className={`relative flex min-h-16 min-w-0 flex-1 cursor-pointer select-none flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors md:hidden ${inMore || more ? "font-semibold text-[#2563eb]" : "text-slate-500"}`}>
-              {(inMore || more) && <i aria-hidden="true" className="absolute inset-x-0 top-0 mx-auto h-[3px] w-10 rounded-b-full bg-[#2563eb]" />}
-              <span className="grid h-8 w-16 flex-none place-items-center">
-                <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round" strokeWidth="3"><path d={MORE_D} /></svg>
-              </span>
-              <span className="leading-tight">Lainnya</span>
-            </button>
-          )}
         </div>
       </nav>
-      {more && (
-        <div id="more" className="ov z-8 md:hidden" onClick={() => setMore(false)}>
-          <div className="pn rounded-t-[22px] pb-[calc(16px+env(safe-area-inset-bottom,0px))]" role="dialog" aria-modal="true" aria-label="Menu lainnya" onClick={(e) => e.stopPropagation()}>
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-bd" aria-hidden="true" />
-            {tabs.slice(nPrim).map(([k, l]) => {
-              const on = S.tab === k;
-              return (
-                <button type="button" key={k} data-tab={k} aria-current={on ? "page" : undefined}
-                  className={`mb-1.5 flex min-h-14 w-full cursor-pointer items-center gap-3.5 rounded-2xl px-4 text-left text-base font-medium transition-colors ${on ? "bg-pbg font-semibold text-pri" : "bg-cd text-tx hover:bg-cd/70"}`}
-                  onClick={() => { setMore(false); go(k); }}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={ICON[k]} /></svg>
-                  <span className="flex-1">{l}</span>
+      {open && (
+        <div id="drawer" className="fixed inset-0 z-9 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="drb absolute inset-0 bg-slate-900/40" onClick={() => setNav(false)} />
+          <aside className="drw absolute inset-y-0 left-0 flex w-[300px] max-w-[86vw] flex-col bg-white pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)] shadow-2xl">
+            <div className="flex h-14 flex-none items-center justify-between border-b border-bd px-4">
+              <div className="flex min-w-0 items-center gap-2.5"><Logo cls="size-9" /><b className="truncate text-[17px] tracking-tight">SO Rak WMS</b></div>
+              <button type="button" data-act="menu-close" aria-label="Tutup menu" onClick={() => setNav(false)} className="grid size-10 cursor-pointer place-items-center rounded-xl text-mut hover:bg-bg hover:text-tx">
+                <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            </div>
+            {p && (
+              <div className="mx-3 mt-3 flex items-center gap-3 rounded-2xl border border-bd bg-[#f8f9fc] p-3">
+                <span className="av bg-pbg text-pri" aria-hidden="true">{ini(p.name)}</span>
+                <div className="min-w-0 leading-tight"><b className="block truncate">{p.name}</b><span className="mut">{ROLE[p.role]}</span></div>
+              </div>
+            )}
+            <div className="mt-3 flex-1 overflow-y-auto px-3 pb-3">
+              <div className="mb-1 px-3 text-xs font-semibold tracking-wide text-mut uppercase">Menu</div>
+              {tabs.map(([k, l]) => {
+                const on = S.tab === k, b = badgeOf(k);
+                return (
+                  <button type="button" key={k} data-tab={k} aria-current={on ? "page" : undefined} onClick={() => go(k)}
+                    className={`relative mb-0.5 flex min-h-12 w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 text-left text-[15px] font-medium transition-colors ${on ? "bg-pbg font-semibold text-[#2563eb]" : "text-tx hover:bg-bg"}`}>
+                    {on && <i aria-hidden="true" className="absolute top-2.5 bottom-2.5 left-0 w-1 rounded-r-full bg-[#2563eb]" />}
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={ICON[k]} /></svg>
+                    <span className="flex-1">{l}</span>
+                    {b > 0 && <em className="min-w-5 rounded-full bg-er px-1.5 text-center text-xs leading-5 not-italic text-onp">{b}</em>}
+                  </button>
+                );
+              })}
+            </div>
+            {p && !who.locked && (
+              <div className="flex-none border-t border-bd p-3">
+                <button type="button" data-act="switch-user" onClick={() => { setNav(false); run(logout); }} className="flex min-h-12 w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 text-left text-[15px] font-medium text-tx hover:bg-bg">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d="M16 17l5-5-5-5M21 12H9M12 21H5a2 2 0 01-2-2V5a2 2 0 012-2h7" /></svg>
+                  Ganti pengguna
                 </button>
-              );
-            })}
-          </div>
+              </div>
+            )}
+          </aside>
         </div>
       )}
     </>
   );
 }
+
 export function SheetHost() {
   const s = S.sheet; if (!s) return null;
   const key = s.kind === "rack" ? `rack-${s.n}` : s.kind === "area" || s.kind === "rackcfg" ? `${s.kind}-${s.code}` : `${s.kind}-${s.id}`;

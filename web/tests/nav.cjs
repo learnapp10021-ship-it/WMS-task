@@ -20,20 +20,25 @@ const EXPECT = { Admin: ["Monitor", "Dashboard", "Selisih", "Hasil", "Data", "Pe
     const nb = await box("#nav"); assert.ok(nb, `${tag}: nav ada`);
     if (phone) {
       assert.ok(Math.abs(nb.y + nb.height - h) < 1 && nb.width >= w - 1, `${tag}: bilah di bawah, selebar layar`);
-      const labels = await p.locator("#nav button:visible").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-      const want = tabs.length > 5 ? [...tabs.slice(0, 4), "Lainnya"] : tabs; assert.deepEqual(labels, want, `${tag}: isi bilah bawah`);
-      assert.equal(await p.locator('[data-act="nav-toggle"]').isVisible(), false, `${tag}: tanpa hamburger di HP`);
+      const labels = await p.locator("#nav button:visible").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))); assert.deepEqual(labels, tabs.slice(0, 4), `${tag}: bilah bawah maks. 4 tab utama`);
+      assert.equal(await p.locator('[data-act="nav-toggle"]').isVisible(), false, `${tag}: tanpa toggle sidebar di HP`);
       assert.equal(await p.locator("#nav").evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(255, 255, 255)", `${tag}: bilah bawah putih`);
       for (const b of await p.locator("#nav button:visible").all()) { const bb = await b.boundingBox(); assert.ok(bb.height >= 48 && bb.width >= 48, `${tag}: target sentuh >= 48px (${bb.width}x${bb.height})`); }
-      if (tabs.length > 5) { /* Lainnya */
-        await p.click('[data-act="nav-more"]'); await p.waitForTimeout(100); assert.ok(await p.locator("#more").isVisible(), `${tag}: sheet Lainnya terbuka`);
-        assert.deepEqual(await p.locator("#more button").evaluateAll((e) => e.map((x) => x.textContent.trim())), tabs.slice(4), `${tag}: isi Lainnya`);
-        await p.keyboard.press("Escape"); await p.waitForTimeout(80); assert.equal(await p.locator("#more").count(), 0, `${tag}: Escape menutup`);
-        await p.click('[data-act="nav-more"]'); await p.click('#more [data-tab="set"]'); await p.waitForTimeout(150);
-        assert.equal(await p.locator("#more").count(), 0, `${tag}: sheet tertutup setelah pilih`); assert.match(await p.locator("header").innerText(), /Pengaturan/, `${tag}: pindah ke Pengaturan`);
-        assert.match(await p.locator('[data-act="nav-more"]').getAttribute("class"), /font-semibold/, `${tag}: Lainnya aktif saat tab di dalamnya`);
-        await p.click('#nav [data-tab="mon"]'); await p.waitForTimeout(100);
-      }
+      /* bilah atas: tombol ☰ membuka drawer berisi SEMUA menu */
+      const hb = await p.locator('header [data-act="menu"]').boundingBox(); assert.ok(hb && hb.width >= 44 && hb.height >= 44 && hb.y < 120, `${tag}: tombol ☰ di bilah atas`);
+      assert.equal(await p.locator("#drawer").count(), 0, `${tag}: drawer tertutup awalnya`);
+      await p.click('header [data-act="menu"]'); await p.waitForTimeout(300); assert.ok(await p.locator("#drawer").isVisible(), `${tag}: drawer terbuka`);
+      assert.deepEqual(await p.locator("#drawer [data-tab]").evaluateAll((e) => e.map((x) => x.textContent.trim().replace(/\d+$/, ""))), tabs, `${tag}: drawer memuat semua menu`);
+      assert.match(await p.locator("#drawer").innerText(), new RegExp(WHO[role].split(" ")[0]), `${tag}: drawer menampilkan pengguna`);
+      const ab = await p.locator("#drawer aside").boundingBox(); assert.ok(ab.x === 0 && ab.width <= 300 && Math.abs(ab.height - h) < 1, `${tag}: drawer dari kiri, tinggi penuh`);
+      await p.keyboard.press("Escape"); await p.waitForTimeout(100); assert.equal(await p.locator("#drawer").count(), 0, `${tag}: Escape menutup drawer`);
+      await p.click('header [data-act="menu"]'); await p.waitForTimeout(250); await p.mouse.click(w - 10, h / 2); await p.waitForTimeout(100); assert.equal(await p.locator("#drawer").count(), 0, `${tag}: ketuk latar menutup drawer`);
+      await p.click('header [data-act="menu"]'); await p.waitForTimeout(250); await p.screenshot({ path: resolve(web, `.test-build/nav-drawer-${tag}.png`) });
+      const lastK = await p.locator("#drawer [data-tab]").last().getAttribute("data-tab"), lastL = tabs[tabs.length - 1];
+      await p.locator("#drawer [data-tab]").last().click(); await p.waitForTimeout(200);
+      assert.equal(await p.locator("#drawer").count(), 0, `${tag}: drawer tertutup setelah pilih`); assert.match(await p.locator("header").innerText(), new RegExp(lastL), `${tag}: pindah ke ${lastL}`);
+      if (tabs.length > 4) assert.equal(await p.locator("#nav button:visible[aria-current=page]").count(), 0, `${tag}: tab di luar bilah tidak menandai bilah bawah`);
+      await p.click('#nav [data-tab="' + (role === "PIC" ? "home" : "mon") + '"]'); await p.waitForTimeout(100);
     } else {
       assert.ok(nb.x === 0 && Math.abs(nb.height - h) < 1 && nb.width < 300, `${tag}: sidebar kiri penuh tinggi`);
       assert.equal(await p.locator('[data-act="nav-more"]').isVisible(), false, `${tag}: tanpa Lainnya di layar lebar`);

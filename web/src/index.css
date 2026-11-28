@@ -54,3 +54,8 @@
   .uc{@apply mb-2 flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border border-bd bg-cd p-3 text-left shadow-(--sh1) transition hover:border-pri hover:shadow-(--sh2) active:scale-[.99]}
   .av{@apply grid size-11 flex-none place-items-center rounded-full text-base font-bold}
 }
+
+@keyframes drw{from{transform:translateX(-100%)}}
+@keyframes drb{from{opacity:0}}
+.drw{animation:drw .2s ease-out}.drb{animation:drb .2s ease-out}
+@media (prefers-reduced-motion:reduce){.drw,.drb{animation:none}}

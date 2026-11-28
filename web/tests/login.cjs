@@ -18,6 +18,7 @@ const SEED = { conf: { areas: [], people: [person("p_andi", "Andi", "pic", h("12
     await p.addInitScript((seed) => { if (!localStorage.getItem("so_rak_v3")) localStorage.setItem("so_rak_v3", JSON.stringify(seed)); }, SEED);
     await p.route("**/*", (r) => r.request().url() === "https://app.test/" ? r.fulfill({ contentType: "text/html", body: HTML }) : r.abort());
     await p.goto("https://app.test/"); const t = (m) => `${sz}: ${m}`;
+    const switchUser = async () => { if (w < 640) { await p.click('header [data-act="menu"]'); await p.waitForTimeout(250); await p.click('#drawer [data-act="switch-user"]'); } else await p.click("header >> text=Ganti"); await p.waitForTimeout(100); };
     /* awal */
     assert.equal(await p.locator("#lg-go").isDisabled(), true, t("tombol Masuk nonaktif sebelum pilih"));
     assert.equal(await p.locator("#lg-pin").isDisabled(), true, t("PIN nonaktif sebelum pilih"));
@@ -28,7 +29,7 @@ const SEED = { conf: { areas: [], people: [person("p_andi", "Andi", "pic", h("12
     await p.selectOption("#lg-user", { label: "Budi" }); assert.equal(await p.locator("#lg-pin").isDisabled(), true, t("Budi: PIN nonaktif")); assert.match(await p.locator("#lg-pin").getAttribute("placeholder"), /Tidak perlu PIN/, t("Budi: info tanpa PIN"));
     assert.equal(await p.locator("#lg-go").isDisabled(), false, t("Budi: tombol aktif")); await p.click("#lg-go"); await p.waitForTimeout(150);
     assert.match(await p.locator("header").innerText(), /Beranda/, t("Budi masuk")); assert.equal(await p.locator("#lg-go").count(), 0, t("layar login hilang"));
-    await p.click("header >> text=Ganti"); await p.waitForTimeout(100);
+    await switchUser(); await p.waitForTimeout(100);
     /* pengguna dengan PIN */
     await p.selectOption("#lg-user", { label: "Andi" }); assert.equal(await p.locator("#lg-pin").isDisabled(), false, t("Andi: PIN aktif"));
     assert.equal(await p.evaluate(() => document.activeElement?.id), "lg-pin", t("fokus pindah ke PIN")); assert.equal(await p.locator("#lg-go").isDisabled(), true, t("Andi: tombol nonaktif tanpa PIN"));
@@ -39,7 +40,7 @@ const SEED = { conf: { areas: [], people: [person("p_andi", "Andi", "pic", h("12
     assert.equal(await p.getAttribute("#lg-pin", "type"), "password", t("PIN tersembunyi")); await p.click('button[aria-label="Tampilkan PIN"]'); assert.equal(await p.getAttribute("#lg-pin", "type"), "text", t("PIN terlihat")); await p.click('button[aria-label="Sembunyikan PIN"]');
     await p.press("#lg-pin", "Enter"); await p.waitForTimeout(200); assert.match(await p.locator("header").innerText(), /Beranda/, t("Andi masuk dengan Enter"));
     /* ganti pengguna lain: PIN tidak terbawa */
-    await p.click("header >> text=Ganti"); await p.selectOption("#lg-user", { label: "Sari" }); assert.equal(await p.inputValue("#lg-pin"), "", t("PIN tidak terbawa"));
+    await switchUser(); await p.selectOption("#lg-user", { label: "Sari" }); assert.equal(await p.inputValue("#lg-pin"), "", t("PIN tidak terbawa"));
     await p.fill("#lg-pin", "1234"); await p.click("#lg-go"); await p.waitForTimeout(200); assert.match(await p.locator("#lg-err").innerText(), /PIN salah/, t("PIN pengguna lain ditolak"));
     assert.deepEqual(errs, [], t("tanpa error konsol")); n++; await ctx.close();
   }
