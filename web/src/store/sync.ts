@@ -1,0 +1,94 @@
+/* Sinkronisasi dengan host (window.claude). Struktur dokumen remote tidak boleh berubah. */
+import type { Entry } from "../lib/types.ts";
+import { clone, today, ymd } from "../lib/util.ts";
+import { fixEntry, legacyEntry, normalize, validEntry } from "../domain/config.ts";
+import { alerts, me } from "../domain/derive.ts";
+import { D, R, S, emit, save } from "./state.ts";
+import { toast } from "./ui.ts";
+
+export function notifyCheck() {
+  const p = me(); if (!p || (R.db && !R.cfgRemote && !R.ready)) return;
+  const l = alerts(p.role === "pic" ? p.id : ""), keys = l.map((a) => a.k), fresh = keys.filter((k) => !S.seen || !S.seen.has(k));
+  if (fresh.length) { const first = l.find((a) => a.k === fresh[0])!; toast(fresh.length > 1 ? `${fresh.length} peringatan deadline. Cek Beranda/Monitor.` : first.text); try { navigator.vibrate(80); } catch { /* tidak didukung */ } }
+  S.seen = new Set([...(S.seen || []), ...keys]);
+}
+
+const clean = (e: Entry) => { const o = Object.assign({}, e); delete o.s; return o; };
+export function chunks<T>(list: T[], size = 140000) { const out: T[][] = [[]]; let n = 0; list.forEach((x) => { const l = JSON.stringify(x).length * 2; if (n + l > size && out[out.length - 1].length) { out.push([]); n = 0; } out[out.length - 1].push(x); n += l; }); return out; }
+let flushing = false, again = false;
+/* riwayat hanya ditambah: baca dokumen yang ada, gabungkan, baru simpan */
+export async function flush(): Promise<void> {
+  if (!R.db || !R.cfgSeen) return; if (flushing) { again = true; return; } flushing = true;
+  try {
+    const key = (e: Entry) => `${ymd(e.t)}_${(e.pic || "x").replace(/[^\w]/g, "")}`;
+    for (const k of [...new Set(D.log.filter((e) => !e.s).map(key))]) {
+      let wait = D.log.filter((e) => !e.s && key(e) === k);
+      for (let i = 0; wait.length && i < 50; i++) {
+        const ref = R.db.doc(`so_log/${k}_${D.dev}_${i}`), snap = await ref.get(), list: Entry[] = snap.exists ? clone(snap.data().entries || []) : [], ids = new Set(list.map((e) => e.id));
+        wait.filter((e) => ids.has(e.id)).forEach((e) => (e.s = 1)); wait = wait.filter((e) => !ids.has(e.id));
+        let size = JSON.stringify(list).length, n = 0;
+        while (n < wait.length) { const l = JSON.stringify(clean(wait[n])).length; if (list.length && size + l > 120000) break; list.push(clean(wait[n])); size += l; n++; }
+        if (n) { await ref.set({ d: k.slice(0, 10), entries: list }); wait.splice(0, n).forEach((e) => (e.s = 1)); }
+      }
+      R.blocked = false; save();
+    }
+  } catch (e: any) { if (e && e.code === "invalid_argument") R.blocked = true; }
+  flushing = false; emit(); if (again) { again = false; flush(); }
+}
+const upQ: Record<string, Promise<void>> = {};
+export function uploadArea(a: string): Promise<void> {
+  if (!R.db || !/^[A-Z0-9]{1,8}$/.test(a)) return Promise.resolve();
+  const run = async () => {
+    try {
+      const upd = D.rackUpd[a] || 1, list = Object.entries(D.racks).filter(([, r]) => r.area === a); D.rackUpd[a] = upd;
+      const parts = chunks(list); for (let i = 0; i < parts.length; i++) await R.db.doc(`so_racks/${a}_${i}`).set({ area: a, i, n: parts.length, upd, racks: Object.fromEntries(parts[i]) });
+    } catch (e: any) { if (e && e.code === "invalid_argument") R.blocked = true; else toast(`Data rak area ${a} belum terkirim`); }
+  };
+  return (upQ[a] = (upQ[a] || Promise.resolve()).then(run));
+}
+let racksFirst = true;
+export function onRacks(snap: any) {
+  const by: Record<string, any[]> = {}; snap.docs.forEach((d: any) => { const x = d.data(); if (x && x.racks && /^[A-Z0-9]{1,8}$/.test(x.area)) (by[x.area] = by[x.area] || []).push(x); });
+  let changed = false;
+  Object.entries(by).forEach(([a, docs]) => {
+    const upd = Math.max(...docs.map((d) => +d.upd || 0)), set = docs.filter((d) => +d.upd === upd);
+    if (set.length < (+set[0].n || 1) || upd <= (D.rackUpd[a] || 0)) return;
+    Object.keys(D.racks).forEach((c) => { if (D.racks[c].area === a) delete D.racks[c]; });
+    set.forEach((d) => Object.entries<any>(d.racks).forEach(([c, r]) => { if (r && Array.isArray(r.items)) D.racks[c] = clone(Object.assign({}, r, { area: a })); }));
+    D.rackUpd[a] = upd; changed = true;
+  });
+  if (racksFirst && !snap.metadata.fromCache) {
+    racksFirst = false;
+    [...new Set(Object.values(D.racks).map((r) => r.area))].forEach((a) => { const remote = Math.max(0, ...(by[a] || []).map((d) => +d.upd || 0)); if (!remote || (D.rackUpd[a] || 0) > remote) uploadArea(a); });
+  }
+  if (changed) { save(); emit(); }
+}
+let akunSig = "";
+export async function writeAccount() {
+  if (!R.db || !R.uid || !R.cfgSeen) return; const who = me()?.id || "", sig = R.uid + "|" + who + "|" + today(); if (sig === akunSig) return; akunSig = sig;
+  try { await R.db.doc("so_akun/" + R.uid).set({ who, t: new Date().toISOString() }); } catch { /* abaikan */ }
+}
+export async function connect() {
+  const c = (window as any).claude;
+  if (!c || !c.use) { R.connected = R.ready = true; emit(); notifyCheck(); return; }
+  const get = (n: string): Promise<any> => Promise.resolve().then(() => c.use(n)).catch(() => null);
+  get("downloads").then((x) => (R.dl = x));
+  const [db, user] = await Promise.all([get("db"), get("user")]);
+  if (user) { R.user = user; try { [R.uid, R.owner, R.editor] = await Promise.all([user.id(), user.isOwner(), user.canEdit()]); R.uid = R.uid || ""; } catch { /* abaikan */ } }
+  R.db = db; R.connected = true;
+  if (!db) { R.ready = true; emit(); notifyCheck(); return; }
+  const ready = () => { if (!R.ready) { R.ready = true; setTimeout(notifyCheck, 1500); } };
+  setTimeout(() => { if (!R.ready) { ready(); emit(); } }, 10000);
+  const fail = () => { ready(); emit(); };
+  db.doc("so_cfg/main").onSnapshot((s: any) => {
+    if (s.exists) { D.conf = normalize(clone(s.data())); R.cfgRemote = true; save(); }
+    if (!s.metadata.fromCache) { const first = !R.cfgSeen; R.cfgSeen = true; ready(); if (first) { flush(); writeAccount(); } }
+    emit(); notifyCheck();
+  }, fail);
+  db.collection("so_log").orderBy("d", "desc").limit(1000).onSnapshot((s: any) => { const o: Record<string, Entry[]> = {}; s.docs.forEach((d: any) => (o[d.id] = (d.data().entries || []).filter(validEntry).map(fixEntry))); R.log = o; emit(); if (R.ready) notifyCheck(); }, fail);
+  db.collection("so_done").onSnapshot((s: any) => { R.legacy = s.docs.map((d: any) => fixEntry(legacyEntry(d.id, d.data()))).filter(validEntry); emit(); }, () => {});
+  db.collection("so_racks").onSnapshot(onRacks, () => {});
+  db.collection("so_hist").orderBy("t", "desc").limit(500).onSnapshot((s: any) => { R.hist = s.docs.map((d: any) => d.data()); emit(); }, () => {});
+  if (R.editor) db.collection("so_akun").onSnapshot((s: any) => { const o: typeof R.akun = {}; s.docs.forEach((d: any) => (o[d.id] = d.data())); R.akun = o; emit(); }, () => {});
+  emit();
+}

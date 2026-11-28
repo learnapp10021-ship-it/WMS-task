@@ -1,0 +1,73 @@
+/* Import Informasi Rak, cadangan, pemulihan, hapus data. S.msg memakai **tebal** dan baris baru. */
+import type { AdjKey, Entry, Rack } from "../lib/types.ts";
+import { nat, rid, today } from "../lib/util.ts";
+import { ADJL, fixEntry, legacyEntry, normalize, validEntry } from "../domain/config.ts";
+import { areaObj, conf, entries, me, role, visibleAreas } from "../domain/derive.ts";
+import { qtyNum, txt } from "../domain/parse.ts";
+import { D, R, S, emit, save } from "./state.ts";
+import { ask, info, toast } from "./ui.ts";
+import { XLSX_MSG, histList, saveFile, xlsx } from "./files.ts";
+import { commit } from "./commit.ts";
+import { flush, uploadArea } from "./sync.ts";
+
+function areaOf(c: string) { const l = conf().areas.map((a) => a.code).sort((a, b) => b.length - a.length).find((a) => c.startsWith(a + "-")); return l || "?"; }
+export function fileIn(f?: File) {
+  if (!f) return; S.msg = "Memproses file…"; emit(); const rd = new FileReader();
+  if (/\.xlsx?$/i.test(f.name)) {
+    if (!xlsx()) { S.msg = XLSX_MSG + " Atau tempel data / pakai file CSV."; emit(); return; }
+    rd.onload = (e) => { try { const X = xlsx(), w = X.read(e.target!.result, { type: "array" }); proc(X.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1, defval: "" })); } catch { S.msg = "File tidak bisa dibaca."; emit(); } };
+    rd.readAsArrayBuffer(f);
+  } else { rd.onload = (e) => proc(txt(e.target!.result)); rd.readAsText(f); }
+}
+export function paste() { if (S.paste.trim()) proc(txt(S.paste)); }
+export function proc(rows: unknown[][]) {
+  const done = (m: string) => { S.msg = m; S.paste = ""; emit(); };
+  const hi = rows.findIndex((r) => r.some((c) => /^rak$/i.test(String(c).trim())));
+  if (hi < 0) return done("Kolom **Rak** tidak ditemukan. Pastikan file Informasi Rak lengkap dengan baris judul.");
+  const h = rows[hi].map((x) => String(x).toLowerCase().trim()), f = (re: RegExp) => h.findIndex((x) => re.test(x));
+  const ix = { rak: f(/^rak$/), ar: f(/^area$/), kd: f(/kode item/), nm: f(/nama/), oh: f(/onhand/), st: f(/status/), ag: f(/aging/), sg: f(/sinyal/), bs: f(/booking susun/), bm: f(/booking muat/) };
+  if (ix.kd < 0 || ix.oh < 0) return done("Kolom **Kode Item** atau **Onhand** tidak ditemukan.");
+  const g = (r: any, k: keyof typeof ix): any => (ix[k] >= 0 ? r[ix[k]] ?? "" : ""), allowed = new Set(visibleAreas()), known = new Set(conf().areas.map((a) => a.code)), X: Record<string, Rack> = {}; let unknown = 0, skip = 0, n = 0;
+  rows.slice(hi + 1).forEach((r) => {
+    const c = String(g(r, "rak")).trim().toUpperCase(); if (!c) return;
+    let a = String(g(r, "ar")).trim().toUpperCase(); if (!known.has(a)) a = areaOf(c); if (!known.has(a)) { unknown++; return; } if (!allowed.has(a)) { skip++; return; }
+    const kd = String(g(r, "kd")).trim(), nmx = String(g(r, "nm")).trim(); if (kd && nmx) D.names[kd] = nmx;
+    const o = (X[c] = X[c] || { area: a, status: String(g(r, "st")), items: [] });
+    if (kd) { o.items.push({ s: kd, n: nmx || kd, q: qtyNum(g(r, "oh")), ag: g(r, "ag") === "" ? null : Number(g(r, "ag")), sg: String(g(r, "sg")), bs: Number(g(r, "bs")) || 0, bm: Number(g(r, "bm")) || 0 }); n++; }
+  });
+  const ar = [...new Set(Object.values(X).map((r) => r.area))].sort(nat);
+  if (!ar.length) return done(`Tidak ada rak yang bisa diproses.${unknown ? ` ${unknown} baris areanya belum terdaftar.` : ""}${skip ? ` ${skip} baris di luar area tugasmu.` : ""}`);
+  Object.keys(D.racks).forEach((c) => { if (ar.includes(D.racks[c].area)) delete D.racks[c]; }); Object.assign(D.racks, X);
+  const now = Date.now(); ar.forEach((a) => (D.rackUpd[a] = now)); save(); ar.forEach(uploadArea);
+  const sm = ar.map((a) => { const m = areaObj(a)!.master, c = Object.values(X).filter((r) => r.area === a).length; return !m || c === m ? `${a}: ${c} rak` : `${a}: ${c} rak dari ${m} (master)`; }).join("\n");
+  done(`${Object.keys(X).length} rak (${n} baris) berhasil diimport.\n${sm}${unknown ? `\n${unknown} baris dilewati karena areanya belum terdaftar.` : ""}${skip ? `\n${skip} baris dilewati karena di luar area tugasmu.` : ""}`);
+}
+export function backup() { return saveFile(`cadangan_so_rak_${today()}.json`, JSON.stringify({ v: 3, racks: D.racks, rackUpd: D.rackUpd, names: D.names, log: entries(), conf: conf(), hist: histList() })); }
+export function restore(f?: File) {
+  if (!f) return; const rd = new FileReader(); rd.onload = async (e) => {
+    let x: any; try { x = JSON.parse(e.target!.result as string); if (!x || !x.racks || typeof x.racks !== "object" || Array.isArray(x.racks) || (!x.done && !Array.isArray(x.log))) throw 0; } catch { return info("File cadangan tidak valid."); }
+    if (!(await ask("Pulihkan cadangan? Data rak di HP ini diganti, riwayat SO digabungkan."))) return;
+    let list: any[] = x.log || Object.entries<any>(x.done).map(([c, d]) => legacyEntry(c, d));
+    if (role() === "pic") list = list.filter((q) => q && q.pic === me()!.id);
+    const have = new Set(entries().map((q) => q.id));
+    list.filter(validEntry).map(fixEntry).filter((q: Entry) => !have.has(q.id)).forEach((q: Entry) => D.log.push(Object.assign({}, q, { s: 0 })));
+    const okR = Object.entries<any>(x.racks).filter(([c, r]) => c !== "__proto__" && r && Array.isArray(r.items)), vis = new Set(visibleAreas()), allow = new Set<string>(okR.map(([, r]) => r.area).filter((a) => vis.has(a)));
+    Object.keys(D.racks).forEach((c) => { if (allow.has(D.racks[c].area)) delete D.racks[c]; });
+    okR.forEach(([c, r]) => { if (allow.has(r.area)) { D.racks[c] = r; D.rackUpd[r.area] = Date.now(); } });
+    Object.assign(D.names, x.names || {}); emit(); save(); [...allow].forEach(uploadArea); flush();
+    if (x.conf && role() === "admin" && (await ask("Pulihkan juga pengaturan PIC, area, dan deadline dari cadangan?"))) await commit("Cadangan", (c) => { const r = c.rev; Object.assign(c, normalize(x.conf), { rev: r }); return "Pengaturan dipulihkan dari file cadangan"; });
+    if (!x.conf && x.cfg && role() === "admin") await commit("Cadangan", (c) => (Object.keys(ADJL) as AdjKey[]).filter((k) => x.cfg[k] !== undefined && String(x.cfg[k]) !== String(c.adj[k])).map((k) => { const t = `${ADJL[k]}: ${c.adj[k]} → ${x.cfg[k]}`; c.adj[k] = String(x.cfg[k]); return t; }).join("; "));
+    S.msg = "Cadangan dipulihkan."; emit();
+  };
+  rd.readAsText(f);
+}
+export async function wipe() {
+  const pend = D.log.filter((e) => !e.s).length;
+  if (!(await ask(`Hapus data rak dan hasil SO di HP ini?${R.db ? `\nData yang sudah terkirim tetap ada dan akan dimuat ulang.${pend ? `\n${pend} hasil BELUM terkirim akan hilang.` : ""}` : "\nData tidak bisa dikembalikan tanpa file cadangan."}`, { ok: "Hapus", danger: true }))) return;
+  D.racks = {}; D.rackUpd = {}; D.log = []; D.dev = rid(); S.msg = ""; emit(); save();
+  if (R.db) location.reload();
+}
+export function resync() {
+  if (!R.db) { info("Belum tersambung. Buka aplikasi dari link yang dibagikan."); return; }
+  D.log.forEach((e) => (e.s = 0)); flush(); [...new Set(Object.values(D.racks).map((r) => r.area))].filter((a) => visibleAreas().includes(a)).forEach(uploadArea); toast("Mengirim data…");
+}
