@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"></head><body>
+<title>SO Rak WMS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f1f3f4;--cd:#fff;--tx:#202124;--mut:#5f6368;--pri:#1a73e8;--ok:#188038;--wa:#9a5200;--er:#c5221f;--bd:#dadce0;--hd:#1558b0;--onp:#fff;--wbg:#fef0d9;--ebg:#fce8e6;--pbg:#e8f0fe;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#202124;--cd:#2d2e31;--tx:#e8eaed;--mut:#a8adb3;--pri:#8ab4f8;--ok:#81c995;--wa:#fdd663;--er:#f28b82;--bd:#44474b;--hd:#28344d;--onp:#202124;--wbg:#413619;--ebg:#442a29;--pbg:#28344d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#202124;--cd:#2d2e31;--tx:#e8eaed;--mut:#a8adb3;--pri:#8ab4f8;--ok:#81c995;--wa:#fdd663;--er:#f28b82;--bd:#44474b;--hd:#28344d;--onp:#202124;--wbg:#413619;--ebg:#442a29;--pbg:#28344d;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--tx);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:88px}
+.w{max-width:720px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:20px;margin:4px 0 10px}h2{font-size:16px;margin:18px 0 8px}
+.cd{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:10px}
+select,input,textarea,button{font:inherit;color:var(--tx)}
+select,input[type=text],input[type=number],input[type=password],input[type=date],input[type=time],textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--cd);min-height:48px}
+input[type=file]{max-width:100%}
+button{border:0;border-radius:10px;padding:12px;font-weight:600;background:var(--pri);color:var(--onp);width:100%;min-height:52px;cursor:pointer}
+button.s{background:var(--bd);color:var(--tx)}button.o{background:var(--ok);color:var(--onp)}button.dg{background:transparent;color:var(--er);border:1px solid var(--er)}button:disabled{opacity:.45;cursor:default}
+button.sm{width:auto;min-height:44px;padding:8px 14px;font-size:15px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.mt{margin-top:10px}.r{display:flex;gap:8px;align-items:center}.r>*{flex:1;min-width:0}.r>.f0{flex:0 0 auto}
+.big{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}.mut{color:var(--mut);font-size:14px}
+.bar{height:9px;border-radius:6px;background:var(--bd);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ok)}
+.tg{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--bd);white-space:nowrap}
+.tg.ok{background:var(--ok);color:var(--onp)}.tg.ip{background:var(--pri);color:var(--onp)}.tg.od{background:var(--er);color:var(--onp)}.tg.w{background:var(--wbg);color:var(--wa)}
+.al{border-radius:10px;padding:10px 12px;font-size:15px;margin-bottom:8px;background:var(--wbg);color:var(--wa)}.al.er{background:var(--ebg);color:var(--er)}.al.in{background:var(--pbg);color:var(--tx)}
+.rk{display:flex;gap:10px;align-items:center;text-align:left;background:var(--cd);color:var(--tx);border:1px solid var(--bd);margin-bottom:8px;font-weight:500}
+.ic{flex:0 0 40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--bd);font-weight:700}.ic.ok{background:var(--ok);color:var(--onp)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{width:auto;min-height:44px;padding:8px 15px;border-radius:99px;border:1px solid var(--bd);background:var(--cd);color:var(--tx);font-size:15px;font-weight:500}.chip.on{background:var(--pri);color:var(--onp);border-color:var(--pri)}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 3px}
+label.ck{display:flex;gap:10px;align-items:center;color:var(--tx);font-size:16px;min-height:44px;margin:4px 0}label.ck input{width:22px;height:22px;flex:0 0 auto}
+.cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:0 8px}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.gr div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}.gr b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.it{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd)}.it:last-child{border-bottom:0}.it>div:first-child{flex:1 1 100%;min-width:0}
+.ct{flex:1 1 100%;min-width:0;display:flex;gap:6px}.ct input[type=number]{flex:1;min-width:0;width:0;text-align:center;font-size:22px}.ct button{flex:0 0 54px;padding:0;font-size:24px}
+textarea{min-height:110px;font-size:13px}ol{margin:6px 0;padding-left:22px}li{margin:6px 0}summary{cursor:pointer;font-weight:700}
+.wk{display:flex;gap:6px;align-items:flex-end;margin-top:10px}.wk>div{flex:1;text-align:center;font-size:12px;color:var(--mut);padding:4px 0;border-radius:8px}.wk>div.tdy{outline:2px solid var(--pri)}.wk i{display:block;width:70%;margin:0 auto 2px;background:var(--pri);border-radius:4px}.wk b{display:block;font-size:15px;color:var(--tx)}
+#ab{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--hd);color:#fff}
+#ab>div{max-width:720px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;align-items:center;gap:8px}
+#ab button{width:auto;min-height:44px;background:rgba(255,255,255,.2);color:#fff;padding:8px 16px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--cd);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{position:relative;background:none;color:var(--mut);border-radius:0;font-size:12px;padding:8px 2px;min-height:60px;font-weight:600}nav button.on{color:var(--pri);box-shadow:inset 0 3px 0 var(--pri)}
+nav svg{display:block;margin:0 auto 3px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav em{position:absolute;top:4px;left:calc(50% + 6px);background:var(--er);color:var(--onp);font-style:normal;font-size:11px;border-radius:99px;min-width:18px;padding:0 5px}
+#fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:auto;padding:0 22px;border-radius:28px;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:6;background:var(--ok);color:var(--onp)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;z-index:9}#dlg{z-index:12;align-items:center;padding:16px}
+.pn{background:var(--bg);width:100%;max-width:720px;margin:0 auto;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}#dlg .pn{max-width:440px;border-radius:16px}
+#toast{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:11px 18px;border-radius:12px;z-index:99;font-weight:600;width:max-content;max-width:90%;text-align:center;font-size:15px}
+</style>
+<header id="ab"></header>
+<main class="w" id="app"></main>
+<nav id="nav" aria-label="Menu utama"></nav>
+<button id="fab" data-a="start" hidden>Mulai SO</button>
+<div id="sh" class="ov" hidden><div class="pn" id="shc" role="dialog" aria-modal="true" aria-label="Detail"></div></div>
+<div id="dlg" class="ov" hidden><div class="pn" id="dlgc" role="alertdialog" aria-modal="true" aria-label="Konfirmasi"></div></div>
+<div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+/* ===================== Dasar ===================== */
+const SEED=[["A1",36,"wirja"],["A2",36,"wirja"],["B1",36,"dede"],["B2",36,"dede"],["C1",36,"darto"],["C2",36,"darto"],["D1",36,"trsmadi"],["D2",36,"trsmadi"],["E",44,"saefurrohman"],["F",43,"rosadi"],["G",43,"encup"],["H",50,"Syaiful Amri"],["L",53,"kelik"],["M",15,"kelik"],["N",8,"encup"],["O",62,"Saepulloh"],["P",82,"Nopian"]];
+const ADJ0={site:"10021",loc:"C-PIPA",ketN:"Setting awal stok",ketA:"Setting awal stok",ketS:"Adjustment stock SO",kat:"1"};
+const ROLE={admin:"Admin",supervisor:"Supervisor",pic:"PIC"};
+const FREQ={harian:"Harian",mingguan:"Mingguan",bulanan:"Bulanan",sekali:"Sekali"};
+const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const ST={ns:["Not Started",""],ip:["In Progress","ip"],ok:["Completed","ok"],od:["Overdue","od"],none:["Belum ada rak",""],soon:["Belum berlaku",""]};
+const K="so_rak_v3",KOLD="so_rak_v2";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nat=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+const clone=o=>JSON.parse(JSON.stringify(o));
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,"0");
+const ymd=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const today=()=>ymd(Date.now());
+const slug=s=>"p_"+String(s).toLowerCase().replace(/[^a-z0-9]+/g,"_");
+const fdt=t=>new Date(t).toLocaleString("id-ID",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const fdy=t=>new Date(t).toLocaleDateString("id-ID",{day:"numeric",month:"short"});
+function dur(ms){const m=Math.max(0,Math.floor(Math.abs(ms)/60000)),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d?`${d} hari ${h} jam`:h?`${h} jam ${m%60} mnt`:`${m%60} mnt`}
+let toastT;function toast(m){const e=$("toast");e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,3200)}
+
+/* ===================== Konfigurasi ===================== */
+const baseSched=o=>Object.assign({id:"s"+rid(),name:"",freq:"mingguan",weekStart:1,weekday:6,time:"17:00",monthDay:28,startDate:"",dueDate:"",target:{mode:"persen",val:100},who:[],warn:24,active:true,since:0},o);
+function defaultConf(adj){
+ const names=[...new Set(SEED.map(a=>a[2]))];
+ return{rev:0,
+  people:[{id:"admin",name:"Admin",role:"admin"},{id:"spv",name:"Supervisor",role:"supervisor"},...names.map(n=>({id:slug(n),name:n,role:"pic"}))].map(p=>Object.assign({active:true,pin:"",uid:""},p)),
+  areas:SEED.map(([code,master,p])=>({code,master,pic:slug(p),active:true,moves:[]})),
+  racks:{},sched:[baseSched({id:"mingguan",name:"SO Mingguan"})],primary:"mingguan",strict:false,adj:Object.assign({},ADJ0,adj)};
+}
+/* Data dari penyimpanan bersama dianggap tidak tepercaya: rapikan sebelum dipakai */
+function normalize(c){
+ const d=defaultConf(),id=s=>/^[\w-]{1,60}$/.test(s),str=(s,n=60)=>String(s??"").slice(0,n),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),dt=x=>/^\d{4}-\d\d-\d\d$/.test(x)?x:"";
+ if(!c||!Array.isArray(c.people)||!Array.isArray(c.areas))return d;
+ const o={rev:+c.rev||0,strict:!!c.strict,primary:str(c.primary),adj:Object.fromEntries(Object.keys(ADJ0).map(k=>{const v=c.adj&&c.adj[k];return[k,typeof v==="string"||typeof v==="number"?str(v,60):ADJ0[k]]})),racks:{}};
+ o.people=c.people.filter(p=>p&&id(p.id)).map(p=>({id:p.id,name:str(p.name)||p.id,role:own(ROLE,p.role)?p.role:"pic",active:p.active!==false,pin:str(p.pin,80),uid:str(p.uid,100)}));
+ o.areas=c.areas.filter(a=>a&&/^[A-Z0-9]{1,8}$/.test(a.code)).map(a=>({code:a.code,master:+a.master||0,pic:id(a.pic)?a.pic:"",active:a.active!==false,moves:(Array.isArray(a.moves)?a.moves:[]).slice(-100)}));
+ Object.entries(c.racks||{}).forEach(([k,v])=>{if(v&&k!=="__proto__")o.racks[str(k,40)]={area:str(v.area,8),off:!!v.off,add:!!v.add}});
+ o.sched=(Array.isArray(c.sched)?c.sched:[]).filter(s=>s&&id(s.id)&&own(FREQ,s.freq)).map(s=>{const t=s.target||{};return baseSched({id:s.id,freq:s.freq,startDate:dt(s.startDate),dueDate:dt(s.dueDate),name:str(s.name)||"Deadline",time:/^\d\d:\d\d$/.test(s.time)?s.time:"17:00",weekStart:(+s.weekStart||0)%7,weekday:(+s.weekday||0)%7,monthDay:Math.min(31,Math.max(1,+s.monthDay||1)),warn:Math.max(0,+s.warn||0),since:+s.since||0,active:s.active!==false,who:Array.isArray(s.who)?s.who.filter(id):[],target:{mode:t.mode==="rak"?"rak":"persen",val:Math.max(1,+t.val||100)}})});
+ if(!o.sched.length)o.sched=d.sched;
+ if(!o.sched.some(s=>s.id===o.primary))o.primary=o.sched[0].id;
+ return o;
+}
+
+/* ===================== Penyimpanan lokal ===================== */
+let D={dev:rid(),installed:Date.now(),racks:{},rackUpd:{},names:{},log:[],conf:null,hist:[],who:""};
+const R={db:null,user:null,dl:null,connected:false,ready:false,uid:"",owner:false,editor:false,log:{},legacy:[],hist:[],akun:{},profiles:{},cfgRemote:false,blocked:false};
+const S={tab:"",area:"",q:"",pend:true,msg:"",auto:false,sheet:null,sched:"",per:0,set:"pic",hpic:"",rq:"",seen:null};
+function legacyEntry(rack,d){const t=String(d.t||"");return{id:`legacy|${rack}|${t}`,t,a:"ok",rack,area:String(d.area||""),pic:d.pic?slug(d.pic):"",name:String(d.pic||""),type:d.type==="item"?"item":"stock",rows:Array.isArray(d.rows)?d.rows:[]}}
+function loadLocal(){
+ let x=null;try{x=JSON.parse(localStorage.getItem(K))}catch(e){}
+ if(x)Object.assign(D,x);
+ else try{const o=JSON.parse(localStorage.getItem(KOLD));if(o){D.racks=o.racks||{};D.names=o.names||{};D.log=Object.entries(o.done||{}).map(([c,d])=>legacyEntry(c,d));D.conf=defaultConf(o.cfg)}}catch(e){}
+ D.conf=D.conf?normalize(D.conf):defaultConf();
+}
+let saveWarned=false;
+function save(){
+ const old=Date.now()-120*864e5;
+ if(R.db)D.log=D.log.filter(e=>!e.s||ymd(e.t)>=ymd(old));
+ try{localStorage.setItem(K,JSON.stringify(D))}catch(e){if(!saveWarned){saveWarned=true;toast("Penyimpanan HP penuh. Unduh cadangan di tab Data.")}}
+}
+
+/* ===================== Turunan data ===================== */
+let CE=null;const dirtyData=()=>{CE=null};
+function entries(){
+ if(CE)return CE;const m=new Map();
+ [R.legacy,...Object.values(R.log),D.log].forEach(l=>l.forEach(e=>m.set(e.id,e)));
+ return CE=[...m.values()].sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);
+}
+/* rak selesai di rentang waktu; entri "batal" membatalkan hasil sejak awal siklusnya */
+function doneIn(start,end){
+ const m={};
+ for(const e of entries()){const t=Date.parse(e.t);
+  if(e.a==="ok"){if(t>=start&&t<end)m[e.rack]={e,first:m[e.rack]?m[e.rack].first:t}}
+  else if(m[e.rack]&&Date.parse(m[e.rack].e.t)>=(+e.from||0))delete m[e.rack]}
+ return m;
+}
+const conf=()=>D.conf;
+const person=id=>conf().people.find(p=>p.id===id);
+const pname=id=>person(id)?.name||"";
+const areaObj=c=>conf().areas.find(a=>a.code===c);
+const activePics=()=>conf().people.filter(p=>p.active&&p.role==="pic");
+const owner=c=>{const a=areaObj(c),p=a&&person(a.pic);return p&&p.active&&p.role==="pic"?p:null};
+const areasOf=pid=>conf().areas.filter(a=>a.active&&a.pic===pid).map(a=>a.code);
+function ownerAt(a,t){let o=a.pic;for(let i=a.moves.length-1;i>=0;i--)if(a.moves[i].t>t)o=a.moves[i].from;return o}
+let CR=null;
+function allRacks(){
+ if(CR)return CR;const o={};
+ Object.entries(D.racks).forEach(([c,r])=>o[c]={area:r.area,status:r.status||"",items:r.items||[]});
+ Object.entries(conf().racks).forEach(([c,v])=>{if(o[c])o[c].area=v.area||o[c].area;else if(v.add)o[c]={area:v.area,status:"Manual",items:[]};if(v.off&&o[c])delete o[c]});
+ const on=new Set(conf().areas.filter(a=>a.active).map(a=>a.code));
+ Object.keys(o).forEach(c=>{if(!on.has(o[c].area))delete o[c]});
+ return CR=o;
+}
+const dirtyRacks=()=>{CR=null};
+function rackCount(){const m={};Object.values(allRacks()).forEach(r=>m[r.area]=(m[r.area]||0)+1);return m}
+
+/* ===================== Deadline & status ===================== */
+const dayStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const atTime=(d,hm)=>{const[h,m]=hm.split(":").map(Number),x=new Date(d);x.setHours(h,m,0,0);return x.getTime()};
+const dateVal=s=>/^\d{4}-\d\d-\d\d$/.test(s)?new Date(s+"T00:00:00").getTime():0;
+function period(s,now=Date.now()){
+ const d0=dayStart(now);let start,end,due;
+ if(s.freq==="harian"){start=d0;end=addDays(d0,1);due=atTime(d0,s.time)}
+ else if(s.freq==="mingguan"){start=addDays(d0,-((d0.getDay()-s.weekStart+7)%7));end=addDays(start,7);due=atTime(addDays(start,(s.weekday-s.weekStart+7)%7),s.time)}
+ else if(s.freq==="bulanan"){const y=d0.getFullYear(),m=d0.getMonth();start=new Date(y,m,1);end=new Date(y,m+1,1);due=atTime(new Date(y,m,Math.min(s.monthDay,new Date(y,m+1,0).getDate())),s.time)}
+ else{start=new Date(dateVal(s.startDate)||dayStart(s.since||D.installed).getTime());end=null;due=atTime(new Date(dateVal(s.dueDate)||start.getTime()),s.time)}
+ return{start:start.getTime(),end:end?end.getTime():Infinity,due,begins:s.freq==="sekali"?start.getTime():dateVal(s.startDate)};
+}
+const primary=()=>conf().sched.find(s=>s.id===conf().primary)||conf().sched[0];
+/* back=0 siklus berjalan, back=1 siklus sebelumnya */
+function cycle(back=0){const s=primary();let p=period(s);if(back&&s.freq!=="sekali")p=period(s,p.start-1);return p}
+const scopeOf=s=>activePics().filter(p=>!s.who.length||s.who.includes(p.id));
+const targetOf=(s,n)=>!n?0:Math.min(n,s.target.mode==="rak"?s.target.val:Math.ceil(n*Math.min(100,s.target.val)/100));
+function evalPeriod(s,pid,per,areas,done,now){
+ const set=new Set(areas),mineR=Object.entries(allRacks()).filter(([c,r])=>set.has(r.area)),n=mineR.length,T=targetOf(s,n);
+ const got=mineR.map(([c])=>done[c]).filter(Boolean),A=got.length,times=got.map(g=>g.first).sort((a,b)=>a-b);
+ const doneAt=T&&A>=T?times[T-1]:0;
+ let st=!n?"none":now<per.begins?"soon":A>=T?"ok":now>per.due?"od":A?"ip":"ns";
+ return{pid,n,T,A,left:Math.max(0,T-A),other:got.filter(g=>g.e.pic&&g.e.pic!==pid).length,st,late:!!doneAt&&doneAt>per.due,due:per.due,per,last:got.reduce((m,g)=>g.e.t>m?g.e.t:m,""),diff:got.filter(g=>hasDif(g.e)).length};
+}
+function statusOf(s,pid,done,now=Date.now()){const per=period(s,now);return evalPeriod(s,pid,per,areasOf(pid),done||doneIn(per.start,per.end),now)}
+/* periode sebelumnya: hanya dinilai jika jadwal sudah berlaku pada saat itu */
+function missed(s,pid){
+ if(s.freq==="sekali")return null;
+ const prev=period(s,period(s).start-1),since=Math.max(s.since||D.installed,prev.begins);
+ if(prev.due<since)return null;
+ const areas=conf().areas.filter(a=>a.active&&ownerAt(a,prev.due)===pid).map(a=>a.code);
+ const r=evalPeriod(s,pid,prev,areas,doneIn(prev.start,prev.end),prev.end);
+ return r.T&&r.A<r.T?r:null;
+}
+function remain(r,now=Date.now()){if(r.st==="ok")return r.late?"Selesai lewat batas":"Selesai tepat waktu";if(r.st==="soon")return"Mulai "+fdy(r.per.begins);return now>r.due?"Lewat "+dur(now-r.due):"Sisa "+dur(r.due-now)}
+function alerts(pidOnly){
+ const out=[],now=Date.now();
+ conf().sched.filter(s=>s.active).forEach(s=>{const per=period(s),done=doneIn(per.start,per.end);
+  scopeOf(s).filter(p=>!pidOnly||p.id===pidOnly).forEach(p=>{
+   const r=statusOf(s,p.id,done),who=pidOnly?"":p.name+": ",k=`${s.id}|${p.id}|${per.due}`;
+   if(r.st==="od")out.push({k:k+"|od",lvl:"er",text:`${who}${s.name} MELEWATI deadline ${fdt(r.due)}. Kurang ${r.left} rak.`});
+   else if((r.st==="ns"||r.st==="ip")&&r.due-now<=s.warn*36e5)out.push({k:k+"|near",lvl:"",text:`${who}${s.name} mendekati deadline (${dur(r.due-now)} lagi). Kurang ${r.left} rak.`});
+   const m=missed(s,p.id);if(m)out.push({k:k+"|prev",lvl:"er",text:`${who}${s.name} periode lalu tidak tercapai: ${m.A} dari ${m.T} rak (batas ${fdt(m.due)}).`})})});
+ if(!pidOnly){const cnt=rackCount(),free=conf().areas.filter(a=>a.active&&!owner(a.code));if(free.length)out.push({k:"free|"+free.map(a=>a.code),lvl:"",text:`Area tanpa PIC: ${free.map(a=>a.code+(cnt[a.code]?` (${cnt[a.code]} rak)`:"")).join(", ")}.`})}
+ return out.sort((a,b)=>(b.lvl==="er")-(a.lvl==="er"));
+}
+
+/* ===================== Identitas & hak akses ===================== */
+function identity(){
+ const P=conf().people,linked=R.uid&&P.find(p=>p.uid===R.uid);
+ if(linked&&!R.owner)return linked.active?{p:linked,locked:true}:{block:"Akun ini sudah dinonaktifkan. Hubungi Admin."};
+ if(conf().strict&&!R.owner){if(!R.ready)return{wait:true};return{block:"Akun Anda belum ditautkan ke PIC. Minta Admin menautkannya di Pengaturan → Akses, lalu buka lagi."}}
+ const p=P.find(p=>p.id===D.who&&p.active);
+ if(!p||(p.role==="admin"&&R.db&&!R.editor))return{};
+ return{p};
+}
+const me=()=>identity().p;
+const role=()=>me()?.role;
+const visibleAreas=()=>role()==="pic"?areasOf(me().id):conf().areas.filter(a=>a.active).map(a=>a.code);
+const mine=area=>{const v=new Set(visibleAreas());return Object.entries(allRacks()).filter(([c,r])=>v.has(r.area)&&(!area||r.area===area)).sort((a,b)=>nat(a[0],b[0]))};
+const canWork=c=>role()==="pic"&&!!allRacks()[c]&&areasOf(me().id).includes(allRacks()[c].area);
+const curDone=()=>{const p=cycle();return doneIn(p.start,p.end)};
+async function hashPin(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("so-rak:"+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+
+/* ===================== Dialog & sheet ===================== */
+let dlgDone=null;
+function ask(msg,o={}){
+ return new Promise(res=>{
+  if(dlgDone)dlgDone(null);
+  $("dlgc").innerHTML=`<div style="white-space:pre-line;margin-bottom:12px">${esc(msg)}</div>${o.input?`<input id="dlgi" type="${o.input}" ${o.input==="password"?'inputmode="numeric" autocomplete="off"':""} aria-label="Isian">`:""}${o.select?`<select id="dlgi" aria-label="Pilihan">${o.select.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("")}</select>`:""}<div class="r mt">${o.info?"":`<button class="s" data-a="dlgNo">Batal</button>`}<button class="${o.danger?"dg":""}" data-a="dlgYes">${esc(o.ok||"Ya")}</button></div>`;
+  $("dlg").hidden=false;($("dlgi")||$("dlgc").querySelector("[data-a=dlgYes]")).focus();
+  dlgDone=v=>{dlgDone=null;$("dlg").hidden=true;res(v)};
+ });
+}
+const info=m=>ask(m,{info:true,ok:"Mengerti"});
+function openSheet(html,meta){S.sheet=meta;$("shc").innerHTML=html;$("sh").hidden=false;$("shc").scrollTop=0}
+function closeSheet(){S.sheet=null;S.auto=false;$("sh").hidden=true;render(true)}
+const shHead=(t,sub)=>`<div class="r" style="margin-bottom:6px"><div><h1 style="margin:0">${t}</h1>${sub?`<div class="mut">${sub}</div>`:""}</div><button class="s sm f0" data-a="close">Tutup</button></div>`;
+const opts=(list,sel)=>list.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(sel)?"selected":""}>${esc(l)}</option>`).join("");
+const chip=(a,v,l,on)=>`<button class="chip ${on?"on":""}" data-a="${a}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(l)}</button>`;
+const pill=r=>`<span class="tg ${ST[r.st][1]}">${ST[r.st][0]}${r.st==="ok"&&r.late?" (terlambat)":""}</span>`;
+const bar=(a,b)=>`<div class="bar"><i style="width:${b?Math.min(100,Math.round(a/b*100)):0}%"></i></div>`;
+const alertBox=l=>l.slice(0,3).map(a=>`<div class="al ${a.lvl}">${esc(a.text)}</div>`).join("")+(l.length>3?`<details class="cd"><summary>${l.length-3} peringatan lain</summary><div class="mt">${l.slice(3).map(a=>`<div class="al ${a.lvl}">${esc(a.text)}</div>`).join("")}</div></details>`:"");
+
+/* ===================== Kerangka halaman ===================== */
+const ICON={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',mon:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',rak:'<path d="M4 3v18M20 3v18M4 9h16M4 17h16"/>',sel:'<path d="M12 3l10 18H2zM12 10v5M12 18v.1"/>',adj:'<path d="M12 3v12m-5-5l5 5 5-5M4 21h16"/>',data:'<path d="M12 16V4m-5 5l5-5 5 5M4 20h16"/>',hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',set:'<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'};
+const TABS={pic:[["home","Beranda"],["rak","Rak"],["adj","Hasil"],["data","Data"]],supervisor:[["mon","Monitor"],["sel","Selisih"],["adj","Hasil"],["hist","Riwayat"]],admin:[["mon","Monitor"],["sel","Selisih"],["adj","Hasil"],["data","Data"],["set","Pengaturan"]]};
+function header(){
+ const p=me(),pend=D.log.filter(e=>!e.s).length;
+ const net=!R.db?(R.connected||!window.claude?"Mode lokal (hanya di HP ini)":"Menghubungkan…"):pend?`${pend} hasil belum terkirim${R.blocked?" (akun hanya bisa lihat)":""}`:"Tersinkron";
+ $("ab").innerHTML=`<div><div style="min-width:0"><div style="font-size:13px;opacity:.85">SO Rak WMS · ${net}</div><b style="font-size:18px">${p?`${esc(p.name)} · ${ROLE[p.role]}`:"Pilih pengguna"}</b></div>${p&&!identity().locked?`<button data-a="logout">Ganti</button>`:""}</div>`;
+}
+function render(keep){
+ dirtyRacks();header();const who=identity();
+ if(!who.p){$("nav").innerHTML="";$("nav").hidden=true;$("fab").hidden=true;$("app").innerHTML=who.wait?`<div class="cd">Menghubungkan…</div>`:who.block?`<div class="cd"><b>Akses belum tersedia</b><div class="mut mt">${esc(who.block)}</div></div>`:login();return}
+ const T=TABS[who.p.role];if(!T.some(t=>t[0]===S.tab))S.tab=T[0][0];
+ const al=alerts(who.p.role==="pic"?who.p.id:"");
+ $("nav").hidden=false;$("nav").innerHTML=T.map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${l}${(k==="home"||k==="mon")&&al.length?`<em>${al.length}</em>`:""}</button>`).join("");
+ $("app").innerHTML=({home:()=>home(al),mon:()=>monitor(al),rak:rakPage,sel:selisih,adj:hasil,data:dataPage,hist:historyPage,set:settings})[S.tab]();
+ if(S.tab==="rak")list();
+ const d=curDone();$("fab").hidden=!(S.tab==="rak"&&mine().some(([c])=>!d[c]));
+ if(!keep)window.scrollTo(0,0);
+}
+/* pembaruan otomatis tidak boleh mengganggu isian yang sedang diketik */
+function refresh(){
+ dirtyRacks();const a=document.activeElement;
+ const busy=!$("sh").hidden||!$("dlg").hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||$("pt")?.value||(S.tab==="set"&&S.set==="file");
+ busy?header():render(true);
+}
+function notifyCheck(){
+ const p=me();if(!p||(R.db&&!R.cfgRemote&&!R.ready))return;
+ const l=alerts(p.role==="pic"?p.id:""),keys=l.map(a=>a.k),fresh=keys.filter(k=>!S.seen||!S.seen.has(k));
+ if(fresh.length){const first=l.find(a=>a.k===fresh[0]);toast(fresh.length>1?`${fresh.length} peringatan deadline. Cek Beranda/Monitor.`:first.text);try{navigator.vibrate(80)}catch(e){}}
+ S.seen=new Set([...(S.seen||[]),...keys]);
+}
+
+/* ===================== Login ===================== */
+function login(){
+ const P=conf().people.filter(p=>p.active),grp=r=>P.filter(p=>p.role===r);
+ const btn=p=>`<button class="${p.role==="pic"?"":p.role==="admin"?"s":"o"}" style="margin-bottom:8px" data-a="login" data-v="${esc(p.id)}">${esc(p.name)}${p.pin?" · PIN":""}${p.role==="pic"?`<br><span style="font-size:13px;font-weight:400">Area ${esc(areasOf(p.id).join(", ")||"belum ditugaskan")}</span>`:""}</button>`;
+ const adm=R.db&&!R.editor?[]:grp("admin");
+ return `<h1>Siapa kamu?</h1><div class="mut" style="margin-bottom:10px">Ketuk namamu sekali. Pilihan akan diingat.</div><h2>PIC</h2>${grp("pic").map(btn).join("")||'<div class="mut">Belum ada PIC aktif.</div>'}${grp("supervisor").length?`<h2>Supervisor</h2>${grp("supervisor").map(btn).join("")}`:""}${adm.length?`<h2>Admin</h2>${adm.map(btn).join("")}`:`<div class="mut mt">Menu Admin hanya tampil untuk pemilik atau Editor aplikasi ini.</div>`}`;
+}
+async function doLogin(id){
+ const p=person(id);if(!p)return;
+ if(p.pin&&!R.owner){const v=await ask(`Masukkan PIN ${p.name}`,{input:"password",ok:"Masuk"});if(v===null)return;if(await hashPin(v)!==p.pin){toast("PIN salah");return}}
+ D.who=id;S.tab="";S.area="";S.seen=null;save();render();notifyCheck();writeAccount();
+}
+
+/* ===================== Beranda PIC ===================== */
+function home(al){
+ const p=me(),areas=areasOf(p.id),rs=mine(),s=primary(),done=curDone(),per=cycle();
+ const help=`<details class="cd"><summary>Cara pakai (3 langkah)</summary><ol><li>Ketuk tombol <b>Mulai SO</b>.</li><li>Hitung barang di rak. Jumlah sama? Ketuk <b>Semua Sesuai</b>. Beda? Ubah angkanya. Ada barang lain? Ketuk <b>+ Barang lain</b>.</li><li>Kalau sudah, buka tab <b>Hasil</b> dan unduh file adjustment.</li></ol></details>`;
+ if(!areas.length)return alertBox(al)+`<div class="cd"><b>Belum ada area untukmu.</b><div class="mut">Minta Admin menugaskan area di Pengaturan → Area & Rak.</div></div>`;
+ if(!rs.length)return `<div class="cd"><b>Belum ada data rak untuk area ${esc(areas.join(", "))}.</b><div class="mut">Data masuk otomatis setelah di-import, atau import sendiri file Informasi Rak.</div><button class="mt" data-a="tab" data-v="data">Ke Data</button></div>`;
+ const pd=rs.filter(([c])=>!done[c]).length,now=Date.now();
+ const cards=conf().sched.filter(x=>x.active&&scopeOf(x).some(q=>q.id===p.id)).sort((a,b)=>(b.id===s.id)-(a.id===s.id)).map(x=>{const r=statusOf(x,p.id);
+  const days=Math.max(1,Math.ceil((r.due-now)/864e5)),tip=x.id===s.id&&r.left&&now<r.due&&days>1?` · saran ${Math.ceil(r.left/days)} rak per hari`:"";
+  return `<div class="cd"><div class="r"><b>${esc(x.name)}</b><span class="f0">${pill(r)}</span></div><div class="gr"><div><b>${r.T}</b><span class="mut">Target</span></div><div><b>${r.A}</b><span class="mut">Actual</span></div><div><b>${r.left}</b><span class="mut">Sisa rak</span></div></div>${bar(r.A,r.T)}<div class="mut">Batas ${fdt(r.due)} · <b>${remain(r)}</b>${tip}</div></div>`}).join("");
+ const md=entries().filter(e=>e.a==="ok"&&e.pic===p.id),W=[...Array(7)].map((_,i)=>addDays(dayStart(now),i-6));
+ const cnt=W.map(d=>new Set(md.filter(e=>ymd(e.t)===ymd(d)).map(e=>e.rack)).size),mx=Math.max(1,...cnt);
+ return alertBox(al)+(pd?`<button class="o" style="font-size:20px;min-height:66px;margin-bottom:10px" data-a="start">Mulai SO rak berikutnya (${pd})</button>`:`<div class="al in">Semua rak di areamu sudah SO pada siklus ini. Unduh file di tab Hasil.</div>`)+cards+
+ `<div class="cd"><b>7 hari terakhir</b><div class="wk">${W.map((d,i)=>`<div class="${i===6?"tdy":""}"><i style="height:${Math.round(cnt[i]/mx*36)+4}px"></i><b>${cnt[i]}</b><span>${d.toLocaleDateString("id-ID",{weekday:"short"})}</span></div>`).join("")}</div></div><h2>Per area</h2>`+
+ areas.map(a=>{const x=mine(a),n=x.filter(([c])=>done[c]).length,m=areaObj(a).master;return `<div class="cd" data-a="goArea" data-v="${a}" role="button" tabindex="0"><div class="r"><b>Area ${a}</b><span class="mut" style="text-align:right">${x.length?`${n}/${x.length} rak`:"belum ada data"}</span></div>${bar(n,x.length)}${x.length&&m&&x.length!==m?`<div class="mut" style="color:var(--wa)">Data WMS: ${x.length} rak, master: ${m} rak</div>`:""}</div>`}).join("")+
+ `<div class="mut" style="margin:8px 0">Status rak diulang otomatis setiap siklus ${esc(s.name)} (sejak ${fdy(per.start)}).</div>`+help;
+}
+
+/* ===================== Daftar & hitung rak ===================== */
+function rakPage(){
+ return `<div class="cd"><div class="chips">${chip("area","","Semua",!S.area)}${visibleAreas().map(a=>chip("area",a,a,S.area===a)).join("")}</div><input id="q" type="text" placeholder="Cari rak, kode item, atau nama" value="${esc(S.q)}" aria-label="Cari rak"><div class="chips mt" style="margin-bottom:0">${chip("pend","1","Belum SO",S.pend)}${chip("pend","","Semua",!S.pend)}</div></div><div id="ls"></div>`;
+}
+const sg=s=>/merah/i.test(s)?"od":/kuning/i.test(s)?"w":"ok";
+function list(){
+ if(!$("ls"))return;const q=S.q.toLowerCase(),done=curDone();
+ let rs=mine(S.area).filter(([c,r])=>!q||c.toLowerCase().includes(q)||r.items.some(i=>(i.s+" "+i.n).toLowerCase().includes(q)));
+ if(S.pend)rs=rs.filter(([c])=>!done[c]);
+ $("ls").innerHTML=(rs.length?`<div class="mut" style="margin-bottom:6px">${rs.length} rak</div>`:`<div class="cd">${mine().length?"Tidak ada rak yang cocok, atau semua sudah SO.":"Belum ada data rak untuk areamu."}</div>`)+rs.slice(0,120).map(([c,r])=>{const f=r.items[0];return `<button class="rk" data-a="rack" data-v="${esc(c)}"><span class="ic ${done[c]?"ok":""}">${done[c]?"✓":esc(r.area)}</span><span style="flex:1;min-width:0"><b>${esc(c)}</b> ${f?.sg?`<span class="tg ${sg(f.sg)}">${esc(f.sg)}</span>`:""}<br><span class="mut">${f?`${esc(f.n)} · ${r.items.reduce((s,i)=>s+(+i.q||0),0)} pcs${r.items.length>1?` · ${r.items.length} item`:""}`:"Rak tanpa data item"}</span></span><span class="mut" aria-hidden="true">›</span></button>`}).join("");
+}
+function openRack(c){
+ if(!canWork(c)){toast("Rak ini bukan area tugasmu");return}
+ const r=allRacks()[c],d=curDone()[c]?.e,items=clone(r.items),val={};
+ if(d){d.rows.filter(x=>x.x).forEach(x=>{if(!items.some(i=>i.s===x.sku))items.push({s:x.sku,n:x.name,q:0,x:1})});
+  const used=new Set();items.forEach((i,n)=>{const k=d.rows.findIndex((x,j)=>x.sku===i.s&&!used.has(j));if(k>=0){used.add(k);val[n]=d.rows[k].act}})}
+ S.sheet={kind:"rack",c,items,val,type:d?d.type:"stock",was:!!d};drawRack();$("sh").hidden=false;$("shc").scrollTop=0;
+}
+function cap(){S.sheet.items.forEach((i,n)=>{const e=$("a"+n);if(e)S.sheet.val[n]=e.value})}
+function drawRack(){
+ const{c,items,val,type,was}=S.sheet,r=allRacks()[c]||{area:"",items:[]},done=curDone(),rem=mine().filter(([x])=>!done[x]).length;
+ const bk=items.some(i=>i.bs||i.bm),empty=!items.length;
+ $("shc").innerHTML=shHead("Rak "+esc(c),[`Area ${esc(r.area)}`,esc(r.status||""),`sisa ${rem} rak`].filter(Boolean).join(" · "))+
+ `<button class="o" style="min-height:64px;font-size:19px;margin:8px 0" data-a="allok">${empty?"Rak kosong, selesai":"Semua Sesuai (langsung selesai)"}</button>
+ ${bk?`<div class="al">Ada booking susun/muat di rak ini. Pastikan barang yang dibooking ikut dihitung.</div>`:""}
+ ${empty?"":`<div class="mut">Kalau ada yang beda, ubah angkanya. Ketuk ✓ kalau jumlahnya sama dengan sistem.</div><div class="cd mt" style="padding:2px 14px">${items.map((i,n)=>`<div class="it"><div><b>${esc(i.n)}</b>${i.x?' <span class="tg">baru</span>':""}<div class="mut">${esc(i.s)} · Sistem: <b>${+i.q||0}</b>${i.ag!=null&&!i.x?` · Aging ${esc(i.ag)} hari`:""}</div></div><div class="ct"><button class="s" data-a="step" data-v="${n}|-1" aria-label="Kurangi">−</button><input type="number" inputmode="numeric" min="0" id="a${n}" value="${esc(val[n]??"")}" placeholder="${+i.q||0}" aria-label="Jumlah ${esc(i.n)}"><button class="s" data-a="step" data-v="${n}|1" aria-label="Tambah">+</button><button class="o" data-a="same" data-v="${n}" aria-label="Samakan dengan sistem">✓</button></div></div>`).join("")}</div>`}
+ <button class="s mt" data-a="addItem">+ Barang lain (beda dengan sistem)</button>
+ <h2>Cara koreksi (kalau ada selisih)</h2><div class="chips">${chip("type","stock","Selisih saja (Stock)",type==="stock")}${chip("type","item","Hitung ulang dari nol (Item)",type==="item")}</div>
+ <div class="mut" style="margin-bottom:10px">${type==="stock"?"Hanya selisih qty yang dikoreksi. Dipakai kalau barangnya benar tapi jumlahnya beda.":"Barang di sistem dinolkan dulu (file 1), lalu barang aktual diinput (file 2). Dipakai kalau barang di rak tidak sesuai."}</div>
+ <button class="o" data-a="saveRack">Simpan hasil rak ini</button>${was?`<button class="dg mt" data-a="undo">Batalkan SO rak ini</button>`:""}`;
+}
+function addLog(e){const p=me();const full=Object.assign({id:D.dev+"-"+rid(),t:new Date().toISOString(),pic:p.id,name:p.name,s:0},e);D.log.push(full);dirtyData();save();flush();return full}
+async function finishRack(auto){
+ const sh=S.sheet;if(!sh||sh.kind!=="rack")return;const c=sh.c;
+ if(!canWork(c)){await info("Pembagian area sudah berubah. Rak ini bukan tugasmu lagi, jadi hasilnya tidak disimpan.");closeSheet();return}
+ if(auto)sh.items.forEach((i,n)=>$("a"+n).value=+i.q||0);
+ const rows=sh.items.map((i,n)=>{const v=$("a"+n).value;return{sku:i.s,name:i.n,sys:+i.q||0,act:v===""?null:+v,x:i.x?1:0}});
+ const bad=rows.findIndex(x=>x.act!==null&&(!Number.isInteger(x.act)||x.act<0));if(bad>=0){toast("Jumlah harus angka bulat, 0 atau lebih");$("a"+bad).focus();return}
+ if(rows.some(x=>x.act===null)&&!await ask("Ada barang yang kotaknya belum diisi. Dianggap jumlahnya 0?"))return;
+ if(S.sheet!==sh)return;
+ rows.forEach(x=>{if(x.act===null)x.act=0});
+ if(rows.some(x=>x.x)&&sh.type==="stock"){sh.type="item";await info("Ada barang yang berbeda dengan sistem, jadi otomatis memakai Hitung ulang dari nol (Item).")}
+ addLog({a:"ok",rack:c,area:allRacks()[c].area,type:sh.type,rows,cycle:cycle().start});
+ toast(`Rak ${c} tersimpan`);if(S.auto)nextRack();else closeSheet();
+}
+function nextRack(){
+ const done=curDone(),p=mine().filter(([c])=>!done[c]);
+ if(!p.length){closeSheet();toast("Semua rak selesai");return}
+ openRack(p[0][0]);
+}
+
+/* ===================== Monitoring ===================== */
+const dq=e=>e.rows.reduce((s,x)=>s+Math.abs((+x.act||0)-(+x.sys||0)),0),hasDif=e=>dq(e)>0||e.rows.some(x=>x.x);
+function activity(limit,pid){return entries().filter(e=>!pid||e.pic===pid).slice(-limit).reverse()}
+const entryLine=e=>`<div class="it"><div><b>${esc(e.rack)}</b> · ${esc(pname(e.pic)||e.name)}<div class="mut">${fdt(e.t)} · ${e.a==="batal"?"SO dibatalkan":hasDif(e)?`Selisih ${dq(e)} pcs (${e.type==="item"?"Item":"Stock"})`:"Sesuai"}</div></div></div>`;
+function monitor(al){
+ const act=conf().sched.filter(s=>s.active);if(!act.length)return `<div class="cd">Belum ada deadline aktif.</div>`;
+ const s=act.find(x=>x.id===S.sched)||act.find(x=>x.id===primary().id)||act[0],per=period(s),done=doneIn(per.start,per.end),now=Date.now();
+ const rows=scopeOf(s).map(p=>({p,r:statusOf(s,p.id,done),m:missed(s,p.id)}));
+ const T=rows.reduce((a,x)=>a+x.r.T,0),A=rows.reduce((a,x)=>a+Math.min(x.r.A,x.r.T),0),act2=rows.reduce((a,x)=>a+x.r.A,0),pc=T?Math.floor(A*100/T):0;
+ const all=!T?{st:"none"}:{st:now<per.begins?"soon":A>=T?"ok":now>per.due?"od":act2?"ip":"ns",late:rows.some(x=>x.r.late),due:per.due,per};
+ const count=k=>rows.filter(x=>x.r.st===k).length,order={od:0,ns:1,ip:2,soon:3,ok:4,none:5};
+ return (R.db?"":`<div class="al in">Mode lokal: yang tampil hanya data di perangkat ini. Data dari HP PIC masuk otomatis jika aplikasi dibuka dari link yang dibagikan.</div>`)+
+ `<div class="chips">${act.map(x=>chip("sched",x.id,x.name,x.id===s.id)).join("")}</div>
+ <div class="cd"><div class="r"><span class="mut">Progress seluruh PIC</span><span class="f0">${pill(all)}</span></div><div class="big">${pc}%</div>${bar(A,T)}<div class="gr"><div><b>${T}</b><span class="mut">Target rak</span></div><div><b>${act2}</b><span class="mut">Actual</span></div><div><b>${T-A}</b><span class="mut">Kurang</span></div></div><div class="mut">Batas ${fdt(per.due)}${T?` · <b>${remain(all)}</b>`:""}</div></div>
+ <div class="chips">${["ns","ip","ok","od"].map(k=>`<span class="tg ${ST[k][1]}">${ST[k][0]}: ${count(k)}</span>`).join("")}</div>${al.length?`<h2>Notifikasi</h2>${alertBox(al)}`:""}<h2>Per PIC</h2>`+
+ (rows.sort((a,b)=>order[a.r.st]-order[b.r.st]||nat(a.p.name,b.p.name)).map(({p,r,m})=>r.st==="none"?`<div class="cd"><div class="r"><b>${esc(p.name)}</b><span class="f0">${pill(r)}</span></div><div class="mut">Area ${esc(areasOf(p.id).join(", ")||"-")}</div></div>`:`<div class="cd"><div class="r"><b>${esc(p.name)}</b><span class="f0">${pill(r)}</span></div><div class="mut">Area ${esc(areasOf(p.id).join(", ")||"-")}</div><div class="gr"><div><b>${r.T}</b><span class="mut">Target</span></div><div><b>${r.A}</b><span class="mut">Actual</span></div><div><b>${r.left}</b><span class="mut">Kurang</span></div></div>${bar(r.A,r.T)}<div class="mut"><b>${remain(r)}</b> · ${r.diff} rak selisih${r.last?` · terakhir ${fdt(r.last)}`:""}${r.other?` · ${r.other} rak dikerjakan PIC lain`:""}</div>${m?`<div class="mut" style="color:var(--er)">Periode lalu: ${m.A}/${m.T} rak</div>`:""}</div>`).join("")||'<div class="cd">Belum ada PIC aktif untuk deadline ini.</div>')+
+ `<h2>Aktivitas terbaru</h2><div class="cd">${activity(10).map(entryLine).join("")||'<div class="mut">Belum ada.</div>'}</div>`;
+}
+const perChips=()=>primary().freq==="sekali"?"":`<div class="chips">${chip("per","0","Siklus ini",!S.per)}${chip("per","1","Siklus lalu",S.per===1)}</div>`;
+function doneList(){
+ const p=cycle(S.per),v=new Set(visibleAreas()),racks=allRacks();
+ return Object.entries(doneIn(p.start,p.end)).map(([c,g])=>[c,g.e]).filter(([c,e])=>{const area=racks[c]?.area||e.area;if(role()==="pic")return v.has(area);return !S.hpic||owner(area)?.id===S.hpic}).sort((a,b)=>nat(a[0],b[0]));
+}
+function selisih(){
+ const l=doneList().filter(([c,e])=>hasDif(e)).sort((a,b)=>dq(b[1])-dq(a[1])),head=perChips();
+ if(!l.length)return head+`<div class="cd">Belum ada rak dengan selisih.</div>`;
+ return head+`<div class="mut" style="margin-bottom:8px">${l.length} rak dengan selisih (terbesar di atas)</div>`+l.slice(0,80).map(([c,e])=>`<div class="cd"><div class="r"><b>${esc(c)}</b><span class="tg f0">${e.type==="item"?"Item":"Stock"}</span></div><div class="mut">${esc(pname(e.pic)||e.name)} · ${fdt(e.t)}</div>${e.rows.filter(x=>x.act!==x.sys||x.x).map(x=>`<div class="mt"><b>${esc(x.name)}</b>${x.x?' <span class="tg">baru</span>':""}<div class="mut">${esc(x.sku)} · sistem ${+x.sys} → aktual <b>${+x.act}</b> (${x.act-x.sys>0?"+":""}${x.act-x.sys})</div></div>`).join("")}</div>`).join("");
+}
+
+/* ===================== Hasil / adjustment ===================== */
+const HEAD=["Tanggal","Site","Location","Rak","Kode Item","Keterangan","Qty","Kode Kategori"];
+const adjRak=c=>c.replace(/-([A-Za-z])$/,"$1");
+function build(){
+ const C=conf().adj,t=new Date(),ser=Math.floor(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5)+25569;
+ const k=s=>/^\d+$/.test(s)?+s:s,row=(c,s,ket,q)=>[ser,+C.site||C.site,C.loc,adjRak(c),k(s),ket,q,+C.kat||C.kat];
+ const st=[],n0=[],n1=[];let cs=0,ci=0;
+ doneList().forEach(([c,d])=>{
+  if(d.type==="stock"){cs++;d.rows.forEach(x=>{if(x.act!==x.sys)st.push(row(c,x.sku,C.ketS,x.act-x.sys))})}
+  else{ci++;d.rows.forEach(x=>{if(!x.x)n0.push(row(c,x.sku,C.ketN,0));if(x.act>0)n1.push(row(c,x.sku,C.ketA,x.act))})}});
+ return{st,n0,n1,cs,ci};
+}
+function needXlsx(){if(typeof XLSX==="undefined"){const e=new Error(XLSX_MSG);e.xlsx=true;throw e}}
+function sheetFile(head,rows,name,adj){
+ needXlsx();const ws=XLSX.utils.aoa_to_sheet([head,...rows]);
+ if(adj){rows.forEach((r,i)=>{const a=ws["A"+(i+2)];if(a)a.z="yyyy\\-mm\\-dd;@";const e=ws["E"+(i+2)];if(e&&e.t==="n")e.z="0"})}
+ ws["!cols"]=head.map((h,i)=>({wch:adj?[12,8,10,12,18,22,8,14][i]:18}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,name);return XLSX.write(wb,{bookType:"xlsx",type:"array"});
+}
+const MIME={xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",json:"application/json"};
+const XLSX_MSG="Library Excel belum termuat. Periksa koneksi internet, lalu muat ulang halaman.";
+/* di luar host Claude (R.dl tidak ada): unduh lewat Blob + anchor; berjalan sinkron */
+function browserSave(filename,data){
+ const ext=filename.split(".").pop().toLowerCase(),url=URL.createObjectURL(new Blob([data],{type:MIME[ext]||"application/octet-stream"})),a=document.createElement("a");
+ a.href=url;a.download=filename;a.rel="noopener";a.style.display="none";document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},4000);toast("File diunduh");
+}
+async function saveFile(filename,data){
+ if(!R.dl){try{browserSave(filename,data)}catch(e){console.error(e);toast("Gagal menyimpan file")}return}
+ try{await R.dl.save({filename,data});toast("File siap")}catch(e){if(e&&e.code!=="declined")toast("Gagal menyimpan file")}
+}
+const NM={st:"adjust_stock",n0:"adjust_item_1_NOL",n1:"adjust_item_2_AKTUAL"};
+function dlAdj(k){const a=build()[k];if(!a.length)return;const who=role()==="pic"?me().name:pname(S.hpic)||"semua";saveFile(`${NM[k]}_${who.replace(/[^\w]+/g,"")}_${today()}.xlsx`,sheetFile(HEAD,a,"Area Rak",true))}
+async function copyAdj(k){
+ const a=build()[k],tx=[HEAD,...a.map(r=>{r=r.slice();r[0]=today();return r})].map(r=>r.join("\t")).join("\n");
+ try{await navigator.clipboard.writeText(tx);toast("Tersalin")}catch(e){const el=$("cp");el.value=tx;el.hidden=false;el.select();toast("Tekan lama lalu Salin")}
+}
+function hasil(){
+ const b=build(),fc=role()!=="pic"?`<div class="chips">${chip("hpic","","Semua PIC",!S.hpic)}${activePics().map(p=>chip("hpic",p.id,p.name,S.hpic===p.id)).join("")}</div>`:"";
+ const head=perChips()+fc,per=cycle(S.per);
+ if(!b.cs&&!b.ci)return head+`<div class="cd">Belum ada rak yang selesai SO pada siklus ini.</div>`;
+ const btn=(k,t,n,cl)=>`<div class="cd"><button class="${cl}" ${n?"":"disabled"} data-a="dl" data-v="${k}">Unduh ${t}</button><div class="r mt"><span class="mut">${n} baris</span><button class="s sm f0" data-a="copy" data-v="${k}" ${n?"":"disabled"}>Salin</button></div></div>`;
+ return head+`<div class="cd"><b>${b.cs+b.ci} rak selesai SO</b><div class="mut">Sejak ${fdt(per.start)} · ${b.cs} rak koreksi Stock · ${b.ci} rak koreksi Item</div></div>${btn("st","Adjustment Stock",b.st.length,"")}<div class="al">Adjustment Item: upload <b>file 1 (NOL)</b> dulu sampai selesai, baru upload <b>file 2 (AKTUAL)</b>.</div>${btn("n0","Adjustment Item 1 · NOL-kan",b.n0.length,"")}${btn("n1","Adjustment Item 2 · Aktual",b.n1.length,"o")}<textarea id="cp" readonly hidden aria-label="Isi untuk disalin"></textarea>`;
+}
+
+/* ===================== Riwayat ===================== */
+const histList=()=>R.db?R.hist:D.hist;
+function historyPage(){
+ const h=histList(),w=activity(60);
+ return `<div class="cd"><b>Riwayat pekerjaan SO</b><div class="mut">Setiap simpan dan pembatalan tercatat dengan nama PIC dan waktunya.</div><button class="s mt" data-a="dlWork" ${entries().length?"":"disabled"}>Unduh riwayat pekerjaan (Excel)</button>${w.map(entryLine).join("")||'<div class="mut mt">Belum ada.</div>'}</div>
+ <div class="cd"><b>Riwayat perubahan pengaturan</b><div class="mut">PIC, area, rak, deadline, dan akses.</div><button class="s mt" data-a="dlHist" ${h.length?"":"disabled"}>Unduh riwayat perubahan (Excel)</button>${h.slice(0,80).map(x=>`<div class="it"><div><span class="tg">${esc(x.sec)}</span> ${esc(x.text)}<div class="mut">${fdt(x.t)} · oleh ${esc(x.by)}</div></div></div>`).join("")||'<div class="mut mt">Belum ada perubahan.</div>'}</div>`;
+}
+function dlWork(){
+ const rows=entries().map(e=>[new Date(e.t).toLocaleString("id-ID"),e.rack,e.area,pname(e.pic)||e.name,e.a==="batal"?"Batal":"Selesai",e.a==="batal"?"":e.type,e.a==="batal"?"":dq(e)]);
+ saveFile(`riwayat_so_${today()}.xlsx`,sheetFile(["Waktu","Rak","Area","PIC","Aksi","Tipe koreksi","Selisih pcs"],rows,"Pekerjaan"));
+}
+function dlHist(){saveFile(`riwayat_pengaturan_${today()}.xlsx`,sheetFile(["Waktu","Oleh","Bagian","Perubahan"],histList().map(x=>[new Date(x.t).toLocaleString("id-ID"),x.by,x.sec,x.text]),"Perubahan"))}
+
+/* ===================== Simpan konfigurasi + histori ===================== */
+let chain=Promise.resolve();
+/* mutate(konfigTerbaru) mengubah salinan dan mengembalikan teks histori; throw = dibatalkan */
+function commit(sec,mutate){
+ const run=async()=>{
+  if(role()!=="admin"){toast("Hanya Admin yang bisa mengubah pengaturan");return false}
+  const by=me().name;
+  try{
+   let base=conf();
+   if(R.db){const snap=await R.db.doc("so_cfg/main").get();if(snap.exists)base=normalize(clone(snap.data()))}
+   const next=clone(base);next.sched.forEach(s=>{if(!s.since)s.since=D.installed});
+   const text=mutate(next);if(!text){toast("Tidak ada perubahan");return true}
+   if(!next.people.some(p=>p.active&&p.role==="admin"))throw new Error("Harus ada minimal satu Admin aktif.");
+   /* area milik orang nonaktif / bukan PIC dilepas dan dicatat */
+   next.areas.forEach(a=>{const p=next.people.find(x=>x.id===a.pic);if(a.pic&&(!p||!p.active||p.role!=="pic"))moveArea(a,"")});
+   next.rev=base.rev+1;
+   const h={t:new Date().toISOString(),by,sec,text};
+   if(R.db){await R.db.doc("so_cfg/main").set(next);R.cfgRemote=true;
+    try{await R.db.collection("so_hist").add(h)}catch(e){D.hist.unshift(h);toast("Tersimpan, tetapi histori belum terkirim")}}
+   else D.hist.unshift(h),D.hist.length>500&&(D.hist.length=500);
+   D.conf=next;dirtyRacks();save();render(true);toast("Perubahan tersimpan");return true;
+  }catch(e){await info(e&&e.code?(e.code==="invalid_argument"?"Perubahan ditolak. Akun ini harus pemilik atau Editor aplikasi.":"Gagal menyimpan. Periksa koneksi lalu coba lagi."):e.message);return false}
+ };
+ return chain=chain.then(run,run);
+}
+function moveArea(a,to){if(a.pic===to)return false;a.moves.push({t:Date.now(),from:a.pic,to});a.moves=a.moves.slice(-100);a.pic=to;return true}
+const nm=(c,id)=>c.people.find(p=>p.id===id)?.name||"tanpa PIC";
+
+/* ===================== Pengaturan ===================== */
+function settings(){
+ const sub=[["pic","PIC"],["area","Area & Rak"],["due","Deadline"],["akses","Akses"],["file","File"],["hist","Riwayat"]];
+ return `<h1>Pengaturan → PIC & Area Management</h1><div class="chips">${sub.map(([k,l])=>chip("set",k,l,S.set===k)).join("")}</div>`+({pic:setPic,area:setArea,due:setDue,akses:setAccess,file:setFile,hist:historyPage})[S.set]();
+}
+function setPic(){
+ const P=[...conf().people].sort((a,b)=>b.active-a.active||nat(ROLE[a.role],ROLE[b.role])||nat(a.name,b.name));
+ return `<button data-a="editPic" data-v="" style="margin-bottom:10px">+ Tambah pengguna</button>`+P.map(p=>`<button class="rk" data-a="editPic" data-v="${esc(p.id)}" ${p.active?"":'style="opacity:.65"'}><span style="flex:1;min-width:0"><b>${esc(p.name)}</b> <span class="tg">${ROLE[p.role]}</span>${p.active?"":' <span class="tg w">Nonaktif</span>'}<br><span class="mut">${p.role==="pic"?"Area "+esc(areasOf(p.id).join(", ")||"belum ada"):"Semua area"}${p.pin?" · PIN aktif":""}${p.uid?" · akun tertaut":""}</span></span><span class="mut">Ubah ›</span></button>`).join("");
+}
+function editPic(id){
+ const p=person(id)||{id:"",name:"",role:"pic",active:true,pin:""};
+ openSheet(shHead(id?"Ubah pengguna":"Tambah pengguna")+`<label for="fn">Nama</label><input type="text" id="fn" maxlength="40" value="${esc(p.name)}"><label for="fr">Role</label><select id="fr">${opts(Object.entries(ROLE),p.role)}</select>
+ <div id="fa"><label>Area kerja (khusus role PIC)</label><div class="cks">${conf().areas.filter(a=>a.active).map(a=>`<label class="ck"><input type="checkbox" name="ar" value="${a.code}" ${id&&a.pic===id?"checked":""}><span>${a.code}${a.pic&&a.pic!==id?`<br><span class="mut">${esc(pname(a.pic))}</span>`:""}</span></label>`).join("")}</div><div class="mut">Mencentang area milik PIC lain akan memindahkannya ke pengguna ini.</div></div>
+ <label for="fp">PIN (4–8 angka, opsional)</label><input type="password" id="fp" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="${p.pin?"Kosongkan jika tidak diubah":"Tanpa PIN"}">${p.pin?`<label class="ck"><input type="checkbox" id="fx"><span>Hapus PIN</span></label>`:""}
+ <button class="mt" data-a="savePic">Simpan</button>${id?(p.active?`<button class="dg mt" data-a="offPic">Nonaktifkan</button>`:`<button class="o mt" data-a="onPic">Aktifkan kembali</button>`):""}`,{kind:"pic",id});
+ const t=()=>$("fa").hidden=$("fr").value!=="pic";$("fr").onchange=t;t();
+}
+async function savePic(){
+ const id=S.sheet.id,name=$("fn").value.trim(),rl=$("fr").value,pin=$("fp").value.trim(),clear=$("fx")?.checked;
+ const areas=[...document.querySelectorAll("input[name=ar]:checked")].map(e=>e.value);
+ if(!name){toast("Nama wajib diisi");return}
+ if(pin&&!/^\d{4,8}$/.test(pin)){toast("PIN harus 4–8 angka");return}
+ const hash=pin?await hashPin(pin):"";
+ const ok=await commit("PIC",c=>{
+  if(c.people.some(p=>p.id!==id&&p.name.toLowerCase()===name.toLowerCase()))throw new Error("Nama sudah dipakai pengguna lain.");
+  let p=c.people.find(x=>x.id===id);const log=[];
+  if(!p){p={id:"p_"+rid(),name,role:rl,active:true,pin:"",uid:""};c.people.push(p);log.push(`Tambah ${name} (${ROLE[rl]})`)}
+  else{if(p.name!==name)log.push(`Nama ${p.name} → ${name}`);if(p.role!==rl)log.push(`Role ${name}: ${ROLE[p.role]} → ${ROLE[rl]}`);p.name=name;p.role=rl}
+  if(hash&&hash!==p.pin){p.pin=hash;log.push(`PIN ${name} diatur`)}else if(clear&&p.pin){p.pin="";log.push(`PIN ${name} dihapus`)}
+  c.areas.filter(a=>a.active).forEach(a=>{const want=p.active&&rl==="pic"&&areas.includes(a.code);
+   if(want&&a.pic!==p.id){log.push(`Area ${a.code}: ${nm(c,a.pic)} → ${name}`);moveArea(a,p.id)}
+   else if(!want&&a.pic===p.id){log.push(`Area ${a.code}: ${name} → tanpa PIC`);moveArea(a,"")}});
+  return log.join("; ");
+ });
+ if(ok)closeSheet();
+}
+async function offPic(){
+ const id=S.sheet.id,p=person(id),ar=areasOf(id);if(!p)return;
+ if(me().id===id){toast("Tidak bisa menonaktifkan akun yang sedang dipakai");return}
+ let to="";
+ if(ar.length){to=await ask(`Nonaktifkan ${p.name}?\nArea ${ar.join(", ")} dipindahkan ke:`,{select:[["","Tanpa PIC (atur nanti)"],...activePics().filter(x=>x.id!==id).map(x=>[x.id,x.name])],ok:"Nonaktifkan",danger:true});if(to===null)return}
+ else if(!await ask(`Nonaktifkan ${p.name}? Riwayat kerjanya tetap tersimpan.`,{ok:"Nonaktifkan",danger:true}))return;
+ const ok=await commit("PIC",c=>{const x=c.people.find(q=>q.id===id);x.active=false;const log=[`Nonaktifkan ${x.name}`];
+  c.areas.filter(a=>a.pic===id).forEach(a=>{log.push(`Area ${a.code}: ${x.name} → ${to?nm(c,to):"tanpa PIC"}`);moveArea(a,to)});
+  c.sched.forEach(s=>{if(s.who.length===1&&s.who[0]===id){s.active=false;log.push(`Deadline ${s.name} dinonaktifkan (hanya untuk ${x.name})`)}else s.who=s.who.filter(w=>w!==id)});
+  return log.join("; ")});
+ if(ok)closeSheet();
+}
+async function onPic(){const id=S.sheet.id;if(await commit("PIC",c=>{const x=c.people.find(q=>q.id===id);x.active=true;return`Aktifkan kembali ${x.name}`}))closeSheet()}
+
+function setArea(){
+ const cnt=rackCount(),pics=[["","Tanpa PIC"],...activePics().map(p=>[p.id,p.name])];
+ return `<div class="r" style="margin-bottom:10px"><button data-a="editArea" data-v="">+ Tambah area</button><button class="s" data-a="editRack" data-v="">+ Tambah rak</button></div>
+ <div class="cd"><label for="rq" style="margin-top:0">Cari rak untuk diubah</label><input type="text" id="rq" placeholder="Contoh: A1-03" value="${esc(S.rq)}"><div id="rl">${rackSearch()}</div></div>`+
+ [...conf().areas].sort((a,b)=>b.active-a.active||nat(a.code,b.code)).map(a=>`<div class="cd" ${a.active?"":'style="opacity:.65"'}><div class="r"><div><b>Area ${a.code}</b>${a.active?"":' <span class="tg w">Nonaktif</span>'}<div class="mut">${cnt[a.code]||0} rak${a.master?` · master ${a.master}`:""}</div></div><button class="s sm f0" data-a="editArea" data-v="${a.code}">Ubah</button></div>${a.active?`<label for="own_${a.code}">PIC penanggung jawab</label><select id="own_${a.code}" data-own="${a.code}">${opts(pics,owner(a.code)?.id||"")}</select>`:""}</div>`).join("");
+}
+function rackSearch(){
+ const q=S.rq.trim().toUpperCase();if(!q)return"";
+ const o=conf().racks,codes=[...new Set([...Object.keys(allRacks()),...Object.keys(o)])].filter(c=>c.includes(q)).sort(nat).slice(0,15);
+ return codes.map(c=>`<button class="rk mt" data-a="editRack" data-v="${esc(c)}"><span style="flex:1"><b>${esc(c)}</b> <span class="mut">Area ${esc(o[c]?.area||allRacks()[c]?.area||"")}</span>${o[c]?.off?' <span class="tg w">Nonaktif</span>':""}</span><span class="mut">Ubah ›</span></button>`).join("")||'<div class="mut mt">Rak tidak ditemukan.</div>';
+}
+async function reassign(code,to){
+ const cur=owner(code)?.id||"";if(cur===to)return;
+ if(!await ask(`Pindahkan Area ${code}\ndari ${pname(cur)||"tanpa PIC"} ke ${pname(to)||"tanpa PIC"}?\n\nHasil SO yang sudah tersimpan tetap tercatat atas nama yang mengerjakan.`)){render(true);return}
+ await commit("Area",c=>{const a=c.areas.find(x=>x.code===code),from=nm(c,a.pic);return moveArea(a,to)?`Area ${code}: ${from} → ${nm(c,to)}`:""});
+ render(true);
+}
+function editArea(code){
+ const a=areaObj(code);
+ openSheet(shHead(a?"Ubah area "+code:"Tambah area")+`${a?"":`<label for="fc">Kode area (huruf/angka, sama dengan awalan kode rak)</label><input type="text" id="fc" maxlength="8" autocapitalize="characters">`}<label for="fm">Jumlah rak master (0 jika tidak dipakai)</label><input type="number" id="fm" min="0" inputmode="numeric" value="${a?a.master:0}"><label for="fo">PIC penanggung jawab</label><select id="fo">${opts([["","Tanpa PIC"],...activePics().map(p=>[p.id,p.name])],a?owner(code)?.id||"":"")}</select><label class="ck"><input type="checkbox" id="fact" ${!a||a.active?"checked":""}><span>Area aktif</span></label><button class="mt" data-a="saveArea">Simpan</button>`,{kind:"area",code});
+}
+async function saveArea(){
+ const old=S.sheet.code,code=old||$("fc").value.trim().toUpperCase(),master=Math.max(0,Math.floor(+$("fm").value||0)),to=$("fo").value,active=$("fact").checked;
+ if(!/^[A-Z0-9]{1,8}$/.test(code)){toast("Kode area 1–8 huruf/angka, tanpa spasi");return}
+ const ok=await commit("Area",c=>{let a=c.areas.find(x=>x.code===code);const log=[];
+  if(!old){if(a)throw new Error("Kode area sudah ada.");a={code,master,pic:"",active,moves:[]};c.areas.push(a);log.push(`Tambah area ${code}`)}
+  else{if(a.master!==master){log.push(`Master area ${code}: ${a.master} → ${master}`);a.master=master}if(a.active!==active){log.push(`Area ${code} ${active?"diaktifkan":"dinonaktifkan"}`);a.active=active}}
+  const from=nm(c,a.pic);if(moveArea(a,to))log.push(`Area ${code}: ${from} → ${nm(c,to)}`);
+  return log.join("; ")});
+ if(ok)closeSheet();
+}
+function editRack(code){
+ const o=conf().racks[code],r=allRacks()[code],area=o?.area||r?.area||"";
+ openSheet(shHead(code?"Ubah rak "+esc(code):"Tambah rak")+`${code?"":`<label for="fc">Kode rak</label><input type="text" id="fc" maxlength="40" placeholder="Contoh: A1-37-A" autocapitalize="characters">`}<label for="fo">Area</label><select id="fo">${opts(conf().areas.filter(a=>a.active).map(a=>[a.code,`Area ${a.code} · ${pname(a.pic)||"tanpa PIC"}`]),area)}</select><label class="ck"><input type="checkbox" id="fact" ${o?.off?"":"checked"}><span>Rak aktif (ikut dihitung)</span></label><div class="mut">Isi barang rak berasal dari import WMS. Rak yang ditambah manual diisi saat SO lewat tombol + Barang lain.</div><button class="mt" data-a="saveRack2">Simpan</button>`,{kind:"rackcfg",code});
+}
+async function saveRackCfg(){
+ const old=S.sheet.code,code=old||$("fc").value.trim().toUpperCase(),area=$("fo").value,on=$("fact").checked;
+ if(!/^[A-Z0-9][A-Z0-9._-]{0,39}$/.test(code)){toast("Kode rak hanya huruf, angka, titik, strip");return}
+ if(!area){toast("Pilih area");return}
+ const ok=await commit("Rak",c=>{const o=c.racks[code],cur=o?.area||allRacks()[code]?.area;
+  if(!old){if(o||allRacks()[code])throw new Error("Kode rak sudah ada.");c.racks[code]={area,off:!on,add:true};return`Tambah rak ${code} di area ${area}`}
+  const log=[];if(cur!==area)log.push(`Rak ${code}: area ${cur||"-"} → ${area}`);if(!!o?.off!==!on)log.push(`Rak ${code} ${on?"diaktifkan":"dinonaktifkan"}`);
+  if(log.length)c.racks[code]={area,off:!on,add:!!o?.add};return log.join("; ")});
+ if(ok)closeSheet();
+}
+
+function schedDesc(s){
+ const when=s.freq==="harian"?`Setiap hari pukul ${s.time}`:s.freq==="mingguan"?`Setiap ${HARI[s.weekday]} pukul ${s.time} (minggu mulai ${HARI[s.weekStart]})`:s.freq==="bulanan"?`Setiap tanggal ${s.monthDay} pukul ${s.time}`:`${s.dueDate?fdy(dateVal(s.dueDate)):"tanpa tanggal"} pukul ${s.time}`;
+ return `${when} · target ${s.target.val}${s.target.mode==="persen"?"% rak":" rak per PIC"}`;
+}
+function setDue(){
+ return `<button data-a="editDue" data-v="" style="margin-bottom:10px">+ Tambah deadline</button>`+conf().sched.map(s=>{const p=period(s);return `<button class="rk" data-a="editDue" data-v="${s.id}" ${s.active?"":'style="opacity:.65"'}><span style="flex:1;min-width:0"><b>${esc(s.name)}</b> <span class="tg">${FREQ[s.freq]}</span>${s.id===primary().id?' <span class="tg ip">Siklus utama</span>':""}${s.active?"":' <span class="tg w">Nonaktif</span>'}<br><span class="mut">${esc(schedDesc(s))}<br>${s.who.length?esc(s.who.map(pname).join(", ")):"Semua PIC"}${s.active?` · batas berikut ${fdt(p.due)}${Date.now()>p.due?" (sudah lewat)":""}`:""}</span></span><span class="mut">Ubah ›</span></button>`}).join("")+`<div class="mut">Siklus utama menentukan kapan status rak kembali menjadi Belum SO. Riwayat pekerjaan tidak dihapus.</div>`;
+}
+function editDue(id){
+ const s=conf().sched.find(x=>x.id===id)||baseSched({id:"",startDate:today(),dueDate:today()}),isP=id&&id===primary().id,days=HARI.map((h,i)=>[i,h]);
+ openSheet(shHead(id?"Ubah deadline":"Tambah deadline")+`<label for="dn">Nama</label><input type="text" id="dn" maxlength="40" value="${esc(s.name)}" placeholder="Contoh: Target harian">
+ <label for="df">Jadwal</label><select id="df">${opts(Object.entries(FREQ),s.freq)}</select>
+ <div data-f="mingguan"><div class="r"><div><label for="dws">Minggu mulai</label><select id="dws">${opts(days,s.weekStart)}</select></div><div><label for="dwd">Hari batas</label><select id="dwd">${opts(days,s.weekday)}</select></div></div></div>
+ <div data-f="bulanan"><label for="dmd">Tanggal batas setiap bulan (1–31)</label><input type="number" id="dmd" min="1" max="31" value="${s.monthDay}"></div>
+ <div class="r"><div><label for="dsd">Tanggal mulai berlaku</label><input type="date" id="dsd" value="${esc(s.startDate)}"></div><div data-f="sekali"><label for="ddd">Tanggal batas</label><input type="date" id="ddd" value="${esc(s.dueDate)}"></div></div>
+ <label for="dt">Jam batas</label><input type="time" id="dt" value="${esc(s.time)}">
+ <div class="r"><div><label for="dm">Jenis target</label><select id="dm">${opts([["persen","Persen rak PIC"],["rak","Jumlah rak per PIC"]],s.target.mode)}</select></div><div><label for="dv">Target</label><input type="number" id="dv" min="1" inputmode="numeric" value="${s.target.val}"></div></div>
+ <label for="dw">Peringatan sebelum batas (jam)</label><input type="number" id="dw" min="0" max="744" inputmode="numeric" value="${s.warn}">
+ ${isP?`<div class="al in mt">Ini siklus utama: berlaku untuk semua PIC dan selalu aktif.</div>`:`<label>Berlaku untuk (tanpa centang = semua PIC)</label><div class="cks">${activePics().map(p=>`<label class="ck"><input type="checkbox" name="who" value="${esc(p.id)}" ${s.who.includes(p.id)?"checked":""}><span>${esc(p.name)}</span></label>`).join("")}</div><label class="ck"><input type="checkbox" id="dact" ${s.active?"checked":""}><span>Aktif</span></label><label class="ck"><input type="checkbox" id="dpr"><span>Jadikan siklus utama</span></label>`}
+ <button class="mt" data-a="saveDue">Simpan</button>${id&&!isP?`<button class="dg mt" data-a="delDue">Hapus deadline</button>`:""}`,{kind:"due",id});
+ const t=()=>document.querySelectorAll("#shc [data-f]").forEach(e=>e.hidden=e.dataset.f!==$("df").value);$("df").onchange=t;t();
+}
+async function saveDue(){
+ const id=S.sheet.id,isP=id&&id===primary().id,mk=isP||$("dpr")?.checked;
+ const f={name:$("dn").value.trim(),freq:$("df").value,weekStart:+$("dws").value,weekday:+$("dwd").value,monthDay:+$("dmd").value,startDate:$("dsd").value,dueDate:$("ddd").value,time:$("dt").value,target:{mode:$("dm").value,val:Math.floor(+$("dv").value)},warn:+$("dw").value,
+  who:mk?[]:[...document.querySelectorAll("input[name=who]:checked")].map(e=>e.value),active:mk||$("dact").checked};
+ const err=!f.name?"Nama wajib diisi":!f.time?"Jam batas wajib diisi":!(f.monthDay>=1&&f.monthDay<=31)?"Tanggal batas 1–31":!(f.target.val>=1)||(f.target.mode==="persen"&&f.target.val>100)?"Target tidak valid (persen 1–100)":!(f.warn>=0)?"Jam peringatan tidak valid":f.freq==="sekali"&&!f.dueDate?"Tanggal batas wajib diisi":f.freq==="sekali"&&f.startDate&&f.startDate>f.dueDate?"Tanggal mulai melewati tanggal batas":"";
+ if(err){toast(err);return}
+ const ok=await commit("Deadline",c=>{let s=c.sched.find(x=>x.id===id);const log=[];
+  if(!s){s=baseSched(Object.assign({},f,{since:Date.now()}));c.sched.push(s);log.push(`Tambah ${f.name}: ${schedDesc(s)}`)}
+  else{const before=schedDesc(s),sig=x=>JSON.stringify([x.freq,x.weekStart,x.weekday,x.monthDay,x.startDate,x.dueDate,x.time,x.target,x.who,x.active]),a=sig(s),oldName=s.name,oldWarn=s.warn;
+   Object.assign(s,f);const changed=a!==sig(s);if(changed){s.since=Date.now();log.push(`${s.name}: [${before}] → [${schedDesc(s)}]; berlaku: ${s.who.length?s.who.map(w=>nm(c,w)).join(", "):"semua PIC"}; ${s.active?"aktif":"nonaktif"}; mulai ${s.startDate||"-"}${s.freq==="sekali"?", batas "+s.dueDate:""}`)}
+   if(oldName!==s.name)log.push(`Nama deadline ${oldName} → ${s.name}`);if(oldWarn!==s.warn)log.push(`Peringatan ${s.name}: ${oldWarn} → ${s.warn} jam`)}
+  if(mk&&c.primary!==s.id){log.push(`Siklus utama: ${c.sched.find(x=>x.id===c.primary)?.name} → ${s.name}`);c.primary=s.id}
+  return log.join("; ")});
+ if(ok){S.seen=null;closeSheet()}
+}
+async function delDue(){
+ const id=S.sheet.id,s=conf().sched.find(x=>x.id===id);
+ if(!await ask(`Hapus deadline "${s.name}"? Riwayat pekerjaan tidak terhapus.`,{ok:"Hapus",danger:true}))return;
+ if(await commit("Deadline",c=>{const x=c.sched.find(q=>q.id===id);if(!x||c.primary===id)return"";c.sched=c.sched.filter(q=>q.id!==id);return`Hapus ${x.name} [${schedDesc(x)}]`}))closeSheet();
+}
+function setAccess(){
+ const ak=Object.entries(R.akun).sort((a,b)=>String(b[1].t).localeCompare(String(a[1].t))),people=conf().people.filter(p=>p.active);
+ if(R.db&&R.user&&ak.length)loadProfiles(ak.map(a=>a[0]));
+ return `<div class="cd"><b>Hak akses</b><div class="it"><div><b>Admin</b><div class="mut">Mengatur PIC, area, rak, deadline, dan akses.</div></div></div><div class="it"><div><b>Supervisor</b><div class="mut">Memantau progress, selisih, hasil, dan riwayat. Tidak bisa mengubah.</div></div></div><div class="it"><div><b>PIC</b><div class="mut">Hanya melihat dan mengerjakan area yang ditugaskan.</div></div></div></div>
+ <div class="cd"><label class="ck"><input type="checkbox" id="strict" ${conf().strict?"checked":""}><span><b>Wajib akun tertaut</b></span></label><div class="mut">Aktif: pengguna tidak bisa memilih nama sendiri. Akunnya harus ditautkan di bawah. Pemilik aplikasi tetap bisa masuk.</div></div>
+ <h2>Tautkan akun ke pengguna</h2>${!R.db?`<div class="cd mut">Penautan akun tersedia setelah aplikasi dibuka dari link yang dibagikan. Dalam mode lokal, gunakan PIN.</div>`:ak.length?ak.map(([uid,a])=>{const linked=conf().people.find(p=>p.uid===uid),nmx=R.profiles[uid]||"Akun tanpa nama";return `<div class="cd"><b>${esc(nmx)}${uid===R.uid?" (kamu)":""}</b><div class="mut">Terakhir memilih: ${esc(pname(a.who)||"-")} · ${a.t?fdt(a.t):""}</div><select class="mt" data-link="${esc(uid)}" aria-label="Tautkan akun ${esc(nmx)}">${opts([["","Tidak ditautkan"],...people.map(p=>[p.id,`${p.name} (${ROLE[p.role]})`])],linked?.id||"")}</select></div>`}).join(""):`<div class="cd mut">Belum ada akun. Akun muncul setelah PIC membuka link aplikasi dan punya akses tulis.</div>`}
+ <div class="al in">Pengaturan dan riwayat perubahan hanya bisa ditulis oleh pemilik atau Editor (dijaga database). PIN, penautan akun, dan batas area PIC dijaga oleh aplikasi, jadi beri akses hanya kepada orang yang dipercaya.</div>`;
+}
+let profBusy="";
+async function loadProfiles(ids){
+ const k=ids.join();if(profBusy===k)return;profBusy=k;
+ try{const p=await R.user.profiles(ids);ids.forEach(i=>R.profiles[i]=p[i]?.name||"");if(S.tab==="set"&&S.set==="akses")refresh()}catch(e){}
+}
+async function linkAccount(uid,pid){
+ await commit("Akses",c=>{const old=c.people.find(p=>p.uid===uid),nw=c.people.find(p=>p.id===pid);if((old?.id||"")===pid)return"";if(old)old.uid="";if(nw)nw.uid=uid;const label=R.profiles[uid]||"akun";return nw?`Tautkan ${label} ke ${nw.name}${old?` (sebelumnya ${old.name})`:""}`:`Lepas tautan ${label} dari ${old.name}`});
+ render(true);
+}
+async function setStrict(on){
+ if(on&&!(R.db&&(R.owner||(R.uid&&conf().people.some(p=>p.uid===R.uid&&p.role==="admin"))))){await info("Aktifkan setelah aplikasi tersambung dan kamu pemiliknya, atau akunmu sudah tertaut sebagai Admin.");render(true);return}
+ await commit("Akses",c=>{c.strict=on;return`Wajib akun tertaut ${on?"diaktifkan":"dimatikan"}`});render(true);
+}
+const ADJL={site:"Site",loc:"Location",ketN:"Keterangan file 1 (NOL)",ketA:"Keterangan file 2 (Aktual)",ketS:"Keterangan Stock",kat:"Kode Kategori"};
+function setFile(){return `<div class="cd"><b>Isi file adjustment</b>${Object.entries(ADJL).map(([k,l])=>`<label for="j_${k}">${l}</label><input type="text" id="j_${k}" value="${esc(conf().adj[k])}">`).join("")}<button class="mt" data-a="saveAdj">Simpan</button><div class="mut mt">Rak ditulis tanpa strip sebelum huruf terakhir (A1-03-A menjadi A1-03A).</div></div>`}
+function saveAdj(){const v=Object.fromEntries(Object.keys(ADJL).map(k=>[k,$("j_"+k).value.trim()]));commit("File",c=>Object.keys(v).filter(k=>v[k]!==String(c.adj[k])).map(k=>{const t=`${ADJL[k]}: ${c.adj[k]} → ${v[k]}`;c.adj[k]=v[k];return t}).join("; "))}
+
+/* ===================== Data: import, cadangan ===================== */
+function dataPage(){
+ const adm=role()==="admin";
+ return `<div class="cd"><b>Import Informasi Rak (tarikan WMS)</b><ol><li>Tarik data dari WMS (file Excel Informasi Rak).</li><li>Ketuk <b>Pilih file</b>, atau tempel isinya lalu ketuk <b>Proses data</b>.</li></ol><input type="file" id="f" accept=".csv,.txt,.xlsx,.xls" aria-label="File Informasi Rak"><label for="pt">Atau tempel dari Excel (termasuk baris judul)</label><textarea id="pt"></textarea><button class="mt" data-a="paste">Proses data</button>${S.msg?`<div class="al in mt" style="margin-bottom:0">${S.msg}</div>`:""}<div class="mut mt">Area yang ada di file diperbarui, area lain tidak berubah. ${adm?"Data rak dikirim ke semua pengguna.":"Hanya area tugasmu yang diproses."} Riwayat SO tetap tersimpan.</div></div>
+ <div class="cd"><b>Cadangan</b><button class="s mt" data-a="backup">Unduh cadangan</button><button class="s mt" data-a="resync">Kirim ulang data</button><label for="rs">Pulihkan dari file cadangan</label><input type="file" id="rs" accept=".json"><button class="dg mt" data-a="wipe">Hapus data di HP ini</button></div>`;
+}
+function areaOf(c){const l=conf().areas.map(a=>a.code).sort((a,b)=>b.length-a.length).find(a=>c.startsWith(a+"-"));return l||"?"}
+function fileIn(f){
+ if(!f)return;S.msg="Memproses file…";render(true);const rd=new FileReader();
+ if(/\.xlsx?$/i.test(f.name)){if(typeof XLSX==="undefined"){S.msg=XLSX_MSG+" Atau tempel data / pakai file CSV.";render(true);return}rd.onload=e=>{try{const w=XLSX.read(e.target.result,{type:"array"});proc(XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,defval:""}))}catch(x){S.msg="File tidak bisa dibaca.";render(true)}};rd.readAsArrayBuffer(f)}
+ else{rd.onload=e=>proc(txt(e.target.result));rd.readAsText(f)}
+}
+/* parser CSV/TSV: field berkutip boleh memuat pemisah, tanda kutip ganda ("") dan baris baru */
+function txt(t){
+ t=String(t).replace(/^﻿/,"");const first=t.split(/\r?\n/).find(l=>l.trim());if(!first)return[];
+ const h=first.replace(/"[^"]*"/g,""),d=h.includes("\t")?"\t":h.includes(";")?";":",";
+ const rows=[];let row=[],f="",q=false;
+ const endField=()=>{row.push(f.trim());f=""},endRow=()=>{endField();if(row.some(c=>c!==""))rows.push(row);row=[]};
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"'&&f==="")q=true;
+  else if(c===d)endField();
+  else if(c==="\r"||c==="\n"){if(c==="\r"&&t[i+1]==="\n")continue;endRow()}
+  else f+=c}
+ if(f!==""||row.length)endRow();
+ return rows;
+}
+/* Onhand teks (CSV/tempel): titik/koma + tepat 3 digit = pemisah ribuan, selain itu desimal. Angka Excel dipakai apa adanya. */
+function qtyNum(v){
+ if(typeof v==="number")return isFinite(v)?v:0;
+ let s=String(v??"").replace(/[^\d.,-]/g,"");if(!s)return 0;
+ if(/^-?[1-9]\d{0,2}([.,]\d{3})+$/.test(s))s=s.replace(/[.,]/g,"");
+ else if(s.includes(",")&&s.includes("."))s=s.lastIndexOf(",")>s.lastIndexOf(".")?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");
+ else s=s.replace(",",".");
+ return Number(s)||0;
+}
+function proc(rows){
+ const done=m=>{S.msg=m;if($("pt"))$("pt").value="";render(true)};
+ const hi=rows.findIndex(r=>r.some(c=>/^rak$/i.test(String(c).trim())));
+ if(hi<0)return done("Kolom <b>Rak</b> tidak ditemukan. Pastikan file Informasi Rak lengkap dengan baris judul.");
+ const h=rows[hi].map(x=>String(x).toLowerCase().trim()),f=re=>h.findIndex(x=>re.test(x));
+ const ix={rak:f(/^rak$/),ar:f(/^area$/),kd:f(/kode item/),nm:f(/nama/),oh:f(/onhand/),st:f(/status/),ag:f(/aging/),sg:f(/sinyal/),bs:f(/booking susun/),bm:f(/booking muat/)};
+ if(ix.kd<0||ix.oh<0)return done("Kolom <b>Kode Item</b> atau <b>Onhand</b> tidak ditemukan.");
+ const g=(r,k)=>ix[k]>=0?r[ix[k]]??"":"",allowed=new Set(visibleAreas()),known=new Set(conf().areas.map(a=>a.code)),X={};let unknown=0,skip=0,n=0;
+ rows.slice(hi+1).forEach(r=>{const c=String(g(r,"rak")).trim().toUpperCase();if(!c)return;
+  let a=String(g(r,"ar")).trim().toUpperCase();if(!known.has(a))a=areaOf(c);if(!known.has(a)){unknown++;return}if(!allowed.has(a)){skip++;return}
+  const kd=String(g(r,"kd")).trim(),nmx=String(g(r,"nm")).trim();if(kd&&nmx)D.names[kd]=nmx;
+  const o=X[c]=X[c]||{area:a,status:String(g(r,"st")),items:[]};
+  if(kd){o.items.push({s:kd,n:nmx||kd,q:qtyNum(g(r,"oh")),ag:g(r,"ag")===""?null:Number(g(r,"ag")),sg:String(g(r,"sg")),bs:Number(g(r,"bs"))||0,bm:Number(g(r,"bm"))||0});n++}});
+ const ar=[...new Set(Object.values(X).map(r=>r.area))].sort(nat);
+ if(!ar.length)return done(`Tidak ada rak yang bisa diproses.${unknown?` ${unknown} baris areanya belum terdaftar.`:""}${skip?` ${skip} baris di luar area tugasmu.`:""}`);
+ Object.keys(D.racks).forEach(c=>{if(ar.includes(D.racks[c].area))delete D.racks[c]});Object.assign(D.racks,X);
+ const now=Date.now();ar.forEach(a=>D.rackUpd[a]=now);dirtyRacks();save();ar.forEach(uploadArea);
+ const sm=ar.map(a=>{const m=areaObj(a).master,c=Object.values(X).filter(r=>r.area===a).length;return !m||c===m?`${a}: ${c} rak`:`${a}: ${c} rak dari ${m} (master)`}).join("<br>");
+ done(`${Object.keys(X).length} rak (${n} baris) berhasil diimport.<br>${sm}${unknown?`<br>${unknown} baris dilewati karena areanya belum terdaftar.`:""}${skip?`<br>${skip} baris dilewati karena di luar area tugasmu.`:""}`);
+}
+function backup(){saveFile(`cadangan_so_rak_${today()}.json`,JSON.stringify({v:3,racks:D.racks,rackUpd:D.rackUpd,names:D.names,log:entries(),conf:conf(),hist:histList()}))}
+function restore(f){
+ if(!f)return;const rd=new FileReader();rd.onload=async e=>{
+  let x;try{x=JSON.parse(e.target.result);if(!x||!x.racks||typeof x.racks!=="object"||Array.isArray(x.racks)||(!x.done&&!Array.isArray(x.log)))throw 0}catch(err){return info("File cadangan tidak valid.")}
+  if(!await ask("Pulihkan cadangan? Data rak di HP ini diganti, riwayat SO digabungkan."))return;
+  let list=x.log||Object.entries(x.done).map(([c,d])=>legacyEntry(c,d));
+  if(role()==="pic")list=list.filter(q=>q&&q.pic===me().id);
+  const have=new Set(entries().map(q=>q.id));
+  list.filter(validEntry).map(fixEntry).filter(q=>!have.has(q.id)).forEach(q=>D.log.push(Object.assign({},q,{s:0})));
+  const okR=Object.entries(x.racks).filter(([c,r])=>c!=="__proto__"&&r&&Array.isArray(r.items)),vis=new Set(visibleAreas()),allow=new Set(okR.map(([c,r])=>r.area).filter(a=>vis.has(a)));
+  Object.keys(D.racks).forEach(c=>{if(allow.has(D.racks[c].area))delete D.racks[c]});
+  okR.forEach(([c,r])=>{if(allow.has(r.area)){D.racks[c]=r;D.rackUpd[r.area]=Date.now()}});
+  Object.assign(D.names,x.names||{});dirtyData();dirtyRacks();save();[...allow].forEach(uploadArea);flush();
+  if(x.conf&&role()==="admin"&&await ask("Pulihkan juga pengaturan PIC, area, dan deadline dari cadangan?"))await commit("Cadangan",c=>{const r=c.rev;Object.assign(c,normalize(x.conf),{rev:r});return"Pengaturan dipulihkan dari file cadangan"});
+  if(!x.conf&&x.cfg&&role()==="admin")await commit("Cadangan",c=>Object.keys(ADJL).filter(k=>x.cfg[k]!==undefined&&String(x.cfg[k])!==String(c.adj[k])).map(k=>{const t=`${ADJL[k]}: ${c.adj[k]} → ${x.cfg[k]}`;c.adj[k]=String(x.cfg[k]);return t}).join("; "));
+  S.msg="Cadangan dipulihkan.";render(true)};rd.readAsText(f);
+}
+async function wipe(){
+ const pend=D.log.filter(e=>!e.s).length;
+ if(!await ask(`Hapus data rak dan hasil SO di HP ini?${R.db?`\nData yang sudah terkirim tetap ada dan akan dimuat ulang.${pend?`\n${pend} hasil BELUM terkirim akan hilang.`:""}`:"\nData tidak bisa dikembalikan tanpa file cadangan."}`,{ok:"Hapus",danger:true}))return;
+ D.racks={};D.rackUpd={};D.log=[];D.dev=rid();S.msg="";dirtyData();dirtyRacks();save();
+ if(R.db){location.reload()}else render();
+}
+
+/* ===================== Sinkronisasi ===================== */
+const clean=e=>{const o=Object.assign({},e);delete o.s;return o};
+function chunks(list,size=140000){const out=[[]];let n=0;list.forEach(x=>{const l=JSON.stringify(x).length*2;if(n+l>size&&out[out.length-1].length){out.push([]);n=0}out[out.length-1].push(x);n+=l});return out}
+let flushing=false,again=false;
+/* riwayat hanya ditambah: baca dokumen yang ada, gabungkan, baru simpan */
+async function flush(){
+ if(!R.db||!R.cfgSeen)return;if(flushing){again=true;return}flushing=true;
+ try{
+  const key=e=>`${ymd(e.t)}_${(e.pic||"x").replace(/[^\w]/g,"")}`;
+  for(const k of [...new Set(D.log.filter(e=>!e.s).map(key))]){
+   let wait=D.log.filter(e=>!e.s&&key(e)===k);
+   for(let i=0;wait.length&&i<50;i++){
+    const ref=R.db.doc(`so_log/${k}_${D.dev}_${i}`),snap=await ref.get(),list=snap.exists?clone(snap.data().entries||[]):[],ids=new Set(list.map(e=>e.id));
+    wait.filter(e=>ids.has(e.id)).forEach(e=>e.s=1);wait=wait.filter(e=>!ids.has(e.id));
+    let size=JSON.stringify(list).length,n=0;
+    while(n<wait.length){const l=JSON.stringify(clean(wait[n])).length;if(list.length&&size+l>120000)break;list.push(clean(wait[n]));size+=l;n++}
+    if(n){await ref.set({d:k.slice(0,10),entries:list});wait.splice(0,n).forEach(e=>e.s=1)}
+   }
+   R.blocked=false;save();
+  }
+ }catch(e){if(e&&e.code==="invalid_argument")R.blocked=true}
+ flushing=false;header();if(again){again=false;flush()}
+}
+const upQ={};
+function uploadArea(a){
+ if(!R.db||!/^[A-Z0-9]{1,8}$/.test(a))return Promise.resolve();
+ const run=async()=>{try{const upd=D.rackUpd[a]||1,list=Object.entries(D.racks).filter(([c,r])=>r.area===a);D.rackUpd[a]=upd;
+  const parts=chunks(list);for(let i=0;i<parts.length;i++)await R.db.doc(`so_racks/${a}_${i}`).set({area:a,i,n:parts.length,upd,racks:Object.fromEntries(parts[i])})}catch(e){if(e&&e.code==="invalid_argument")R.blocked=true;else toast(`Data rak area ${a} belum terkirim`)}};
+ return upQ[a]=(upQ[a]||Promise.resolve()).then(run);
+}
+let racksFirst=true;
+function onRacks(snap){
+ const by={};snap.docs.forEach(d=>{const x=d.data();if(x&&x.racks&&/^[A-Z0-9]{1,8}$/.test(x.area))(by[x.area]=by[x.area]||[]).push(x)});
+ let changed=false;
+ Object.entries(by).forEach(([a,docs])=>{const upd=Math.max(...docs.map(d=>+d.upd||0)),set=docs.filter(d=>+d.upd===upd);
+  if(set.length<(+set[0].n||1)||upd<=(D.rackUpd[a]||0))return;
+  Object.keys(D.racks).forEach(c=>{if(D.racks[c].area===a)delete D.racks[c]});
+  set.forEach(d=>Object.entries(d.racks).forEach(([c,r])=>{if(r&&Array.isArray(r.items))D.racks[c]=clone(Object.assign({},r,{area:a}))}));
+  D.rackUpd[a]=upd;changed=true});
+ if(racksFirst&&!snap.metadata.fromCache){racksFirst=false;
+  [...new Set(Object.values(D.racks).map(r=>r.area))].forEach(a=>{const remote=Math.max(0,...(by[a]||[]).map(d=>+d.upd||0));if(!remote||(D.rackUpd[a]||0)>remote)uploadArea(a)})}
+ if(changed){dirtyRacks();save();refresh()}
+}
+let akunSig="";
+async function writeAccount(){
+ if(!R.db||!R.uid||!R.cfgSeen)return;const who=me()?.id||"",sig=R.uid+"|"+who+"|"+today();if(sig===akunSig)return;akunSig=sig;
+ try{await R.db.doc("so_akun/"+R.uid).set({who,t:new Date().toISOString()})}catch(e){}
+}
+function validEntry(e){return e&&typeof e.id==="string"&&typeof e.t==="string"&&!isNaN(Date.parse(e.t))&&typeof e.rack==="string"&&(e.a==="ok"||e.a==="batal")}
+const fixEntry=e=>Object.assign({},e,{rows:(Array.isArray(e.rows)?e.rows:[]).filter(Boolean).map(x=>({sku:String(x.sku),name:String(x.name),sys:+x.sys||0,act:+x.act||0,x:x.x?1:0})),type:e.type==="item"?"item":"stock"});
+async function connect(){
+ const c=window.claude;
+ if(!c||!c.use){R.connected=R.ready=true;render(true);notifyCheck();return}
+ const get=n=>Promise.resolve().then(()=>c.use(n)).catch(()=>null);
+ get("downloads").then(x=>R.dl=x);
+ const[db,user]=await Promise.all([get("db"),get("user")]);
+ if(user){R.user=user;try{[R.uid,R.owner,R.editor]=await Promise.all([user.id(),user.isOwner(),user.canEdit()]);R.uid=R.uid||""}catch(e){}}
+ R.db=db;R.connected=true;
+ if(!db){R.ready=true;render(true);notifyCheck();return}
+ const ready=()=>{if(!R.ready){R.ready=true;setTimeout(notifyCheck,1500)}};
+ setTimeout(()=>{if(!R.ready){ready();refresh()}},10000);
+ const fail=()=>{ready();refresh()};
+ db.doc("so_cfg/main").onSnapshot(s=>{
+  if(s.exists){D.conf=normalize(clone(s.data()));R.cfgRemote=true;dirtyRacks();save()}
+  if(!s.metadata.fromCache){const first=!R.cfgSeen;R.cfgSeen=true;ready();if(first){flush();writeAccount()}}
+  refresh();notifyCheck()},fail);
+ db.collection("so_log").orderBy("d","desc").limit(1000).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=(d.data().entries||[]).filter(validEntry).map(fixEntry));R.log=o;dirtyData();refresh();if(R.ready)notifyCheck()},fail);
+ db.collection("so_done").onSnapshot(s=>{R.legacy=s.docs.map(d=>fixEntry(legacyEntry(d.id,d.data()))).filter(validEntry);dirtyData();refresh()},()=>{});
+ db.collection("so_racks").onSnapshot(onRacks,()=>{});
+ db.collection("so_hist").orderBy("t","desc").limit(500).onSnapshot(s=>{R.hist=s.docs.map(d=>d.data());refresh()},()=>{});
+ if(R.editor)db.collection("so_akun").onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());R.akun=o;refresh()},()=>{});
+ render(true);
+}
+
+/* ===================== Interaksi ===================== */
+const ACT={
+ dlgNo:()=>dlgDone&&dlgDone(null),dlgYes:()=>dlgDone&&dlgDone($("dlgi")?$("dlgi").value:true),
+ login:doLogin,logout:()=>{D.who="";S.tab="";S.seen=null;save();render()},
+ tab:v=>{S.tab=v;S.msg="";render()},close:closeSheet,
+ start:()=>{S.auto=true;nextRack()},goArea:v=>{S.area=v;S.tab="rak";render()},
+ area:v=>{S.area=v;render(true)},pend:v=>{S.pend=!!v;render(true)},rack:openRack,
+ step:v=>{const[n,d]=v.split("|").map(Number),e=$("a"+n),b=e.value===""?+S.sheet.items[n].q||0:+e.value;e.value=Math.max(0,b+d)},
+ same:v=>{$("a"+v).value=+S.sheet.items[v].q||0},
+ allok:()=>finishRack(true),saveRack:()=>finishRack(false),
+ type:v=>{cap();S.sheet.type=v;const y=$("shc").scrollTop;drawRack();$("shc").scrollTop=y},
+ addItem:async()=>{const sh=S.sheet;cap();const s=((await ask("Ketik Kode Item barang yang ada di rak",{input:"text",ok:"Tambah"}))||"").trim();if(!s||S.sheet!==sh)return;
+  if(!/^\d+$/.test(s)&&!await ask("Kode item bukan angka semua. Tetap dipakai?"))return;
+  if(sh.items.some(i=>i.s===s)){toast("Item sudah ada di daftar");return}
+  sh.items.push({s,n:D.names[s]||"(item di luar sistem)",q:0,x:1});drawRack()},
+ undo:async()=>{const sh=S.sheet;if(!await ask("Batalkan hasil SO rak ini?\nPembatalan tetap tercatat di riwayat.",{ok:"Batalkan SO",danger:true}))return;if(!canWork(sh.c))return closeSheet();addLog({a:"batal",rack:sh.c,area:allRacks()[sh.c].area,rows:[],from:cycle().start});closeSheet()},
+ sched:v=>{S.sched=v;render(true)},per:v=>{S.per=+v;render(true)},hpic:v=>{S.hpic=v;render(true)},
+ dl:dlAdj,copy:copyAdj,dlWork,dlHist,
+ set:v=>{S.set=v;render(true)},editPic,savePic,offPic,onPic,editArea,saveArea,editRack,saveRack2:saveRackCfg,editDue,saveDue,delDue,saveAdj,
+ paste:()=>{const v=$("pt").value;if(v.trim())proc(txt(v))},backup,wipe,
+ resync:()=>{if(!R.db){info("Belum tersambung. Buka aplikasi dari link yang dibagikan.");return}D.log.forEach(e=>e.s=0);flush();[...new Set(Object.values(D.racks).map(r=>r.area))].filter(a=>visibleAreas().includes(a)).forEach(uploadArea);toast("Mengirim data…")}
+};
+let working=false;
+document.addEventListener("click",async ev=>{
+ const b=ev.target.closest("[data-a]");if(!b||b.disabled)return;const a=b.dataset.a,dlg=a.startsWith("dlg");
+ if(working&&!dlg)return;if(!dlg)working=true;
+ try{await ACT[a](b.dataset.v||"")}catch(e){console.error(e);toast(e&&e.xlsx?XLSX_MSG:"Terjadi kesalahan. Coba lagi.")}finally{if(!dlg)working=false}
+});
+document.addEventListener("change",ev=>{const t=ev.target;
+ if(t.id==="f")fileIn(t.files[0]);else if(t.id==="rs")restore(t.files[0]);else if(t.id==="strict")setStrict(t.checked);
+ else if(t.dataset.own!==undefined)reassign(t.dataset.own,t.value);else if(t.dataset.link!==undefined)linkAccount(t.dataset.link,t.value)});
+document.addEventListener("input",ev=>{const t=ev.target;if(t.id==="q"){S.q=t.value;list()}else if(t.id==="rq"){S.rq=t.value;$("rl").innerHTML=rackSearch()}});
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"){if(!$("dlg").hidden)dlgDone&&dlgDone(null);else if(!$("sh").hidden)closeSheet()}
+ else if(e.key==="Enter"){if(e.target.id==="dlgi"){e.preventDefault();ACT.dlgYes()}else if(e.target.matches("div[data-a]"))e.target.click()}});
+setInterval(()=>{dirtyRacks();refresh();notifyCheck();flush()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();notifyCheck();flush()}});
+loadLocal();save();render();connect();
+</script>
+</body></html>
