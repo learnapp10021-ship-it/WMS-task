@@ -3,7 +3,21 @@ import type { Conf, CorrType, Entry, Hist, Item, LocalData } from "../lib/types.
 import { defaultConf, legacyEntry, normalize } from "../domain/config.ts";
 import { rid, ymd } from "../lib/util.ts";
 
-export const K = "so_rak_v3", KOLD = "so_rak_v2";
+/* Mode demo: data contoh di penyimpanan terpisah, tidak tersambung ke host maupun Supabase. Berlaku per tab (sessionStorage),
+   jadi menutup tab otomatis kembali ke data asli. Masuk lewat tombol di layar login atau ?demo=1, keluar lewat ?demo=0. */
+const MODE = "so_mode";
+export const DEMO = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get("demo");
+    if (q === "0") sessionStorage.removeItem(MODE); else if (q !== null) sessionStorage.setItem(MODE, "demo");
+    return sessionStorage.getItem(MODE) === "demo";
+  } catch { return false; }
+})();
+export function setMode(demo: boolean) {
+  try { if (demo) sessionStorage.setItem(MODE, "demo"); else sessionStorage.removeItem(MODE); } catch { /* sessionStorage tidak tersedia */ }
+  const u = new URL(location.href); u.searchParams.delete("demo"); location.replace(u.toString());
+}
+export const K = DEMO ? "so_rak_demo_v1" : "so_rak_v3", KOLD = "so_rak_v2";
 export const D: LocalData = { dev: rid(), installed: Date.now(), racks: {}, rackUpd: {}, names: {}, log: [], conf: null as unknown as Conf, hist: [], who: "" };
 export const R = {
   db: null as any, user: null as any, dl: null as any, connected: false, ready: false, cfgSeen: false, uid: "", owner: false, editor: false,
@@ -30,7 +44,7 @@ export function emit() { dirty(); version++; subs.forEach((f) => f()); }
 export function loadLocal() {
   let x: any = null; try { x = JSON.parse(localStorage.getItem(K) as string); } catch { /* data rusak: abaikan */ }
   if (x) Object.assign(D, x);
-  else try {
+  else if (!DEMO) try {
     const o = JSON.parse(localStorage.getItem(KOLD) as string);
     if (o) { D.racks = o.racks || {}; D.names = o.names || {}; D.log = Object.entries<any>(o.done || {}).map(([c, d]) => legacyEntry(c, d)); D.conf = defaultConf(o.cfg); }
   } catch { /* abaikan */ }

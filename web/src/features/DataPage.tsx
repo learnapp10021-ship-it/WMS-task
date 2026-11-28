@@ -1,5 +1,5 @@
 import { role } from "../domain/derive.ts";
-import { S, emit } from "../store/state.ts";
+import { DEMO, S, emit } from "../store/state.ts";
 import { backup, fileIn, paste, restore, resync, wipe } from "../store/data.ts";
 import { Btn } from "../components/ui.tsx";
 import { M, loadMaster } from "../store/master.ts";
@@ -29,7 +29,7 @@ export function DataPage() {
         {S.msg && <div id="msg" className="al in mt mb-0!">{rich(S.msg)}</div>}
         <div className="mut mt">Area yang ada di file diperbarui, area lain tidak berubah. {role() === "admin" ? "Data rak dikirim ke semua pengguna." : "Hanya area tugasmu yang diproses."} Riwayat SO tetap tersimpan.</div>
       </div>
-      <div className="cd" id="master">
+      {!DEMO && <div className="cd" id="master">
         <b>Master item (Supabase)</b>
         <div className="mut mt">
           {M.status === "loading" ? "Memuat master item…"
@@ -38,7 +38,7 @@ export function DataPage() {
             : M.items.length ? `Belum tersambung ke Supabase. Memakai salinan terakhir (${M.items.length} item).` : "Belum tersambung ke Supabase. Daftar \"Barang lain\" memakai nama dari data import."}
         </div>
         <Btn cls="s mt" onClick={() => loadMaster(true)}>Muat ulang master</Btn>
-      </div>
+      </div>}
       <div className="cd"><b>Cadangan</b><Btn cls="s mt" data-act="backup" onClick={backup}>Unduh cadangan</Btn><Btn cls="s mt" onClick={resync}>Kirim ulang data</Btn><FilePick id="rs" accept=".json" label="Pulihkan dari file cadangan" aria="Pulihkan dari file cadangan" cls="s" onFile={restore} /><Btn cls="dg mt" data-act="wipe" onClick={wipe}>Hapus data di HP ini</Btn></div>
     </>
   );

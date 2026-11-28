@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { Role } from "../lib/types.ts";
 import { ROLE } from "../domain/config.ts";
 import { identity } from "../domain/derive.ts";
-import { D, R, S, emit } from "../store/state.ts";
+import { D, DEMO, R, S, emit } from "../store/state.ts";
+import { exitDemo, resetDemo } from "../store/demo.ts";
 import { closeSheet, logout } from "../store/rack.ts";
 import { UI } from "../store/ui.ts";
 import { Btn, run } from "./ui.tsx";
@@ -22,13 +23,29 @@ export const TABS: Record<Role, [string, string][]> = {
 };
 export function Header() {
   const who = identity(), p = who.p, pend = D.log.filter((e) => !e.s).length;
-  const net = !R.db ? (R.connected || !(window as any).claude ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
+  const net = DEMO ? "Demo" : !R.db ? (R.connected || !(window as any).claude ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
+  /* layar login punya hero sendiri; bilah biru hanya muncul setelah masuk atau saat menunggu/ditolak */
+  const login = !p && !who.wait && !who.block;
+  if (login && !DEMO) return null;
   return (
     <header id="ab" className="sticky top-[env(safe-area-inset-top,0px)] z-5 bg-hd text-white">
-      <div className="mx-auto flex max-w-[720px] items-center justify-between gap-2 px-4 py-2.5">
-        <div className="min-w-0"><div className="text-[13px] opacity-85">SO Rak WMS · {net}</div><b className="text-lg">{p ? `${p.name} · ${ROLE[p.role]}` : "Pilih pengguna"}</b></div>
-        {p && !who.locked && <button type="button" className="min-h-11 cursor-pointer rounded-[10px] bg-white/20 px-4 py-2 font-semibold" onClick={() => run(logout)}>Ganti</button>}
-      </div>
+      {DEMO && (
+        <div id="demobar" className="bg-[#f9ab00] px-4 py-1.5 text-[13px] font-semibold text-[#202124]">
+          <div className="mx-auto flex max-w-[720px] items-center justify-between gap-2">
+            <span>MODE DEMO · data contoh</span>
+            <span className="flex gap-1.5">
+              <button type="button" data-act="reset-demo" className="min-h-9 cursor-pointer rounded-lg bg-black/10 px-3 font-semibold" onClick={() => run(resetDemo)}>Reset</button>
+              <button type="button" data-act="exit-demo" className="min-h-9 cursor-pointer rounded-lg bg-black/80 px-3 font-semibold text-white" onClick={exitDemo}>Keluar</button>
+            </span>
+          </div>
+        </div>
+      )}
+      {!login && (
+        <div className="mx-auto flex max-w-[720px] items-center justify-between gap-2 px-4 py-2.5">
+          <div className="min-w-0"><div className="text-[13px] opacity-85">SO Rak WMS · {net}</div><b className="text-lg">{p ? `${p.name} · ${ROLE[p.role]}` : "Pilih pengguna"}</b></div>
+          {p && !who.locked && <button type="button" className="min-h-11 cursor-pointer rounded-[10px] bg-white/20 px-4 py-2 font-semibold" onClick={() => run(logout)}>Ganti</button>}
+        </div>
+      )}
     </header>
   );
 }
