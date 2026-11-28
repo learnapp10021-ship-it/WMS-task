@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "build:offline": "node scripts/build-offline.mjs",
     "typecheck:offline": "tsc --noEmit -p tsconfig.offline.json",
-    "test": "node tests/parity.mjs",
+    "test": "node tests/parity.mjs && node tests/kpi.mjs",
     "test:e2e": "node tests/e2e.cjs"
   },
   "dependencies": { "react": "^19.2.0", "react-dom": "^19.2.0" },
