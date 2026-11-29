@@ -42,3 +42,30 @@ const e0 = areaKpi(["B-1"], {}); assert.equal(e0.done, 0); assert.equal(pct(e0.b
 const s = sumKpi([k, e0, areaKpi(["C-1"], { "C-1": ent(row(1, 1)) })]);
 assert.deepEqual({ racks: s.racks, done: s.done, bins: s.bins, binOk: s.binOk, lines: s.lines, lineOk: s.lineOk }, { racks: 6, done: 4, bins: 4, binOk: 2, lines: 6, lineOk: 4 });
 console.log("Tes KPI LULUS");
+
+/* ---- Persentase per rak terhadap total rak area (docs/KPI.md) ---- */
+const { rackItemOk, verdict } = m.exports;
+assert.equal(rackItemOk(ent(row(5, 2), row(3, 3)).e), true, "qty beda tidak membuat rak tidak sesuai item");
+assert.equal(rackItemOk(ent(row(5, 5), row(3, 0)).e), false, "satu item hilang = rak tidak sesuai");
+assert.equal(rackItemOk(ent(row(5, 5), row(0, 1, 1)).e), false, "satu item asing = rak tidak sesuai");
+assert.equal(rackItemOk(ent().e), true, "rak kosong sesuai");
+/* angka contoh: semua rak sudah dicek, semua qty beda (per bin 0%) */
+for (const [area, good, bad, itemPct] of [["M", 10, 13, 43.4], ["E", 21, 23, 47.7], ["H", 24, 26, 48]]) {
+  const codes = Array.from({ length: good + bad }, (_, i) => `${area}-${i + 1}`), dm = Object.fromEntries(codes.map((c, i) => [c, i < good ? ent(row(9, 8)) : ent(row(9, 0))]));
+  const a = areaKpi(codes, dm, good + bad);
+  assert.deepEqual([a.total, a.done, a.itemOk, a.done - a.itemOk, a.binOk], [good + bad, good + bad, good, bad, 0], area);
+  assert.equal(verdict(a.itemOk, a.done, a.total).p, itemPct, `${area} item`); assert.equal(verdict(a.binOk, a.done, a.total).p, 0, `${area} bin`);
+}
+/* pembagi = total rak area: master dipakai bila data kurang; data dipakai bila melebihi master */
+const part = areaKpi(["A-1", "A-2"], { "A-1": ent(row(1, 1)) }, 10);
+assert.deepEqual([part.total, part.racks, part.done, part.itemOk], [10, 2, 1, 1]);
+assert.equal(areaKpi(["A-1", "A-2", "A-3"], {}, 2).total, 3, "data > master: tidak boleh lebih dari 100%");
+assert.equal(areaKpi(["A-1"], {}, 0).total, 1, "tanpa master memakai data");
+assert.equal(sumKpi([part, areaKpi([], {}, 5)]).total, 15);
+/* status: belum ada rak = tanpa angka; sementara = merah/kuning hanya bila target sudah mustahil */
+assert.deepEqual(verdict(0, 0, 10), { p: null, tone: "none", wait: 10 });
+assert.deepEqual(verdict(1, 1, 10), { p: 10, tone: "none", wait: 9 }, "semua sejauh ini sesuai: belum divonis");
+assert.equal(verdict(0, 1, 10).tone, "er", "maksimum 90%: sudah pasti di bawah 95");
+assert.equal(verdict(0, 3, 100).tone, "wa", "maksimum 97%: waspada");
+assert.equal(verdict(98, 100, 100).tone, "ok"); assert.equal(verdict(96, 100, 100).tone, "wa"); assert.equal(verdict(10, 23, 23).tone, "er");
+console.log("Tes persentase per area LULUS");

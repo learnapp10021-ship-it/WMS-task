@@ -55,6 +55,8 @@
   label.ck{@apply my-1 flex min-h-11 items-center gap-2.5 text-base text-tx} label.ck input{@apply size-5.5 flex-none}
   .cks{@apply grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-x-2}
   .gr{@apply my-2.5 grid grid-cols-3 gap-2} .gr>div{@apply rounded-xl border border-bd bg-[#f8f9fc] p-2 text-center} .gr b{@apply block text-[22px] tabular-nums}
+  /* tabel angka laporan per area: kolom pertama rata kiri, sisanya rata kanan */
+  .kt{@apply w-full border-collapse text-[15px] tabular-nums} .kt th{@apply border-b border-bd pb-1.5 text-right align-bottom text-xs font-semibold text-mut} .kt td{@apply border-b border-bd py-2.5 pl-1.5 text-right} .kt :is(th,td):first-child{@apply pl-0 text-left} .kt tbody:last-child tr:last-child td,.kt tfoot td{@apply border-b-0} .kt tfoot td{@apply border-t-2 font-semibold}
   .it{@apply flex flex-wrap items-center gap-2 border-b border-bd py-3 last:border-b-0} .it>div:first-child{@apply min-w-0 basis-full}
   .ct{@apply flex min-w-0 basis-full gap-1.5} .ct input[type=number]{@apply w-0 min-w-0 flex-1 text-center text-[22px]} .ct .btn{@apply flex-[0_0_54px] p-0 text-2xl}
   .wk{@apply mt-2.5 flex items-end gap-1.5} .wk>div{@apply flex-1 rounded-lg py-1 text-center text-xs text-mut} .wk>div.tdy{@apply outline-2 outline-pri} .wk i{@apply mx-auto mb-0.5 block w-[70%] rounded bg-pri} .wk b{@apply block text-[15px] text-tx}

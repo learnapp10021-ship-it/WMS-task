@@ -4,7 +4,6 @@ const { readFileSync, mkdirSync } = require("node:fs");
 const assert = require("node:assert/strict");
 const { resolve } = require("node:path");
 const web = resolve(__dirname, ".."), HTML = readFileSync(resolve(web, "dist-offline/index.html"), "utf8");
-const num = (t) => { const m = /(\d+) dari (\d+)/.exec(t); return m ? [+m[1], +m[2]] : [0, 0]; };
 const floor1 = (a, b) => (b ? Math.floor((a * 1000) / b) / 10 : null);
 (async () => {
   mkdirSync(resolve(web, ".test-build"), { recursive: true });
@@ -18,21 +17,24 @@ const floor1 = (a, b) => (b ? Math.floor((a * 1000) / b) / 10 : null);
     const tag = `${sz}-${who}`;
     assert.ok(await p.locator("#kpi-all").isVisible(), `${tag}: kartu semua area tampil`);
     const cards = p.locator("#kpi-area > [data-area]"), nA = await cards.count(); assert.ok(nA >= 2, `${tag}: kartu per area (${nA})`);
-    const read = async (loc) => { const o = {}; for (const id of ["item", "bin"]) { const r = loc.locator(`[data-kpi="${id}"]`); const txt = await r.innerText(), pc = /([\d.]+%|–)/.exec(txt)[1]; o[id] = { pc, ok: num(txt)[0], n: num(txt)[1], txt }; } return o; };
-    const sum = { item: [0, 0], bin: [0, 0] };
+    /* persentase = rak sesuai / total rak area; sesuai + tidak sesuai + belum dicek = total (docs/KPI.md) */
+    const read = async (loc) => { const o = {}; for (const id of ["item", "bin"]) { const r = loc.locator(`[data-kpi="${id}"]`), [ok, bad, wait] = (await r.locator("[data-n]").allInnerTexts()).map(Number); o[id] = { pc: await r.locator("[data-pct]").innerText(), ok, bad, wait, txt: await r.innerText() }; } return o; };
+    const total = async (loc) => (/(\d+)\/(\d+) rak SO/.exec(await loc.innerText()) || [0, 0, 0]).slice(1).map(Number);
+    const sum = { item: [0, 0, 0], bin: [0, 0, 0] };
     for (let i = 0; i < nA; i++) {
-      const k = await read(cards.nth(i));
+      const k = await read(cards.nth(i)), [done, all] = await total(cards.nth(i));
       for (const id of ["item", "bin"]) {
-        const { pc, ok, n: nn } = k[id], exp = floor1(ok, nn); assert.ok(ok <= nn, `${tag}: ${id} ok<=n`);
-        assert.equal(pc, exp == null ? "–" : `${exp}%`, `${tag}: persen ${id} sesuai rincian (${ok}/${nn})`);
-        if (!nn) assert.match(k[id].txt, /Belum ada rak selesai/, `${tag}: area tanpa SO`); else assert.match(k[id].txt, /Sesuai target|Waspada|Perlu tindakan/, `${tag}: label status`);
-        sum[id][0] += ok; sum[id][1] += nn;
+        const { pc, ok, bad, wait, txt } = k[id], exp = ok + bad ? floor1(ok, all) : null;
+        assert.deepEqual([ok + bad, ok + bad + wait], [done, all], `${tag}: ${id} rincian menjumlah ke total area`);
+        assert.equal(pc, exp == null ? "–" : `${exp}%`, `${tag}: persen ${id} = sesuai / total (${ok}/${all})`);
+        if (!done) assert.match(txt, /Belum ada rak dicek/, `${tag}: area tanpa SO`); else assert.match(txt, /Sesuai target|Waspada|Perlu tindakan|Sementara/, `${tag}: label status`);
+        [ok, bad, wait].forEach((v, j) => (sum[id][j] += v));
       }
-      assert.equal(k.bin.n, +/(\d+)\/\d+ rak SO/.exec(await cards.nth(i).innerText())?.[1] || 0, `${tag}: jumlah bin = rak selesai SO`);
     }
     const all = await read(p.locator("#kpi-all"));
-    for (const id of ["item", "bin"]) assert.deepEqual([all[id].ok, all[id].n], sum[id], `${tag}: total semua area = jumlah per area (${id})`);
-    const sudah = +/(\d+)\s*Sudah SO/.exec((await p.locator("#kpi").innerText()).replace(/\n/g, " "))?.[1]; assert.equal(all.bin.n, sudah, `${tag}: bin diukur = "Sudah SO" di kartu rak`);
+    for (const id of ["item", "bin"]) assert.deepEqual([all[id].ok, all[id].bad, all[id].wait], sum[id], `${tag}: total semua area = jumlah per area (${id})`);
+    assert.equal(await p.locator("#kpi-sum tbody tr").count(), nA, `${tag}: ringkasan memuat semua area`);
+    const sudah = +/(\d+)\s*Sudah SO/.exec((await p.locator("#kpi").innerText()).replace(/\n/g, " "))?.[1]; assert.equal(all.bin.ok + all.bin.bad, sudah, `${tag}: rak diukur = "Sudah SO" di kartu rak`);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${tag}: tanpa scroll horizontal`);
     if (w >= 1024) { const a = await cards.nth(0).boundingBox(), b = await cards.nth(1).boundingBox(); assert.ok(Math.abs(a.y - b.y) < 2, `${tag}: 2 kolom di layar lebar`); }
     assert.deepEqual(errs, [], `${tag}: tanpa error konsol`);
