@@ -11,10 +11,10 @@ const floor1 = (a, b) => (b ? Math.floor((a * 1000) / b) / 10 : null);
   const browser = await chromium.launch(); let n = 0;
   for (const [sz, w, h] of [["hp", 390, 844], ["tablet", 820, 1100], ["desktop", 1280, 900]]) for (const who of ["Admin Demo", "Supervisor Demo"]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 800 }), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(6000);
-    p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|fetching the script/.test(m.text())) errs.push(m.text()); });
     await p.route("**/*", (r) => r.request().url() === "https://app.test/" ? r.fulfill({ contentType: "text/html", body: HTML }) : r.abort());
     await p.goto("https://app.test/"); await p.click('[data-act="demo"]'); await p.selectOption("#lg-user", { label: who }); await p.click("#lg-go"); await p.waitForTimeout(150);
-    await p.click('#nav [data-tab="dash"]:visible, #nav [data-tab="dash"]'); await p.waitForTimeout(200);
+    await p.click('#nav [data-tab="dash"]:visible, #nav [data-tab="dash"]'); await p.waitForSelector("#kpi-all"); /* halaman Dashboard dimuat lazy */
     const tag = `${sz}-${who}`;
     assert.ok(await p.locator("#kpi-all").isVisible(), `${tag}: kartu semua area tampil`);
     const cards = p.locator("#kpi-area > [data-area]"), nA = await cards.count(); assert.ok(nA >= 2, `${tag}: kartu per area (${nA})`);

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { fdt } from "../lib/util.ts";
 import { build, type AdjFile } from "../domain/adjust.ts";
 import { activePics, cycle, dq, doneList, hasDif, pname, primary, role } from "../domain/derive.ts";
 import { S, emit } from "../store/state.ts";
-import { copyAdj, dlAdj } from "../store/files.ts";
+import { copyAdj, dlAdj, warmXlsx } from "../store/files.ts";
 import { Btn, FilterBar, FilterSelect, Seg } from "../components/ui.tsx";
+import { VirtualList } from "../components/VirtualList.tsx";
 
 const PerSeg = () => <Seg label="Siklus" value={String(S.per)} onChange={(v) => { S.per = +v; emit(); }} options={[["0", "Siklus ini"], ["1", "Siklus lalu"]]} />;
 /* siklus (kecuali jadwal "sekali") dan, untuk Admin/Supervisor, filter PIC dalam satu toolbar */
@@ -20,17 +21,18 @@ export function Diff() {
     <>
       <ResultFilters withPic={false} />
       <div className="mut mb-2">{l.length} rak dengan selisih (terbesar di atas)</div>
-      {l.slice(0, 80).map(([c, e]) => (
-        <div className="cd" key={c}>
+      <VirtualList items={l} keyOf={([c]) => c} est={150} row={([c, e]) => (
+        <div className="cd">
           <div className="r"><b>{c}</b><span className="tg f0">{e.type === "item" ? "Item" : "Stock"}</span></div><div className="mut">{pname(e.pic) || e.name} · {fdt(e.t)}</div>
           {e.rows.filter((x) => x.act !== x.sys || x.x).map((x, i) => <div className="mt" key={i}><b>{x.name}</b>{x.x ? <> <span className="tg">baru</span></> : null}<div className="mut">{x.sku} · sistem {+x.sys} → aktual <b>{+x.act}</b> ({x.act - x.sys > 0 ? "+" : ""}{x.act - x.sys})</div></div>)}
         </div>
-      ))}
+      )} />
     </>
   );
 }
 export function Results() {
   const [copy, setCopy] = useState("");
+  useEffect(warmXlsx, []);
   const b = build(), per = cycle(S.per);
   const head = <ResultFilters withPic={role() !== "pic"} />;
   if (!b.cs && !b.ci) return <>{head}<div className="cd">Belum ada rak yang selesai SO pada siklus ini.</div></>;

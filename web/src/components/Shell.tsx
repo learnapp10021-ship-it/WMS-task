@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useDebounced } from "../lib/hooks.ts";
+import { VirtualList } from "./VirtualList.tsx";
 import type { Role } from "../lib/types.ts";
 import { ROLE } from "../domain/config.ts";
 import { identity } from "../domain/derive.ts";
@@ -7,6 +9,7 @@ import { ini } from "../lib/util.ts";
 import { exitDemo, resetDemo } from "../store/demo.ts";
 import { closeSheet, logout } from "../store/rack.ts";
 import { UI } from "../store/ui.ts";
+import { NET } from "../lib/net.ts";
 import { Btn, SearchBox, run } from "./ui.tsx";
 import { RackSheet } from "../features/RackSheet.tsx";
 import { AreaSheet, DueSheet, PicSheet, RackCfgSheet } from "../features/settings/Sheets.tsx";
@@ -26,7 +29,7 @@ export const TABS: Record<Role, [string, string][]> = {
 export const colw = () => `mx-auto w-full max-w-[720px] ${S.tab === "dash" ? "lg:max-w-5xl" : ""}`;
 export function Header() {
   const who = identity(), p = who.p, pend = D.log.filter((e) => !e.s).length;
-  const net = DEMO ? "Demo" : !R.db ? (R.connected || !(window as any).claude ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
+  const net = DEMO ? "Demo" : !NET.online ? (pend ? `Offline · ${pend} hasil menunggu dikirim` : "Offline · data tersimpan di HP") : !R.db ? (R.connected || !(window as any).claude ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
   /* layar login punya hero sendiri; bilah atas hanya muncul setelah masuk atau saat menunggu/ditolak */
   const login = !p && !who.wait && !who.block;
   if (login && !DEMO) return null;
@@ -183,20 +186,21 @@ export function SheetHost() {
 export function SheetHead({ title, sub }: { title: string; sub?: string }) {
   return <div className="r mb-1.5"><div><h1 className="m-0!">{title}</h1>{sub && <div className="mut">{sub}</div>}</div><Btn cls="s sm f0" onClick={closeSheet}>Tutup</Btn></div>;
 }
-/* Daftar item yang bisa dicari (nama atau kode); hanya 30 baris pertama yang dirender */
+/* Daftar item yang bisa dicari (nama atau kode). Pencarian di-debounce; daftar divirtualisasi, jadi ribuan item tetap ringan */
 function PickList({ list, onPick }: { list: [string, string][]; onPick: (code: string) => void }) {
-  const [q, setQ] = useState("");
-  const k = q.trim().toLowerCase(), hit = k ? list.filter(([c, n]) => c.toLowerCase().includes(k) || n.toLowerCase().includes(k)) : list;
+  const [q, setQ] = useState(""), dq = useDebounced(q, 160);
+  const low = useMemo(() => list.map(([c, n]) => (c + "\n" + n).toLowerCase()), [list]); /* indeks huruf kecil: sekali per daftar, bukan per ketikan */
+  const k = dq.trim().toLowerCase(), hit = useMemo(() => (k ? list.filter((_, i) => low[i].includes(k)) : list), [list, low, k]);
   return (
     <>
       <SearchBox id="pickq" autoFocus label="Cari nama atau kode item" placeholder="Cari nama atau kode item" value={q} onChange={setQ} />
-      <div className="mut mt">{hit.length} item{hit.length > 30 ? " (30 pertama, ketik untuk mempersempit)" : ""}</div>
+      <div className="mut mt">{hit.length} item</div>
       <div className="mt max-h-[45vh] overflow-auto" id="picklist">
-        {hit.slice(0, 30).map(([c, n]) => (
-          <button type="button" key={c} className="rk" data-pick={c} onClick={() => onPick(c)}>
+        <VirtualList items={hit} keyOf={([c]) => c} est={64} overscan={300} row={([c, n]) => (
+          <button type="button" className="rk" data-pick={c} onClick={() => onPick(c)}>
             <span className="min-w-0 flex-1"><b>{n}</b><br /><span className="mut">Kode Item {c}</span></span>
           </button>
-        ))}
+        )} />
         {!hit.length && <div className="mut">Tidak ada yang cocok. Ketuk "Ketik kode manual" kalau barangnya belum ada di daftar.</div>}
       </div>
     </>

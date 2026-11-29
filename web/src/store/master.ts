@@ -2,8 +2,10 @@
    Konfigurasi dibaca saat jalan dari ./supabase-config.json (tanpa build ulang): { "url": "...", "anonKey": "...", "table": "items_master" }.
    Salinan terakhir disimpan di localStorage agar daftar tetap tersedia saat offline. */
 import { emit } from "./state.ts";
+import { HttpError, fetchRetry } from "../lib/net.ts";
 
-const MK = "so_master_v1", PAGE = 1000, MAX_PAGES = 200, FRESH = 30 * 60 * 1000;
+const MK = "so_master_v1", PAGE = 1000, MAX_PAGES = 200, FRESH = 30 * 60 * 1000, PARALLEL = 4;
+const COLL = new Intl.Collator(undefined, { numeric: true }); /* satu collator dipakai ulang: jauh lebih cepat daripada localeCompare per pasangan */
 export type MasterStatus = "off" | "loading" | "ok" | "error";
 export const M = { items: [] as [string, string][], status: "off" as MasterStatus, t: 0, err: "" };
 
@@ -14,10 +16,10 @@ function clean(rows: unknown): [string, string][] {
     const c = String(r?.code ?? r?.[0] ?? "").trim().slice(0, 60), n = String(r?.name ?? r?.[1] ?? "").trim().slice(0, 200);
     if (c && !m.has(c)) m.set(c, n || c);
   });
-  return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true }));
+  return [...m.entries()].sort((a, b) => COLL.compare(a[1], b[1]));
 }
 export function loadMasterCache() {
-  try { const x = JSON.parse(localStorage.getItem(MK) as string); if (x && Array.isArray(x.items)) { M.items = clean(x.items); M.t = +x.t || 0; } } catch { /* cache rusak: abaikan */ }
+  try { const x = JSON.parse(localStorage.getItem(MK) as string); if (x && Array.isArray(x.items)) { M.items = clean(x.items); M.t = +x.t || 0; if (M.items.length) M.status = "ok"; /* salinan lokal dianggap valid; loadMaster(false) memeriksa umurnya */ } } catch { /* cache rusak: abaikan */ }
 }
 async function readConfig(): Promise<{ base: string; key: string; table: string } | null> {
   try {
@@ -39,14 +41,24 @@ export async function loadMaster(force = true) {
     /* kunci lama berbentuk JWT dikirim juga sebagai Bearer; kunci baru (sb_publishable_…) cukup lewat header apikey */
     const h: Record<string, string> = { apikey: cfg.key, Accept: "application/json" };
     if (cfg.key.startsWith("eyJ")) h.Authorization = "Bearer " + cfg.key;
-    const all: unknown[] = [];
-    for (let p = 0; p < MAX_PAGES; p++) {
-      const r = await fetch(`${cfg.base}/rest/v1/${cfg.table}?select=code,name&order=code.asc&limit=${PAGE}&offset=${p * PAGE}`, { headers: h });
-      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "akses ditolak (cek kunci dan kebijakan RLS)" : r.status === 404 ? "tabel tidak ditemukan" : "HTTP " + r.status);
-      const rows = await r.json();
-      if (!Array.isArray(rows)) throw new Error("jawaban tidak dikenali");
-      all.push(...rows);
-      if (rows.length < PAGE) break;
+    /* Halaman 1 membawa jumlah total (Content-Range). Sisanya diambil paralel (maks. PARALLEL); hasil dicek lengkap sebelum menggantikan
+       salinan lama, supaya daftar tidak pernah terpotong. Tanpa total, jatuh ke pengambilan berurutan. Tiap permintaan: timeout + retry. */
+    const url = (off: number) => `${cfg.base}/rest/v1/${cfg.table}?select=code,name&order=code.asc&limit=${PAGE}&offset=${off}`;
+    const get = async (off: number, hh: Record<string, string>) => {
+      try { const r = await fetchRetry(url(off), { headers: hh }); const rows = await r.json(); if (!Array.isArray(rows)) throw new Error("jawaban tidak dikenali"); return { rows, range: r.headers.get("content-range") || "" }; }
+      catch (e) { if (e instanceof HttpError) throw new Error(e.status === 401 || e.status === 403 ? "akses ditolak (cek kunci dan kebijakan RLS)" : e.status === 404 ? "tabel tidak ditemukan" : "HTTP " + e.status); throw e; }
+    };
+    const first = await get(0, { ...h, Prefer: "count=exact" }), all: unknown[] = [...first.rows], total = +(/\/(\d+)$/.exec(first.range)?.[1] ?? NaN);
+    if (first.rows.length >= PAGE) {
+      if (Number.isFinite(total)) {
+        const offs: number[] = []; for (let o = PAGE; o < total && offs.length < MAX_PAGES; o += PAGE) offs.push(o);
+        const parts: unknown[][] = []; let next = 0;
+        await Promise.all(Array.from({ length: Math.min(PARALLEL, offs.length) }, async () => { while (next < offs.length) { const i = next++; parts[i] = (await get(offs[i], h)).rows; } }));
+        parts.forEach((p) => all.push(...p));
+        if (all.length < total) throw new Error(`data belum lengkap (${all.length} dari ${total}), coba lagi`);
+      } else {
+        for (let p = 1; p < MAX_PAGES; p++) { const rows = (await get(p * PAGE, h)).rows; all.push(...rows); if (rows.length < PAGE) break; }
+      }
     }
     M.items = clean(all); M.t = Date.now(); M.status = "ok";
     try { localStorage.setItem(MK, JSON.stringify({ t: M.t, items: M.items })); } catch { /* penyimpanan penuh: tetap dipakai di memori */ }

@@ -14,7 +14,7 @@ const SEED = { conf: { areas: [], people: [person("p_andi", "Andi", "pic", h("12
   for (const [sz, w, hh] of [["hp", 390, 844], ["tablet", 820, 1100], ["desktop", 1280, 800]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: hh }, hasTouch: w < 800, colorScheme: "dark" });
     const p = await ctx.newPage(), errs = []; p.setDefaultTimeout(6000);
-    p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|fetching the script/.test(m.text())) errs.push(m.text()); });
     await p.addInitScript((seed) => { if (!localStorage.getItem("so_rak_v3")) localStorage.setItem("so_rak_v3", JSON.stringify(seed)); }, SEED);
     await p.route("**/*", (r) => r.request().url() === "https://app.test/" ? r.fulfill({ contentType: "text/html", body: HTML }) : r.abort());
     await p.goto("https://app.test/"); const t = (m) => `${sz}: ${m}`;

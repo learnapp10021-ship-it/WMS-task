@@ -40,7 +40,7 @@ export const same = (n: number) => setVal(n, +sheet()!.items[n].q || 0);
 export function setType(t: "stock" | "item") { sheet()!.type = t; emit(); }
 export function addLog(e: Partial<Entry> & Pick<Entry, "a" | "rack" | "area" | "rows">) {
   const p = me()!; const full = Object.assign({ id: D.dev + "-" + rid(), t: new Date().toISOString(), pic: p.id, name: p.name, s: 0 }, e) as Entry;
-  D.log.push(full); emit(); save(); flush(); return full;
+  D.log.push(full); emit(); save(true); flush(); return full;
 }
 export async function finishRack(auto: boolean) {
   const sh = sheet(); if (!sh) return; const c = sh.c;

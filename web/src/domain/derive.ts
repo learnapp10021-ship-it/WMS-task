@@ -3,24 +3,33 @@ import type { Alert, Area, Conf, DoneMap, Entry, Eval, Period, Person, Rack, Sch
 import { addDays, atTime, dateVal, dayStart, dur, fdt, fdy, nat } from "../lib/util.ts";
 import { D, R, S, onDirty } from "../store/state.ts";
 
-let CE: Entry[] | null = null;
+/* Cache turunan. Prinsip: cache TIDAK PERNAH dipakai bila sumber datanya berubah.
+   - entries(): kunci = identitas R.log / R.legacy / D.log + panjang D.log (riwayat hanya ditambah atau diganti utuh).
+   - doneIn(): hasil per (awal, akhir) dan hanya berlaku untuk satu hasil entries() yang sama.
+   - allRacks(): dibuang setiap emit() (isi D.racks / konfigurasi diubah di tempat).
+   Sebelumnya semuanya dihitung ulang di setiap emit() (juga untuk klik UI biasa). Lihat docs/PERFORMANCE.md. */
+let CE: Entry[] | null = null, CK: unknown[] = [], CD = new Map<string, DoneMap>();
 let CR: Record<string, Rack> | null = null;
-onDirty(() => { CE = null; CR = null; });
-
+onDirty(() => { CR = null; });
+const TS = new WeakMap<Entry, number>();
+const ts = (e: Entry) => { let t = TS.get(e); if (t === undefined) { t = Date.parse(e.t); TS.set(e, t); } return t; };
+const stale = () => !CE || CK[0] !== R.log || CK[1] !== R.legacy || CK[2] !== D.log || CK[3] !== D.log.length;
 export function entries(): Entry[] {
-  if (CE) return CE; const m = new Map<string, Entry>();
+  if (!stale()) return CE!; const m = new Map<string, Entry>();
   [R.legacy, ...Object.values(R.log), D.log].forEach((l) => l.forEach((e) => m.set(e.id, e)));
+  CK = [R.log, R.legacy, D.log, D.log.length]; CD = new Map();
   return (CE = [...m.values()].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0)));
 }
-/* rak selesai di rentang waktu; entri "batal" membatalkan hasil sejak awal siklusnya */
+/* rak selesai di rentang waktu; entri "batal" membatalkan hasil sejak awal siklusnya. Hasilnya read-only (di-cache). */
 export function doneIn(start: number, end: number): DoneMap {
+  const list = entries(), key = start + "|" + end, hit = CD.get(key); if (hit) return hit;
   const m: DoneMap = {};
-  for (const e of entries()) {
-    const t = Date.parse(e.t);
+  for (const e of list) {
+    const t = ts(e);
     if (e.a === "ok") { if (t >= start && t < end) m[e.rack] = { e, first: m[e.rack] ? m[e.rack].first : t }; }
-    else if (m[e.rack] && Date.parse(m[e.rack].e.t) >= (+(e.from as number) || 0)) delete m[e.rack];
+    else if (m[e.rack] && ts(m[e.rack].e) >= (+(e.from as number) || 0)) delete m[e.rack];
   }
-  return m;
+  CD.set(key, m); return m;
 }
 export const conf = (): Conf => D.conf;
 export const person = (id: string) => conf().people.find((p) => p.id === id);

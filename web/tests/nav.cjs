@@ -13,7 +13,7 @@ const EXPECT = { Admin: ["Monitor", "Dashboard", "Selisih", "Hasil", "Data", "Pe
   for (const [sz, [w, h]] of Object.entries(SIZES)) for (const role of Object.keys(WHO)) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1024, locale: "id-ID", timezoneId: "Asia/Jakarta" });
     const p = await ctx.newPage(), errs = []; p.setDefaultTimeout(6000);
-    p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|fetching the script/.test(m.text())) errs.push(m.text()); });
     await p.route("**/*", (r) => { const u = r.request().url(); if (u === "https://app.test/") return r.fulfill({ contentType: "text/html", body: HTML }); return r.abort(); });
     await p.goto("https://app.test/"); await p.click('[data-act="demo"]'); await p.selectOption("#lg-user", { label: WHO[role] }); await p.click("#lg-go"); await p.waitForTimeout(150);
     const phone = w < 768, tag = `${sz}-${role}`, tabs = EXPECT[role], box = (s) => p.locator(s).boundingBox();

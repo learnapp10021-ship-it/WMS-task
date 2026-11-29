@@ -6,7 +6,7 @@ import { areaObj, conf, entries, me, role, visibleAreas } from "../domain/derive
 import { qtyNum, txt } from "../domain/parse.ts";
 import { D, R, S, emit, save } from "./state.ts";
 import { ask, info, toast } from "./ui.ts";
-import { XLSX_MSG, histList, saveFile, xlsx } from "./files.ts";
+import { XLSX_MSG, histList, loadXlsx, saveFile } from "./files.ts";
 import { commit } from "./commit.ts";
 import { flush, uploadArea } from "./sync.ts";
 
@@ -14,9 +14,10 @@ function areaOf(c: string) { const l = conf().areas.map((a) => a.code).sort((a, 
 export function fileIn(f?: File) {
   if (!f) return; S.msg = "Memproses file…"; emit(); const rd = new FileReader();
   if (/\.xlsx?$/i.test(f.name)) {
-    if (!xlsx()) { S.msg = XLSX_MSG + " Atau tempel data / pakai file CSV."; emit(); return; }
-    rd.onload = (e) => { try { const X = xlsx(), w = X.read(e.target!.result, { type: "array" }); proc(X.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1, defval: "" })); } catch { S.msg = "File tidak bisa dibaca."; emit(); } };
-    rd.readAsArrayBuffer(f);
+    loadXlsx().then((X) => {
+      rd.onload = (e) => { try { const w = X.read(e.target!.result, { type: "array" }); proc(X.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1, defval: "" })); } catch { S.msg = "File tidak bisa dibaca."; emit(); } };
+      rd.readAsArrayBuffer(f);
+    }, () => { S.msg = XLSX_MSG + " Atau tempel data / pakai file CSV."; emit(); });
   } else { rd.onload = (e) => proc(txt(e.target!.result)); rd.readAsText(f); }
 }
 export function paste() { if (S.paste.trim()) proc(txt(S.paste)); }
@@ -38,7 +39,7 @@ export function proc(rows: unknown[][]) {
   const ar = [...new Set(Object.values(X).map((r) => r.area))].sort(nat);
   if (!ar.length) return done(`Tidak ada rak yang bisa diproses.${unknown ? ` ${unknown} baris areanya belum terdaftar.` : ""}${skip ? ` ${skip} baris di luar area tugasmu.` : ""}`);
   Object.keys(D.racks).forEach((c) => { if (ar.includes(D.racks[c].area)) delete D.racks[c]; }); Object.assign(D.racks, X);
-  const now = Date.now(); ar.forEach((a) => (D.rackUpd[a] = now)); save(); ar.forEach(uploadArea);
+  const now = Date.now(); ar.forEach((a) => (D.rackUpd[a] = now)); save(true); ar.forEach(uploadArea);
   const sm = ar.map((a) => { const m = areaObj(a)!.master, c = Object.values(X).filter((r) => r.area === a).length; return !m || c === m ? `${a}: ${c} rak` : `${a}: ${c} rak dari ${m} (master)`; }).join("\n");
   done(`${Object.keys(X).length} rak (${n} baris) berhasil diimport.\n${sm}${unknown ? `\n${unknown} baris dilewati karena areanya belum terdaftar.` : ""}${skip ? `\n${skip} baris dilewati karena di luar area tugasmu.` : ""}`);
 }
@@ -54,7 +55,7 @@ export function restore(f?: File) {
     const okR = Object.entries<any>(x.racks).filter(([c, r]) => c !== "__proto__" && r && Array.isArray(r.items)), vis = new Set(visibleAreas()), allow = new Set<string>(okR.map(([, r]) => r.area).filter((a) => vis.has(a)));
     Object.keys(D.racks).forEach((c) => { if (allow.has(D.racks[c].area)) delete D.racks[c]; });
     okR.forEach(([c, r]) => { if (allow.has(r.area)) { D.racks[c] = r; D.rackUpd[r.area] = Date.now(); } });
-    Object.assign(D.names, x.names || {}); emit(); save(); [...allow].forEach(uploadArea); flush();
+    Object.assign(D.names, x.names || {}); emit(); save(true); [...allow].forEach(uploadArea); flush();
     if (x.conf && role() === "admin" && (await ask("Pulihkan juga pengaturan PIC, area, dan deadline dari cadangan?"))) await commit("Cadangan", (c) => { const r = c.rev; Object.assign(c, normalize(x.conf), { rev: r }); return "Pengaturan dipulihkan dari file cadangan"; });
     if (!x.conf && x.cfg && role() === "admin") await commit("Cadangan", (c) => (Object.keys(ADJL) as AdjKey[]).filter((k) => x.cfg[k] !== undefined && String(x.cfg[k]) !== String(c.adj[k])).map((k) => { const t = `${ADJL[k]}: ${c.adj[k]} → ${x.cfg[k]}`; c.adj[k] = String(x.cfg[k]); return t; }).join("; "));
     S.msg = "Cadangan dipulihkan."; emit();
@@ -64,7 +65,7 @@ export function restore(f?: File) {
 export async function wipe() {
   const pend = D.log.filter((e) => !e.s).length;
   if (!(await ask(`Hapus data rak dan hasil SO di HP ini?${R.db ? `\nData yang sudah terkirim tetap ada dan akan dimuat ulang.${pend ? `\n${pend} hasil BELUM terkirim akan hilang.` : ""}` : "\nData tidak bisa dikembalikan tanpa file cadangan."}`, { ok: "Hapus", danger: true }))) return;
-  D.racks = {}; D.rackUpd = {}; D.log = []; D.dev = rid(); S.msg = ""; emit(); save();
+  D.racks = {}; D.rackUpd = {}; D.log = []; D.dev = rid(); S.msg = ""; emit(); save(true);
   if (R.db) location.reload();
 }
 export function resync() {

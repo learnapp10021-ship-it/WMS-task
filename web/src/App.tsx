@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { Suspense, lazy, useEffect, useSyncExternalStore } from "react";
 import { alerts, curDone, identity, mine } from "./domain/derive.ts";
 import { S, emit, getVersion, subscribe } from "./store/state.ts";
 import { startSO } from "./store/rack.ts";
@@ -7,12 +7,22 @@ import { Dialog, Header, Nav, SheetHost, TABS, Toast, useKeys } from "./componen
 import { Login } from "./features/Login.tsx";
 import { Home } from "./features/Home.tsx";
 import { Racks } from "./features/Racks.tsx";
-import { Monitor } from "./features/Monitor.tsx";
-import { Dashboard } from "./features/Dashboard.tsx";
-import { Diff, Results } from "./features/Results.tsx";
-import { History } from "./features/History.tsx";
-import { DataPage } from "./features/DataPage.tsx";
-import { Settings } from "./features/settings/Settings.tsx";
+import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
+
+/* Code splitting: halaman yang tidak dibuka saat start dimuat terpisah (muat awal lebih kecil). Home, Racks, dan Login tetap di bundel utama.
+   Setelah layar pertama tampil, potongan lain diunduh saat browser menganggur supaya pindah tab tetap instan. */
+const imp = { mon: () => import("./features/Monitor.tsx"), dash: () => import("./features/Dashboard.tsx"), res: () => import("./features/Results.tsx"), hist: () => import("./features/History.tsx"), data: () => import("./features/DataPage.tsx"), set: () => import("./features/settings/Settings.tsx") };
+const Monitor = lazy(() => imp.mon().then((m) => ({ default: m.Monitor })));
+const Dashboard = lazy(() => imp.dash().then((m) => ({ default: m.Dashboard })));
+const Diff = lazy(() => imp.res().then((m) => ({ default: m.Diff })));
+const Results = lazy(() => imp.res().then((m) => ({ default: m.Results })));
+const History = lazy(() => imp.hist().then((m) => ({ default: m.History })));
+const DataPage = lazy(() => imp.data().then((m) => ({ default: m.DataPage })));
+const Settings = lazy(() => imp.set().then((m) => ({ default: m.Settings })));
+const idle = (f: () => void) => ((globalThis as any).requestIdleCallback || ((g: () => void) => setTimeout(g, 1500)))(f);
+let warmed = false;
+function warmPages() { if (warmed) return; warmed = true; idle(() => Object.values(imp).forEach((f) => f().catch(() => { warmed = false; }))); }
+const Loading = () => <div className="cd mut" role="status" aria-live="polite">Memuat…</div>;
 
 export function App() {
   useSyncExternalStore(subscribe, getVersion);
@@ -24,6 +34,7 @@ export function App() {
   const fab = !!p && S.tab === "rak" && mine().some(([c]) => !done[c]);
   const tab = p ? S.tab : "";
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);
+  useEffect(() => { if (p) warmPages(); }, [!p]);
   /* pengguna hilang (nonaktif/keluar): jangan sisakan panel terbuka */
   useEffect(() => { if (!p && S.sheet) { S.sheet = null; S.auto = false; emit(); } }, [!p]);
   const page = () => {
@@ -46,7 +57,7 @@ export function App() {
       <div className={p ? `pb-[calc(4rem+env(safe-area-inset-bottom,0px))] transition-[padding] duration-200 md:pb-0 md:pl-24 ${S.nav ? "lg:pl-64" : "lg:pl-24"}` : ""}>
         <Header />
         <main className={`w ${tab === "dash" ? "wide" : ""}`}>
-          {p ? page() : who.wait ? <div className="cd">Menghubungkan…</div> : who.block ? <div className="cd"><b>Akses belum tersedia</b><div className="mut mt">{who.block}</div></div> : <Login />}
+          {p ? <ErrorBoundary key={S.tab}><Suspense fallback={<Loading />}>{page()}</Suspense></ErrorBoundary> : who.wait ? <div className="cd">Menghubungkan…</div> : who.block ? <div className="cd"><b>Akses belum tersedia</b><div className="mut mt">{who.block}</div></div> : <Login />}
         </main>
       </div>
       {fab && <Btn cls="o fixed! right-4 bottom-[calc(80px+env(safe-area-inset-bottom,0px))] md:bottom-5 z-6 w-auto! rounded-[28px]! px-5.5! shadow-lg" id="fab" onClick={startSO}>Mulai SO</Btn>}

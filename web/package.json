@@ -12,9 +12,15 @@
     "typecheck:offline": "tsc --noEmit -p tsconfig.offline.json",
     "test": "node tests/parity.mjs && node tests/kpi.mjs",
     "test:e2e": "node tests/e2e.cjs",
-    "test:filter": "node tests/filter.cjs"
+    "test:filter": "node tests/filter.cjs",
+    "test:ui": "node tests/nav.cjs && node tests/login.cjs && node tests/dashboard.cjs",
+    "test:perf": "node tests/perf.cjs",
+    "bench": "node tests/bench.mjs"
   },
-  "dependencies": { "react": "^19.2.0", "react-dom": "^19.2.0" },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
     "@types/react": "^19.2.0",

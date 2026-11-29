@@ -1,4 +1,6 @@
-export const nat = (a: unknown, b: unknown) => String(a).localeCompare(String(b), undefined, { numeric: true });
+/* urut natural (A2 < A10). Satu Collator dipakai ulang: hasil sama dengan localeCompare(…, {numeric:true}) tetapi jauh lebih cepat untuk ribuan rak. */
+const COLL = new Intl.Collator(undefined, { numeric: true });
+export const nat = (a: unknown, b: unknown) => COLL.compare(String(a), String(b));
 export const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 export const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const pad = (n: number) => String(n).padStart(2, "0");

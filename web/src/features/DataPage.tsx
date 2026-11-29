@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { role } from "../domain/derive.ts";
 import { DEMO, S, emit } from "../store/state.ts";
 import { backup, fileIn, paste, restore, resync, wipe } from "../store/data.ts";
+import { warmXlsx } from "../store/files.ts";
 import { Btn } from "../components/ui.tsx";
 import { M, loadMaster } from "../store/master.ts";
 import { fdt } from "../lib/util.ts";
@@ -18,6 +20,7 @@ function FilePick({ id, accept, label, aria, cls = "", onFile }: { id: string; a
   );
 }
 export function DataPage() {
+  useEffect(warmXlsx, []);
   return (
     <>
       <div className="cd">
