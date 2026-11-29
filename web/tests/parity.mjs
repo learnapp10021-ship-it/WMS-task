@@ -66,7 +66,8 @@ for (let i = 0; i < 250; i++) {
   same(A.identity(), B.identity(), "identity"); same(A.allRacks(), B.allRacks(), "allRacks");
   same(A.alerts(""), B.alerts(""), "alerts"); same(A.alerts(ids[2]), B.alerts(ids[2]), "alerts pic");
   for (const s of conf.sched) for (const p of ids.slice(2, 8)) { const x = A.statusOf(s, p), y = B.statusOf(s, p); same(x, y, "statusOf"); same(A.remain(x), B.remain(y), "remain"); same(A.missed(s, p), B.missed(s, p), "missed"); }
-  if (A.identity().p) { same(A.doneList(), B.doneList(), "doneList"); same(A.build(), B.build(), "build"); }
+  if (A.identity().p) { same(A.doneList(), B.doneList(), "doneList"); /* build(): logika 2 tahap sengaja berbeda dari HTML lama untuk rak tipe Item (lihat docs/ADJUSTMENT_LOGIC.md, diuji di tests/adjust.mjs). Skenario tanpa rak Item tetap harus identik. */
+    if (!A.doneList().some(([, d]) => d.type === "item")) same(A.build(), B.build(), "build"); }
 }
 /* import */
 const rowsets = [

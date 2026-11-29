@@ -43,10 +43,10 @@ export function Results() {
     <>
       {head}
       <div className="cd"><b>{b.cs + b.ci} rak selesai SO</b><div className="mut">Sejak {fdt(per.start)} · {b.cs} rak koreksi Stock · {b.ci} rak koreksi Item</div></div>
-      {card("st", "Adjustment Stock", b.st.length, "")}
-      <div className="al">Adjustment Item: upload <b>file 1 (NOL)</b> dulu sampai selesai, baru upload <b>file 2 (AKTUAL)</b>.</div>
-      {card("n0", "Adjustment Item 1 · NOL-kan", b.n0.length, "")}
-      {card("n1", "Adjustment Item 2 · Aktual", b.n1.length, "o")}
+      <div className="al"><b>Tahap 1</b> dulu sampai selesai: keluarkan item WMS yang salah (file 1 · NOL). Baru <b>Tahap 2</b>: item aktual (file 2) dan selisih qty (Stock). Tahap 1 kosong = dilewati.</div>
+      {card("n0", "Adjustment Tahap 1 · Keluarkan item WMS yang salah (NOL)", b.n0.length, "")}
+      {card("n1", "Adjustment Tahap 2 · Item aktual", b.n1.length, "o")}
+      {card("st", "Adjustment Tahap 2 · Selisih qty (Stock)", b.st.length, "")}
       {copy && <textarea id="cp" readOnly value={copy} aria-label="Isi untuk disalin" />}
     </>
   );

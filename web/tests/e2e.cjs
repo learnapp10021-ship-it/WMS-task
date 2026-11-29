@@ -64,7 +64,7 @@ async function scenario(browser, isNew, host) {
   await btn(/^Semua$/, "main >> .chips >> nth=1"); await btn(/A1-01-A/, "main"); assert.equal(await p.inputValue("#a0"), "1201"); await btn("Batalkan SO rak ini", "#shc"); await yes(); await data("so");
   await btn(/A1-01-A/, "main"); await btn("Kurangi", "#shc"); await btn("Simpan hasil rak ini", "#shc");
   await nav("Beranda"); await view("home-after"); await nav("Hasil"); await view("results");
-  for (const l of ["Unduh Adjustment Stock", /Item 1/, /Item 2/]) await file(l);
+  for (const l of [/Selisih qty/, /Tahap 1/, /Item aktual/]) await file(l);
   await btn("Salin", "main"); snaps.clip = await p.evaluate(() => window.__clip);
   /* supervisor */
   await logout(); await login("Supervisor"); await view("monitor"); await nav("Selisih"); await view("diff"); await nav("Riwayat"); await view("history"); await file("Unduh riwayat pekerjaan (Excel)");

@@ -31,7 +31,7 @@ node tests/run.js t4           # hanya file yang namanya memuat "t4"
 
 ## 4. Aturan bisnis yang tidak boleh berubah (dikunci `tests/characterization.test.js`)
 
-1. Koreksi **Stock** hanya menulis baris selisih (qty = aktual − sistem). Koreksi **Item**: file 1 menolkan item sistem (bukan item baru), file 2 menginput aktual > 0.
+1. Logika adjustment **2 tahap** (lihat docs/ADJUSTMENT_LOGIC.md). Stock: baris selisih (aktual − sistem). Rak Item: file 1 (Tahap 1) hanya item WMS yang tidak ada fisiknya (Qty 0); file 2 menginput item aktual yang tidak ada di WMS; item sesuai tidak disentuh, qty beda masuk file Stock.
 2. Barang di luar sistem (`x:1`) memaksa tipe **Item**.
 3. Pembatalan SO mencatat entri `batal` (riwayat tidak dihapus); entri `ok` sesudahnya berlaku lagi.
 4. Target = persen rak (dibulatkan ke atas) atau jumlah rak, dibatasi jumlah rak PIC; status mengikuti siklus utama.
