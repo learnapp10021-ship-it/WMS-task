@@ -10,6 +10,10 @@ import { resolveDep } from "../scripts/deps.mjs";
 const web = resolve(dirname(fileURLToPath(import.meta.url)), ".."), require = createRequire(import.meta.url);
 const html = readFileSync(resolve(web, "../SO_Rak_WMS (1).html"), "utf8");
 const script = html.slice(html.lastIndexOf("<script>") + 8, html.lastIndexOf("</script>")).replace("loadLocal();save();render();connect();", "");
+/* Perubahan aturan yang disengaja (tidak ada di HTML lama): file NOL berisi minus stok sistem, stok 0 tidak ditulis. */
+const NOL_LAMA = "if(!x.x)n0.push(row(c,x.sku,C.ketN,0))";
+assert.ok(script.includes(NOL_LAMA), "baris file NOL pada HTML lama tidak ditemukan");
+const acuan = script.replace(NOL_LAMA, "if(!x.x&&+x.sys)n0.push(row(c,x.sku,C.ketN,-x.sys))");
 const bundle = require(resolveDep("esbuild")).buildSync({ entryPoints: [resolve(web, "tests/logic-entry.ts")], bundle: true, write: false, format: "iife", globalName: "APP" }).outputFiles[0].text;
 
 let NOW = Date.parse("2026-11-28T12:00:00+07:00");
@@ -20,7 +24,7 @@ const ctx = () => {
     document: { getElementById: (i) => (els[i] ||= el()), addEventListener() {}, querySelectorAll: () => [], activeElement: null } };
   c.globalThis = c; return vm.createContext(c);
 };
-const o = ctx(); vm.runInContext(script + "\n;globalThis.APP={D,R,S,normalize,defaultConf,txt,qtyNum,period,allRacks,doneIn,statusOf,missed,alerts,build,remain,identity,cycle,doneList,proc,validEntry,fixEntry,legacyEntry,dirty:()=>{dirtyData();dirtyRacks()},render:()=>{}};render=()=>{dirtyRacks()};uploadArea=()=>{};", o);
+const o = ctx(); vm.runInContext(acuan + "\n;globalThis.APP={D,R,S,normalize,defaultConf,txt,qtyNum,period,allRacks,doneIn,statusOf,missed,alerts,build,remain,identity,cycle,doneList,proc,validEntry,fixEntry,legacyEntry,dirty:()=>{dirtyData();dirtyRacks()},render:()=>{}};render=()=>{dirtyRacks()};uploadArea=()=>{};", o);
 const n = ctx(); vm.runInContext(bundle + ";globalThis.APP=APP", n);
 const A = o.APP, B = n.APP, J = (x) => JSON.parse(JSON.stringify(x ?? null));
 let checks = 0; const same = (a, b, msg) => { checks++; assert.deepStrictEqual(J(b), J(a), msg); };

@@ -67,7 +67,7 @@ export function Results() {
       <Card flush title="File adjustment">
         {file("st", "Adjustment Stock", "Hanya selisih jumlah", b.st.length, "")}
         <div className="it bg-sub px-3.5 py-2.5 compact:px-4"><Note cls="mb-0!">Adjustment Item: upload <b>file 1 (NOL)</b> dulu sampai selesai, baru upload <b>file 2 (AKTUAL)</b>.</Note></div>
-        {file("n0", "Adjustment Item 1 · NOL-kan", "Menolkan item sistem", b.n0.length, "")}
+        {file("n0", "Adjustment Item 1 · NOL-kan", "Minus sebesar stok sistem", b.n0.length, "")}
         {file("n1", "Adjustment Item 2 · Aktual", "Menginput jumlah aktual", b.n1.length, "")}
       </Card>
       {copy && <textarea id="cp" readOnly value={copy} aria-label="Isi untuk disalin" />}

@@ -6,7 +6,11 @@ const { chromium } = require("playwright");
 const { readFileSync, mkdirSync } = require("node:fs");
 const assert = require("node:assert/strict");
 const { resolve } = require("node:path");
-const web = resolve(__dirname, ".."), OLD = readFileSync(resolve(web, "../SO_Rak_WMS (1).html"), "utf8"), NEW = readFileSync(resolve(web, "dist-offline/index.html"), "utf8");
+/* Perubahan aturan yang disengaja (lihat tests/adjust.mjs): file NOL = minus stok sistem, stok 0 tidak ditulis. */
+const NOL_LAMA = "if(!x.x)n0.push(row(c,x.sku,C.ketN,0))", NOL_BARU = "if(!x.x&&+x.sys)n0.push(row(c,x.sku,C.ketN,-x.sys))";
+const web = resolve(__dirname, ".."), ASLI = readFileSync(resolve(web, "../SO_Rak_WMS (1).html"), "utf8");
+if (!ASLI.includes(NOL_LAMA)) throw new Error("baris file NOL pada HTML lama tidak ditemukan");
+const OLD = ASLI.replace(NOL_LAMA, NOL_BARU), NEW = readFileSync(resolve(web, "dist-offline/index.html"), "utf8");
 const XLSX = "window.__x=[];window.XLSX={utils:{aoa_to_sheet:a=>{window.__x.push(a);return{}},book_new:()=>({}),book_append_sheet(){}},write:()=>new Uint8Array([1])}";
 const HOST = `(()=>{const S=window.__db={},subs=[];const snapD=p=>({exists:p in S,data:()=>structuredClone(S[p]),metadata:{fromCache:false}});
  const snapC=c=>({docs:Object.keys(S).filter(k=>k.startsWith(c+"/")).sort().map(k=>({id:k.slice(c.length+1),data:()=>structuredClone(S[k])})),metadata:{fromCache:false}});

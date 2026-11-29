@@ -31,7 +31,7 @@ node tests/run.js t4           # hanya file yang namanya memuat "t4"
 
 ## 4. Aturan bisnis yang tidak boleh berubah (dikunci `tests/characterization.test.js`)
 
-1. Koreksi **Stock** hanya menulis baris selisih (qty = aktual − sistem). Koreksi **Item**: file 1 menolkan item sistem (bukan item baru), file 2 menginput aktual > 0.
+1. Koreksi **Stock** hanya menulis baris selisih (qty = aktual − sistem). Koreksi **Item**: file 1 menolkan item sistem (bukan item baru) dengan qty **minus sebesar stok sistem** (stok 5000 → -5000; stok 0 tidak ditulis), file 2 menginput aktual > 0. Berlaku di aplikasi `web/`; HTML lama masih menulis 0.
 2. Barang di luar sistem (`x:1`) memaksa tipe **Item**.
 3. Pembatalan SO mencatat entri `batal` (riwayat tidak dihapus); entri `ok` sesudahnya berlaku lagi.
 4. Target = persen rak (dibulatkan ke atas) atau jumlah rak, dibatasi jumlah rak PIC; status mengikuti siklus utama.

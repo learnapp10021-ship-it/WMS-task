@@ -52,7 +52,7 @@ export function RackSheet({ sh }: { sh: Extract<Sheet, { kind: "rack" }> }) {
         <Btn cls="s block mt" onClick={addItem}>+ Barang lain (beda dengan sistem)</Btn>
         <h2>Cara koreksi (kalau ada selisih)</h2>
         <div className="chips" role="group" aria-label="Cara koreksi"><Chip cls="opt" on={type === "stock"} onClick={() => setType("stock")}>Selisih saja (Stock)</Chip><Chip cls="opt" on={type === "item"} onClick={() => setType("item")}>Hitung ulang dari nol (Item)</Chip></div>
-        <div className="mut">{type === "stock" ? "Hanya selisih qty yang dikoreksi. Dipakai kalau barangnya benar tapi jumlahnya beda." : "Barang di sistem dinolkan dulu (file 1), lalu barang aktual diinput (file 2). Dipakai kalau barang di rak tidak sesuai."}</div>
+        <div className="mut">{type === "stock" ? "Hanya selisih qty yang dikoreksi. Dipakai kalau barangnya benar tapi jumlahnya beda." : "Stok sistem diminus sampai 0 (file 1), lalu jumlah yang kamu isi masuk sebagai aktual (file 2). Dipakai kalau barang di rak tidak sesuai."}</div>
       </div>
       <div className="sf">
         <Btn cls="lg" data-act="saveRack" onClick={() => finishRack(false)}>Simpan hasil rak ini</Btn>
