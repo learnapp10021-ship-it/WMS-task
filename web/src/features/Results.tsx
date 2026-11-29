@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fdt } from "../lib/util.ts";
+import { fdt, r6 } from "../lib/util.ts";
 import { build, type AdjFile } from "../domain/adjust.ts";
 import { activePics, cycle, dq, doneList, hasDif, pname, primary, role } from "../domain/derive.ts";
 import { S, emit } from "../store/state.ts";
@@ -15,16 +15,17 @@ function ResultFilters({ withPic }: { withPic: boolean }) {
 }
 
 export function Diff() {
+  const head = <ResultFilters withPic={role() !== "pic"} />; /* filter PIC memengaruhi daftar ini, jadi kontrolnya harus terlihat */
   const l = doneList().filter(([, e]) => hasDif(e)).sort((a, b) => dq(b[1]) - dq(a[1]));
-  if (!l.length) return <><ResultFilters withPic={false} /><div className="cd">Belum ada rak dengan selisih.</div></>;
+  if (!l.length) return <>{head}<div className="cd">Belum ada rak dengan selisih.</div></>;
   return (
     <>
-      <ResultFilters withPic={false} />
+      {head}
       <div className="mut mb-2">{l.length} rak dengan selisih (terbesar di atas)</div>
       <VirtualList items={l} keyOf={([c]) => c} est={150} row={([c, e]) => (
         <div className="cd">
           <div className="r"><b>{c}</b><span className="tg f0">{e.type === "item" ? "Item" : "Stock"}</span></div><div className="mut">{pname(e.pic) || e.name} · {fdt(e.t)}</div>
-          {e.rows.filter((x) => x.act !== x.sys || x.x).map((x, i) => <div className="mt" key={i}><b>{x.name}</b>{x.x ? <> <span className="tg">baru</span></> : null}<div className="mut">{x.sku} · sistem {+x.sys} → aktual <b>{+x.act}</b> ({x.act - x.sys > 0 ? "+" : ""}{x.act - x.sys})</div></div>)}
+          {e.rows.filter((x) => x.act !== x.sys || x.x).map((x, i) => <div className="mt" key={i}><b>{x.name}</b>{x.x ? <> <span className="tg">baru</span></> : null}<div className="mut">{x.sku} · sistem {+x.sys} → aktual <b>{+x.act}</b> ({x.act - x.sys > 0 ? "+" : ""}{r6(x.act - x.sys)})</div></div>)}
         </div>
       )} />
     </>

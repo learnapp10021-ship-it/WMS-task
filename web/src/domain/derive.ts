@@ -1,6 +1,6 @@
 /* Turunan data, jadwal, status, notifikasi, hak akses. Padanan 1:1 aplikasi asli. */
 import type { Alert, Area, Conf, DoneMap, Entry, Eval, Period, Person, Rack, Sched } from "../lib/types.ts";
-import { addDays, atTime, dateVal, dayStart, dur, fdt, fdy, nat } from "../lib/util.ts";
+import { addDays, atTime, dateVal, dayStart, dur, fdt, fdy, nat, r6 } from "../lib/util.ts";
 import { D, R, S, onDirty } from "../store/state.ts";
 
 /* Cache turunan. Prinsip: cache TIDAK PERNAH dipakai bila sumber datanya berubah.
@@ -62,7 +62,7 @@ export const primary = () => conf().sched.find((s) => s.id === conf().primary) |
 export function cycle(back = 0) { const s = primary(); let p = period(s); if (back && s.freq !== "sekali") p = period(s, p.start - 1); return p; }
 export const scopeOf = (s: Sched) => activePics().filter((p) => !s.who.length || s.who.includes(p.id));
 export const targetOf = (s: Sched, n: number) => (!n ? 0 : Math.min(n, s.target.mode === "rak" ? s.target.val : Math.ceil((n * Math.min(100, s.target.val)) / 100)));
-export const dq = (e: Entry) => e.rows.reduce((s, x) => s + Math.abs((+x.act || 0) - (+x.sys || 0)), 0);
+export const dq = (e: Entry) => r6(e.rows.reduce((s, x) => s + Math.abs((+x.act || 0) - (+x.sys || 0)), 0));
 export const hasDif = (e: Entry) => dq(e) > 0 || e.rows.some((x) => x.x);
 export function evalPeriod(s: Sched, pid: string, per: Period, areas: string[], done: DoneMap, now: number): Eval {
   const set = new Set(areas), mineR = Object.entries(allRacks()).filter(([, r]) => set.has(r.area)), n = mineR.length, T = targetOf(s, n);

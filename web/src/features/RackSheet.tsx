@@ -20,7 +20,7 @@ export function RackSheet({ sh }: { sh: Extract<Sheet, { kind: "rack" }> }) {
               <div><b>{i.n}</b>{i.x ? <> <span className="tg">baru</span></> : null}<div className="mut">{i.s} · Sistem: <b>{+i.q || 0}</b>{i.ag != null && !i.x ? ` · Aging ${i.ag} hari` : ""}</div></div>
               <div className="ct">
                 <Btn cls="s" onClick={() => step(n, -1)} aria-label="Kurangi">−</Btn>
-                <input type="number" inputMode="numeric" min="0" id={`a${n}`} value={val[n] ?? ""} placeholder={String(+i.q || 0)} aria-label={`Jumlah ${i.n}`} onChange={(e) => setVal(n, e.target.value)} />
+                <input type="number" inputMode={Number.isInteger(+i.q || 0) ? "numeric" : "decimal"} step={Number.isInteger(+i.q || 0) ? 1 : "any"} min="0" id={`a${n}`} value={val[n] ?? ""} placeholder={String(+i.q || 0)} aria-label={`Jumlah ${i.n}`} onChange={(e) => setVal(n, e.target.value)} />
                 <Btn cls="s" onClick={() => step(n, 1)} aria-label="Tambah">+</Btn>
                 <Btn cls="o" onClick={() => same(n)} aria-label="Samakan dengan sistem">✓</Btn>
               </div>

@@ -1,5 +1,6 @@
 import { curDone, mine, visibleAreas } from "../domain/derive.ts";
 import type { Item } from "../lib/types.ts";
+import { r6 } from "../lib/util.ts";
 import { useDebouncedInput } from "../lib/hooks.ts";
 import { VirtualList } from "../components/VirtualList.tsx";
 import { S, emit } from "../store/state.ts";
@@ -30,7 +31,7 @@ export function Racks() {
           return (
             <button type="button" className="rk" data-rack={c} onClick={() => run(() => openRack(c))}>
               <span className={`ic ${done[c] ? "ok" : ""}`}>{done[c] ? "✓" : r.area}</span>
-              <span className="min-w-0 flex-1"><b>{c}</b> {f?.sg ? <span className={`tg ${signalClass(f.sg)}`}>{f.sg}</span> : null}<br /><span className="mut">{f ? `${f.n} · ${r.items.reduce((s, i) => s + (+i.q || 0), 0)} pcs${r.items.length > 1 ? ` · ${r.items.length} item` : ""}` : "Rak tanpa data item"}</span></span>
+              <span className="min-w-0 flex-1"><b>{c}</b> {f?.sg ? <span className={`tg ${signalClass(f.sg)}`}>{f.sg}</span> : null}<br /><span className="mut">{f ? `${f.n} · ${r6(r.items.reduce((s, i) => s + (+i.q || 0), 0))} pcs${r.items.length > 1 ? ` · ${r.items.length} item` : ""}` : "Rak tanpa data item"}</span></span>
               <span className="mut" aria-hidden="true">›</span>
             </button>
           );

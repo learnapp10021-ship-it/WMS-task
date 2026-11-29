@@ -1,6 +1,6 @@
 /* Login dan alur hitung rak */
 import type { Entry, Item } from "../lib/types.ts";
-import { clone, hashPin, rid } from "../lib/util.ts";
+import { clone, hashPin, r6, rid } from "../lib/util.ts";
 import { allRacks, canWork, curDone, cycle, me, mine, person } from "../domain/derive.ts";
 import { D, R, S, emit, save, type Sheet } from "./state.ts";
 import { ask, info, toast } from "./ui.ts";
@@ -35,7 +35,7 @@ export function openRack(c: string) {
 }
 const sheet = () => (S.sheet?.kind === "rack" ? (S.sheet as RackSheet) : null);
 export function setVal(n: number, v: string | number) { const sh = sheet(); if (!sh) return; sh.val[n] = v; emit(); }
-export function step(n: number, d: number) { const sh = sheet()!, v = String(sh.val[n] ?? ""), b = v === "" ? +sh.items[n].q || 0 : +v; setVal(n, Math.max(0, b + d)); }
+export function step(n: number, d: number) { const sh = sheet()!, v = String(sh.val[n] ?? ""), b = v === "" ? +sh.items[n].q || 0 : +v; setVal(n, Math.max(0, r6(b + d))); }
 export const same = (n: number) => setVal(n, +sheet()!.items[n].q || 0);
 export function setType(t: "stock" | "item") { sheet()!.type = t; emit(); }
 export function addLog(e: Partial<Entry> & Pick<Entry, "a" | "rack" | "area" | "rows">) {
@@ -47,7 +47,8 @@ export async function finishRack(auto: boolean) {
   if (!canWork(c)) { await info("Pembagian area sudah berubah. Rak ini bukan tugasmu lagi, jadi hasilnya tidak disimpan."); closeSheet(); return; }
   if (auto) { sh.items.forEach((i, n) => (sh.val[n] = +i.q || 0)); emit(); }
   const rows = sh.items.map((i, n) => { const v = String(sh.val[n] ?? ""); return { sku: i.s, name: i.n, sys: +i.q || 0, act: v === "" ? null : +v, x: i.x ? 1 : 0 }; });
-  const bad = rows.findIndex((x) => x.act !== null && (!Number.isInteger(x.act) || x.act < 0)); if (bad >= 0) { toast("Jumlah harus angka bulat, 0 atau lebih"); document.getElementById("a" + bad)?.focus(); return; }
+  /* angka bulat, kecuali barang yang stok sistemnya memang desimal (mis. 12,5 meter hasil import) */
+  const bad = rows.findIndex((x) => x.act !== null && !(Number.isFinite(x.act) && x.act >= 0 && (Number.isInteger(x.act) || !Number.isInteger(x.sys)))); if (bad >= 0) { toast("Jumlah harus angka bulat, 0 atau lebih"); document.getElementById("a" + bad)?.focus(); return; }
   if (rows.some((x) => x.act === null) && !(await ask("Ada barang yang kotaknya belum diisi. Dianggap jumlahnya 0?"))) return;
   if (S.sheet !== sh) return;
   const done = rows.map((x) => ({ ...x, act: x.act ?? 0 }));
