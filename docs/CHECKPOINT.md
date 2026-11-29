@@ -84,7 +84,7 @@ Isi `.xlsx` asli (SheetJS di-stub; jalur baca file Excel tidak dijalankan) · ho
 
 `DEVELOPMENT_STATUS.md` menyebut folder `tests/` dan `patches/`, tetapi keduanya tidak ada di repo.
 
-`tests/e2e.cjs` (paritas HTML lama vs baru) sudah tidak lulus sejak login didesain ulang (mencari tombol "Admin" di layar login) dan selector `.chips >> nth=` miliknya mengacu ke markup lama; perlu diperbarui terpisah.
+`tests/e2e.cjs` sudah disesuaikan dengan login dan filter baru (2026-11-29) dan lulus untuk mode lokal serta host tiruan. Aturan buka-ulang rak berubah: lihat "Putaran SO" di `DEVELOPMENT_STATUS.md`.
 
 ## 9. Saran lanjutan
 

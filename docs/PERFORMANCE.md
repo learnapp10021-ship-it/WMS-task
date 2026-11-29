@@ -6,7 +6,7 @@ Dokumen untuk engineer berikutnya. Semua perubahan di sini **tidak mengubah desa
 - Aplikasi = SPA statis. Data bersama (konfigurasi, riwayat SO, rak) ada di **database dokumen milik host Claude** (`window.claude.use("db")`, gaya Firestore: `doc/collection/onSnapshot`). Di luar host, aplikasi jalan **mode lokal** (data di `localStorage` perangkat).
 - **Supabase hanya dipakai membaca master item** (`items_master`), read-only lewat kunci anon.
 - Tidak ada server milik kita. Maka **Redis, cache query server, dan pagination sisi server untuk data transaksi tidak berlaku** (tidak ada lapisan untuk ditaruh). Itu diganti: cache turunan di klien, virtualisasi, dan pengambilan master yang efisien.
-- Kompresi (gzip/brotli) dan CDN adalah fitur hosting (GitHub Pages/Vercel), bukan kode aplikasi. Header cache untuk Vercel ada di `web/vercel.json`.
+- Kompresi (gzip/brotli) dan CDN adalah fitur hosting (GitHub Pages/Vercel), bukan kode aplikasi. Header cache untuk Vercel ada di `vercel.json` (root repo).
 
 ## Ringkasan perubahan
 | Area | Perubahan | File |
@@ -52,7 +52,7 @@ npm run test:ui                                   # menu, login, dashboard (Play
 npm run test:perf                                 # SW/offline, xlsx lazy, daftar virtual, picker, error boundary (pakai dist/)
 npm run bench                                     # benchmark data besar
 ```
-`tests/e2e.cjs` (perbandingan dengan HTML lama) sudah usang sebelum pekerjaan ini (alur "Barang lain" berubah) dan belum diperbarui.
+`npm run test:e2e` membandingkan data dan file unduhan dengan HTML lama; beda tampilan yang disengaja disaring lewat `UI_ONLY`. `npm run test:fixes` dan `npm run test:round` menguji qty desimal, filter Selisih, dan putaran SO (butuh `build:offline`).
 
 ## Deploy
 `gh-pages`: salin **seluruh** isi `web/dist/` (termasuk `sw.js`), pertahankan `supabase-config.json` dan `.nojekyll`. Vercel + Supabase: lihat `docs/DEPLOY_VERCEL_SUPABASE.md` (`vercel.json` di root repo mengatur header cache).

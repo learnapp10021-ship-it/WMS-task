@@ -2,6 +2,9 @@
 
 Diperbarui: 2026-11-28 · Branch kerja: `claude/so-rak-wms-hardening` (lokal, **belum di-push**: sesi ini hanya punya akses baca ke GitHub)
 
+> **Catatan 2026-11-29:** dokumen ini ditulis untuk aplikasi satu file (HTML) lama. Folder `tests/`, `tests/run.js`, dan `patches/` yang disebut di bawah **tidak ada di repo**.
+> Kode aktif ada di `web/`; tes: lihat `web/package.json`. Perubahan terbaru: lihat "Putaran SO" di akhir dokumen.
+
 ## 1. Ringkasan
 
 - Repo `WMS-task` di GitHub hanya berisi `T.txt` kosong. Satu-satunya kode adalah `SO_Rak_WMS.html` (dilampirkan pemilik), diambil apa adanya sebagai baseline (commit `1b3eddc`).
@@ -29,7 +32,7 @@ node tests/run.js t4           # hanya file yang namanya memuat "t4"
 - Hasil: `build()` → 3 daftar baris (Stock = selisih; Item-NOL; Item-AKTUAL), kolom `HEAD`, kode rak `A1-03-A` → `A1-03A`, tanggal berupa serial Excel.
 - Peran: `admin | supervisor | pic` (`identity()`); mode `strict` mewajibkan akun tertaut.
 
-## 4. Aturan bisnis yang tidak boleh berubah (dikunci `tests/characterization.test.js`)
+## 4. Aturan bisnis yang tidak boleh berubah (dikunci `web/tests/parity.mjs` pada mode siklus)
 
 1. Koreksi **Stock** hanya menulis baris selisih (qty = aktual − sistem). Koreksi **Item**: file 1 menolkan item sistem (bukan item baru), file 2 menginput aktual > 0.
 2. Barang di luar sistem (`x:1`) memaksa tipe **Item**.
@@ -105,3 +108,16 @@ Cache turunan, save digabung, daftar virtual, debounce, code splitting, SheetJS 
 
 ## Deploy Vercel + Supabase
 Lihat docs/DEPLOY_VERCEL_SUPABASE.md. Koneksi dibuat dari env saat build (`web/scripts/gen-config.mjs`); di Vercel data SO masih lokal per perangkat (hanya master item dari Supabase).
+
+## Putaran SO (sejak 2026-11-29)
+
+**Aturan bawaan:** rak yang sudah di-SO tetap tersembunyi dari daftar SO (lintas hari, minggu, dan import ulang) sampai Admin memulai putaran baru.
+
+- Admin: Pengaturan → Area & Rak → **Putaran baru** (per area) atau **Mulai putaran baru (semua area)**. Riwayat tidak dihapus.
+- Perilaku lama (ulang otomatis tiap siklus utama): Pengaturan → Deadline → "Rak yang sudah SO muncul lagi".
+- Data: `conf.areas[].resets` (waktu mulai putaran, maks. 100) dan `conf.reopen` (`"cycle"` atau tidak diisi). Fungsi: `roundStart`, `closedIn`, `curDone` di `web/src/domain/derive.ts`.
+- Deadline: target dibatasi jumlah rak yang masih terbuka pada awal periode; capaian tetap dihitung dari pekerjaan dalam periode. KPI Dashboard dan tab Hasil tetap per siklus.
+- Pembaruan dari versi sebelumnya: semua rak yang pernah di-SO dan belum dibatalkan dianggap sudah selesai. Tekan "Mulai putaran baru" bila ingin membukanya.
+- Mode lokal (termasuk Vercel): putaran baru hanya berlaku di perangkat tempat tombol ditekan.
+- Batasan mode host: daftar tertutup dibangun dari riwayat yang dimuat (`so_log` maks. 1.000 dokumen; salinan lokal terkirim dibuang setelah 120 hari). Putaran yang lebih panjang dari itu dapat membuka kembali rak lama.
+- Perangkat dengan versi aplikasi lama yang menyimpan pengaturan akan membuang `resets`/`reopen`; perbarui semua perangkat.
