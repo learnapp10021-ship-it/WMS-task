@@ -55,7 +55,7 @@ npm run bench                                     # benchmark data besar
 `tests/e2e.cjs` (perbandingan dengan HTML lama) sudah usang sebelum pekerjaan ini (alur "Barang lain" berubah) dan belum diperbarui.
 
 ## Deploy
-`gh-pages`: salin **seluruh** isi `web/dist/` (termasuk `sw.js`), pertahankan `supabase-config.json` dan `.nojekyll`. Vercel: lihat `docs/DEPLOY_VERCEL_SUPABASE.md`.
+`gh-pages`: salin **seluruh** isi `web/dist/` (termasuk `sw.js`), pertahankan `supabase-config.json` dan `.nojekyll`. Vercel + Supabase: lihat `docs/DEPLOY_VERCEL_SUPABASE.md` (`vercel.json` di root repo mengatur header cache).
 Naikkan `VERSION` di `public/sw.js` bila logika SW berubah.
 
 ## Belum dikerjakan / batasan

@@ -102,3 +102,6 @@ Catatan hipotesis yang **tidak terbukti**: kunci `__proto__` di `racks` pada `no
 
 ## Performa (lihat docs/PERFORMANCE.md)
 Cache turunan, save digabung, daftar virtual, debounce, code splitting, SheetJS lazy, retry/offline, ErrorBoundary, Service Worker. Tes: `npm run test:ui`, `npm run test:perf`, `npm run bench`.
+
+## Deploy Vercel + Supabase
+Lihat docs/DEPLOY_VERCEL_SUPABASE.md. Koneksi dibuat dari env saat build (`web/scripts/gen-config.mjs`); di Vercel data SO masih lokal per perangkat (hanya master item dari Supabase).
