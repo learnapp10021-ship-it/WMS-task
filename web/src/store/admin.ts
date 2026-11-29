@@ -2,7 +2,7 @@
 import type { AdjKey, Freq, Role, Sched } from "../lib/types.ts";
 import { fdy, dateVal, hashPin, rid } from "../lib/util.ts";
 import { ADJL, HARI, ROLE, baseSched } from "../domain/config.ts";
-import { activePics, allRacks, areasOf, conf, me, owner, person, pname, primary } from "../domain/derive.ts";
+import { activePics, allRacks, areasOf, conf, curDone, me, owner, person, pname, primary, roundMode } from "../domain/derive.ts";
 import { R, S, emit } from "./state.ts";
 import { ask, info, toast } from "./ui.ts";
 import { commit, moveArea, nm } from "./commit.ts";
@@ -75,6 +75,18 @@ export async function saveRackCfg(old: string, f: RackForm) {
   if (ok) closeSheet();
 }
 
+/* Putaran SO: tanpa kode = semua area aktif. Riwayat tidak dihapus; hanya rak selesai yang dibuka lagi. */
+export async function newRound(code?: string) {
+  if (!roundMode()) return;
+  const label = code ? `Area ${code}` : "semua area", done = curDone(), n = Object.entries(allRacks()).filter(([c, r]) => done[c] && (!code || r.area === code)).length;
+  if (!n) { toast("Tidak ada rak selesai untuk dibuka lagi"); return; }
+  if (!(await ask(`Mulai putaran baru untuk ${label}?\n${n} rak yang sudah selesai akan muncul lagi di daftar SO.\nRiwayat dan hasil SO tidak dihapus.`, { ok: "Mulai putaran baru" }))) return;
+  await commit("Putaran", (c) => { const now = Date.now(); c.areas.filter((a) => a.active && (!code || a.code === code)).forEach((a) => (a.resets = [...(a.resets || []), now].slice(-100))); return `Mulai putaran baru ${label} (${n} rak dibuka lagi)`; });
+}
+export async function setReopen(cycleMode: boolean) {
+  await commit("Putaran", (c) => { if ((c.reopen === "cycle") === cycleMode) return ""; if (cycleMode) c.reopen = "cycle"; else delete c.reopen; return `Rak selesai dibuka lagi: ${cycleMode ? "otomatis tiap siklus utama" : "saat Admin memulai putaran baru"}`; });
+  emit();
+}
 export function schedDesc(s: Sched) {
   const when = s.freq === "harian" ? `Setiap hari pukul ${s.time}` : s.freq === "mingguan" ? `Setiap ${HARI[s.weekday]} pukul ${s.time} (minggu mulai ${HARI[s.weekStart]})` : s.freq === "bulanan" ? `Setiap tanggal ${s.monthDay} pukul ${s.time}` : `${s.dueDate ? fdy(dateVal(s.dueDate)) : "tanpa tanggal"} pukul ${s.time}`;
   return `${when} · target ${s.target.val}${s.target.mode === "persen" ? "% rak" : " rak per PIC"}`;

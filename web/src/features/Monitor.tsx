@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Alert, Entry } from "../lib/types.ts";
 import { fdt, nat } from "../lib/util.ts";
 import { ST } from "../domain/config.ts";
-import { activePics, allRacks, areasOf, conf, dq, entries, hasDif, owner, pname, primary, remain, summary } from "../domain/derive.ts";
+import { activePics, allRacks, areasOf, conf, curDone, dq, entries, hasDif, owner, pname, primary, remain, roundMode, summary } from "../domain/derive.ts";
 import { S, emit } from "../store/state.ts";
 import { Alerts, Bar, Chip, ChipRow, FilterBar, FilterSelect, Pill, SearchBox, Seg, Stats } from "../components/ui.tsx";
 
@@ -11,10 +11,10 @@ export function EntryLine({ e }: { e: Entry; key?: string }) {
 }
 export const activity = (limit: number) => entries().slice(-limit).reverse();
 
-/* Tugas rak: status tiap rak pada periode jadwal terpilih (hanya baca) */
+/* Tugas rak (hanya baca): mode putaran = status tertutup/terbuka saat ini; mode siklus = periode jadwal terpilih */
 function Tasks({ scheduleId }: { scheduleId: string }) {
   const [filter, setFilter] = useState("todo"), [pic, setPic] = useState(""), [q, setQ] = useState("");
-  const s = conf().sched.find((x) => x.id === scheduleId)!, { done, rows } = summary(s), inScope = new Set(rows.map((x) => x.p.id));
+  const s = conf().sched.find((x) => x.id === scheduleId)!, sum = summary(s), rows = sum.rows, done = roundMode() ? curDone() : sum.done, inScope = new Set(rows.map((x) => x.p.id));
   const list = Object.entries(allRacks()).map(([c, r]) => ({ c, area: r.area, who: owner(r.area), d: done[c]?.e }))
     .filter((t) => t.who && inScope.has(t.who.id) && (!pic || t.who.id === pic) && (!q || t.c.toLowerCase().includes(q.toLowerCase())))
     .sort((a, b) => nat(a.c, b.c));

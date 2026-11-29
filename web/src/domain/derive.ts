@@ -64,8 +64,26 @@ export const scopeOf = (s: Sched) => activePics().filter((p) => !s.who.length ||
 export const targetOf = (s: Sched, n: number) => (!n ? 0 : Math.min(n, s.target.mode === "rak" ? s.target.val : Math.ceil((n * Math.min(100, s.target.val)) / 100)));
 export const dq = (e: Entry) => r6(e.rows.reduce((s, x) => s + Math.abs((+x.act || 0) - (+x.sys || 0)), 0));
 export const hasDif = (e: Entry) => dq(e) > 0 || e.rows.some((x) => x.x);
+/* ---- Kapan rak selesai muncul lagi ----
+   Bawaan ("putaran"): rak selesai tetap tertutup lintas hari/minggu sampai Admin memulai putaran baru untuk areanya.
+   Pilihan "cycle": perilaku lama, status diulang tiap siklus utama. */
+export const roundMode = () => conf().reopen !== "cycle";
+/* awal putaran area yang berlaku pada waktu asOf; 0 = belum pernah direset */
+export function roundStart(area: string, asOf = Infinity) { const r = areaObj(area)?.resets || []; for (let i = r.length - 1; i >= 0; i--) if (r[i] <= asOf) return r[i]; return 0; }
+/* rak yang tertutup: hasil sebelum `before` yang masih termasuk putaran pada waktu asOf (pembatalan membukanya lagi) */
+export function closedIn(before = Infinity, asOf = Infinity): DoneMap {
+  const m: DoneMap = {}, racks = allRacks(), start = new Map<string, number>();
+  for (const [c, g] of Object.entries(doneIn(0, before))) {
+    const area = racks[c]?.area || g.e.area; let from = start.get(area); if (from === undefined) start.set(area, (from = roundStart(area, asOf)));
+    if (ts(g.e) >= from) m[c] = g;
+  }
+  return m;
+}
 export function evalPeriod(s: Sched, pid: string, per: Period, areas: string[], done: DoneMap, now: number): Eval {
-  const set = new Set(areas), mineR = Object.entries(allRacks()).filter(([, r]) => set.has(r.area)), n = mineR.length, T = targetOf(s, n);
+  const set = new Set(areas), mineR = Object.entries(allRacks()).filter(([, r]) => set.has(r.area)), n = mineR.length;
+  /* mode putaran: rak yang sudah tertutup sebelum periode ini tidak muncul di daftar SO, jadi target tidak boleh melebihi rak yang masih terbuka */
+  const carried = roundMode() ? closedIn(per.start, per.end - 1) : null, open = carried ? mineR.filter(([c]) => !carried[c]).length : n;
+  const T = Math.min(targetOf(s, n), open);
   const got = mineR.map(([c]) => done[c]).filter(Boolean), A = got.length, times = got.map((g) => g.first).sort((a, b) => a - b);
   const doneAt = T && A >= T ? times[T - 1] : 0;
   const st = !n ? "none" : now < per.begins ? "soon" : A >= T ? "ok" : now > per.due ? "od" : A ? "ip" : "ns";
@@ -100,8 +118,10 @@ export function alerts(pidOnly?: string): Alert[] {
 export function summary(s: Sched, now = Date.now()) {
   const per = period(s), done = doneIn(per.start, per.end);
   const rows = scopeOf(s).map((p) => ({ p, r: statusOf(s, p.id, done), m: missed(s, p.id) }));
-  const T = rows.reduce((a, x) => a + x.r.T, 0), A = rows.reduce((a, x) => a + Math.min(x.r.A, x.r.T), 0), actual = rows.reduce((a, x) => a + x.r.A, 0), pc = T ? Math.floor((A * 100) / T) : 0;
-  const all: Pick<Eval, "st" | "late" | "per" | "due"> = !T ? { st: "none", late: false, per, due: per.due } : { st: now < per.begins ? "soon" : A >= T ? "ok" : now > per.due ? "od" : actual ? "ip" : "ns", late: rows.some((x) => x.r.late), due: per.due, per };
+  const T = rows.reduce((a, x) => a + x.r.T, 0), A = rows.reduce((a, x) => a + Math.min(x.r.A, x.r.T), 0), actual = rows.reduce((a, x) => a + x.r.A, 0), pc = T ? Math.floor((A * 100) / T) : rows.some((x) => x.r.n) ? 100 : 0;
+  /* ada rak tetapi semuanya sudah tertutup dari periode sebelumnya: tidak ada sisa pekerjaan (hanya mungkin di mode putaran) */
+  const nothing = !T && rows.some((x) => x.r.n);
+  const all: Pick<Eval, "st" | "late" | "per" | "due"> = !T ? { st: !nothing ? "none" : now < per.begins ? "soon" : "ok", late: false, per, due: per.due } : { st: now < per.begins ? "soon" : A >= T ? "ok" : now > per.due ? "od" : actual ? "ip" : "ns", late: rows.some((x) => x.r.late), due: per.due, per };
   return { per, done, rows, T, A, actual, pc, all };
 }
 
@@ -118,7 +138,10 @@ export const role = () => me()?.role;
 export const visibleAreas = () => (role() === "pic" ? areasOf(me()!.id) : conf().areas.filter((a) => a.active).map((a) => a.code));
 export const mine = (area?: string) => { const v = new Set(visibleAreas()); return Object.entries(allRacks()).filter(([c, r]) => v.has(r.area) && (!area || r.area === area)).sort((a, b) => nat(a[0], b[0])); };
 export const canWork = (c: string) => role() === "pic" && !!allRacks()[c] && areasOf(me()!.id).includes(allRacks()[c].area);
-export const curDone = () => { const p = cycle(); return doneIn(p.start, p.end); };
+/* hasil yang dikerjakan pada siklus utama berjalan (untuk KPI dan angka "siklus ini") */
+export const cycleDone = () => { const p = cycle(); return doneIn(p.start, p.end); };
+/* rak yang saat ini tertutup = tidak perlu di-SO lagi (daftar SO, Beranda, progres area) */
+export const curDone = () => (roundMode() ? closedIn() : cycleDone());
 /* rak selesai pada siklus terpilih, disaring sesuai peran / filter PIC */
 export function doneList(): [string, Entry][] {
   const p = cycle(S.per), v = new Set(visibleAreas()), racks = allRacks();

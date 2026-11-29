@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import type { AdjKey } from "../../lib/types.ts";
 import { fdt } from "../../lib/util.ts";
 import { ADJL, FREQ, ROLE } from "../../domain/config.ts";
-import { conf, period, pname, primary } from "../../domain/derive.ts";
+import { conf, period, pname, primary, roundMode } from "../../domain/derive.ts";
 import { R } from "../../store/state.ts";
-import { editDue, linkAccount, loadProfiles, saveAdj, schedDesc, setStrict } from "../../store/admin.ts";
+import { editDue, linkAccount, loadProfiles, saveAdj, schedDesc, setReopen, setStrict } from "../../store/admin.ts";
 import { Btn, Check, Options, run } from "../../components/ui.tsx";
 
 export function Deadlines() {
@@ -16,7 +16,10 @@ export function Deadlines() {
           <span className="min-w-0 flex-1"><b>{s.name}</b> <span className="tg">{FREQ[s.freq]}</span>{s.id === primary().id && <> <span className="tg ip">Siklus utama</span></>}{!s.active && <> <span className="tg w">Nonaktif</span></>}<br /><span className="mut">{schedDesc(s)}<br />{s.who.length ? s.who.map(pname).join(", ") : "Semua PIC"}{s.active ? ` · batas berikut ${fdt(p.due)}${Date.now() > p.due ? " (sudah lewat)" : ""}` : ""}</span></span>
           <span className="mut">Ubah ›</span>
         </button>); })}
-      <div className="mut">Siklus utama menentukan kapan status rak kembali menjadi Belum SO. Riwayat pekerjaan tidak dihapus.</div>
+      <div className="cd mt"><label htmlFor="reopen" className="mt-0!">Rak yang sudah SO muncul lagi</label>
+        <select id="reopen" value={roundMode() ? "round" : "cycle"} onChange={(e) => setReopen(e.target.value === "cycle")}><Options list={[["round", "Saat Admin memulai putaran baru"], ["cycle", "Otomatis tiap siklus utama"]]} /></select>
+        <div className="mut mt">{roundMode() ? "Putaran baru dimulai di Pengaturan → Area & Rak. Target deadline dihitung dari rak yang masih terbuka." : "Siklus utama menentukan kapan status rak kembali menjadi Belum SO."} Riwayat pekerjaan tidak dihapus.</div>
+      </div>
     </>
   );
 }

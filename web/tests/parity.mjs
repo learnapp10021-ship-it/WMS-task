@@ -56,6 +56,7 @@ for (let i = 0; i < 250; i++) {
   const conf = J(A.defaultConf()), ids = people();
   conf.sched = [0, 1, 2].map((k) => ({ ...conf.sched[0], id: "s" + k, name: "J" + k, freq: pick(["harian", "mingguan", "bulanan", "sekali"]), dueDate: "2026-11-20", since: pick([0, NOW - 40 * 864e5]), warn: pick([0, 24, 500]), who: pick([[], [ids[2]], [ids[3], ids[4]]]), target: pick([{ mode: "persen", val: 50 }, { mode: "rak", val: 2 }, { mode: "persen", val: 100 }]), active: pick([true, true, false]) }));
   conf.primary = "s" + rnd(3);
+  conf.reopen = "cycle"; /* aplikasi lama selalu mengulang tiap siklus; mode putaran (bawaan sekarang) diuji di tests/round.mjs */
   conf.areas[1].moves = [{ t: NOW - rnd(20) * 864e5, from: ids[3], to: conf.areas[1].pic }]; conf.areas[4].pic = pick(["", conf.areas[4].pic]); conf.areas[5].active = pick([true, false]);
   conf.racks = { "A1-09-Z": { area: "A1", off: false, add: true }, "B1-01-A": { area: "B1", off: pick([true, false]), add: false } };
   const racks = {}; for (const a of ["A1", "A2", "B1", "E", "F"]) for (let k = 1; k <= 1 + rnd(4); k++) racks[`${a}-0${k}-A`] = { area: a, status: "", items: [{ s: "10" + k, n: "N", q: rnd(9) }] };

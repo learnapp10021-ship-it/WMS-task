@@ -1,8 +1,8 @@
 import type { Area } from "../../lib/types.ts";
-import { nat } from "../../lib/util.ts";
-import { activePics, allRacks, areasOf, conf, owner, rackCount } from "../../domain/derive.ts";
+import { fdt, nat } from "../../lib/util.ts";
+import { activePics, allRacks, areasOf, conf, curDone, owner, rackCount, roundMode, roundStart } from "../../domain/derive.ts";
 import { S, emit } from "../../store/state.ts";
-import { editArea, editRack, reassign } from "../../store/admin.ts";
+import { editArea, editRack, newRound, reassign } from "../../store/admin.ts";
 import { Btn, Options, SearchBox, run } from "../../components/ui.tsx";
 
 const picOptions = (): [string, string][] => [["", "Tanpa PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])];
@@ -30,15 +30,19 @@ function RackSearch() {
   return <>{codes.map((c) => <button type="button" className="rk mt" key={c} onClick={() => run(() => editRack(c))}><span className="flex-1"><b>{c}</b> <span className="mut">Area {o[c]?.area || all[c]?.area || ""}</span>{o[c]?.off && <> <span className="tg w">Nonaktif</span></>}</span><span className="mut">Ubah ›</span></button>)}</>;
 }
 export function AreaRack() {
-  const cnt = rackCount();
+  const cnt = rackCount(), round = roundMode(), done = curDone(), closed: Record<string, number> = {};
+  Object.entries(allRacks()).forEach(([c, r]) => { if (done[c]) closed[r.area] = (closed[r.area] || 0) + 1; });
+  const totalClosed = Object.values(closed).reduce((s, n) => s + n, 0), total = Object.values(cnt).reduce((s, n) => s + n, 0);
   return (
     <>
       <div className="r mb-2.5"><Btn onClick={() => editArea("")}>+ Tambah area</Btn><Btn cls="s" onClick={() => editRack("")}>+ Tambah rak</Btn></div>
+      {round && <div className="cd" id="round"><b>Putaran SO</b><div className="mut">{totalClosed} dari {total} rak sudah selesai dan disembunyikan dari daftar SO. Rak baru muncul lagi setelah putaran baru dimulai.</div><Btn cls="s mt" data-act="round-all" disabled={!totalClosed} onClick={() => newRound()}>Mulai putaran baru (semua area)</Btn></div>}
       <div className="cd"><label htmlFor="rq" className="mt-0!">Cari rak untuk diubah</label><SearchBox id="rq" placeholder="Contoh: A1-03" value={S.rq} onChange={(v) => { S.rq = v; emit(); }} /><div id="rl"><RackSearch /></div></div>
       {sortAreas(conf().areas).map((a) => (
         <div className={`cd ${a.active ? "" : "opacity-65"}`} key={a.code}>
           <div className="r"><div><b>Area {a.code}</b>{!a.active && <> <span className="tg w">Nonaktif</span></>}<div className="mut">{cnt[a.code] || 0} rak{a.master ? ` · master ${a.master}` : ""}</div></div><Btn cls="s sm f0" data-area-edit={a.code} onClick={() => editArea(a.code)}>Ubah</Btn></div>
           {a.active && <><label htmlFor={`own_${a.code}`}>PIC penanggung jawab</label><OwnerSelect code={a.code} /></>}
+          {round && a.active && <div className="r mt"><span className="mut">{closed[a.code] || 0}/{cnt[a.code] || 0} rak selesai{roundStart(a.code) ? ` · putaran sejak ${fdt(roundStart(a.code))}` : ""}</span><Btn cls="s sm f0" data-round={a.code} disabled={!closed[a.code]} onClick={() => newRound(a.code)}>Putaran baru</Btn></div>}
         </div>
       ))}
     </>

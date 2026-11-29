@@ -1,7 +1,7 @@
 /* Login dan alur hitung rak */
 import type { Entry, Item } from "../lib/types.ts";
 import { clone, hashPin, r6, rid } from "../lib/util.ts";
-import { allRacks, canWork, curDone, cycle, me, mine, person } from "../domain/derive.ts";
+import { allRacks, canWork, curDone, cycle, me, mine, person, roundMode } from "../domain/derive.ts";
 import { D, R, S, emit, save, type Sheet } from "./state.ts";
 import { ask, info, toast } from "./ui.ts";
 import { flush, notifyCheck, writeAccount } from "./sync.ts";
@@ -88,5 +88,8 @@ export async function addItem() {
 }
 export async function undoRack() {
   const sh = sheet()!; if (!(await ask("Batalkan hasil SO rak ini?\nPembatalan tetap tercatat di riwayat.", { ok: "Batalkan SO", danger: true }))) return;
-  if (!canWork(sh.c)) return closeSheet(); addLog({ a: "batal", rack: sh.c, area: allRacks()[sh.c].area, rows: [], from: cycle().start }); closeSheet();
+  if (!canWork(sh.c)) return closeSheet();
+  /* mode putaran: hasil yang dibatalkan bisa berasal dari siklus sebelumnya, jadi batas pembatalan mundur sampai hasil itu */
+  const e = curDone()[sh.c]?.e, from = roundMode() && e ? Math.min(cycle().start, Date.parse(e.t)) : cycle().start;
+  addLog({ a: "batal", rack: sh.c, area: allRacks()[sh.c].area, rows: [], from }); closeSheet();
 }

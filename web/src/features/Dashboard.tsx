@@ -1,7 +1,7 @@
 import type { Alert } from "../lib/types.ts";
 import { fdt } from "../lib/util.ts";
 import { ROLE } from "../domain/config.ts";
-import { allRacks, areaObj, conf, curDone, hasDif, owner, primary, remain, summary } from "../domain/derive.ts";
+import { allRacks, areaObj, conf, curDone, cycleDone, hasDif, owner, primary, remain, roundMode, summary } from "../domain/derive.ts";
 import { Alerts, Bar, Pill, Stats } from "../components/ui.tsx";
 import { Week } from "./Home.tsx";
 import { KPI_TARGET, KPI_WARN, areaKpi, pct, sumKpi, tone, type Kpi, type Tone } from "../domain/kpi.ts";
@@ -25,7 +25,7 @@ function KpiRow({ label, ok, n, unit, id }: { label: string; ok: number; n: numb
 const Rows = ({ k }: { k: Kpi }) => <><KpiRow id="item" label="Kesesuaian Item" ok={k.lineOk} n={k.lines} unit="item" /><KpiRow id="bin" label="Stock per Bin" ok={k.binOk} n={k.bins} unit="bin" /></>;
 
 export function Dashboard({ al }: { al: Alert[] }) {
-  const racks = Object.entries(allRacks()), done = curDone(), finished = racks.filter(([c]) => done[c]);
+  const racks = Object.entries(allRacks()), done = cycleDone(), closed = curDone(), finished = racks.filter(([c]) => done[c]);
   const areas = conf().areas.filter((a) => a.active), free = areas.filter((a) => !owner(a.code)), active = conf().people.filter((p) => p.active);
   const kp = areas.map((a): [typeof a, Kpi] => [a, areaKpi(racks.filter(([, r]) => r.area === a.code).map(([c]) => c), done)]), all = sumKpi(kp.map(([, k]) => k));
   return (
@@ -53,8 +53,8 @@ export function Dashboard({ al }: { al: Alert[] }) {
       ))}</div>
       <h2>Deadline aktif</h2>
       <div className="cols">{conf().sched.filter((s) => s.active).map((s) => { const x = summary(s); return <div className="cd" key={s.id}><div className="r"><b>{s.name}</b><span className="f0"><Pill r={x.all} /></span></div><div className="big">{x.pc}%</div><Bar a={x.A} b={x.T} /><div className="mut">{x.A}/{x.T} rak target · batas {fdt(x.per.due)}{x.T > 0 && ` · ${remain(x.all)}`}</div></div>; })}</div>
-      <h2>Progress per area</h2>
-      <div className="cols">{areas.map((a) => { const x = racks.filter(([, r]) => r.area === a.code), n = x.filter(([c]) => done[c]).length, m = areaObj(a.code)!.master; return <div className="cd" key={a.code}><div className="r"><b>Area {a.code}</b><span className="mut text-right">{x.length ? `${n}/${x.length} rak` : "belum ada data"}</span></div><Bar a={n} b={x.length} /><div className="mut">{owner(a.code)?.name || "Tanpa PIC"}{x.length > 0 && m > 0 && x.length !== m ? ` · master ${m} rak` : ""}</div></div>; })}</div>
+      <h2>Progress per area{roundMode() ? " (putaran berjalan)" : ""}</h2>
+      <div className="cols">{areas.map((a) => { const x = racks.filter(([, r]) => r.area === a.code), n = x.filter(([c]) => closed[c]).length, m = areaObj(a.code)!.master; return <div className="cd" key={a.code}><div className="r"><b>Area {a.code}</b><span className="mut text-right">{x.length ? `${n}/${x.length} rak` : "belum ada data"}</span></div><Bar a={n} b={x.length} /><div className="mut">{owner(a.code)?.name || "Tanpa PIC"}{x.length > 0 && m > 0 && x.length !== m ? ` · master ${m} rak` : ""}</div></div>; })}</div>
       <Week />
     </>
   );

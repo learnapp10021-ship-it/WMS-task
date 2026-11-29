@@ -5,7 +5,8 @@ export type Status = "ns" | "ip" | "ok" | "od" | "none" | "soon";
 
 export interface Person { id: string; name: string; role: Role; active: boolean; pin: string; uid: string }
 export interface Move { t: number; from: string; to: string }
-export interface Area { code: string; master: number; pic: string; active: boolean; moves: Move[] }
+/* resets: waktu Admin memulai putaran baru SO untuk area ini */
+export interface Area { code: string; master: number; pic: string; active: boolean; moves: Move[]; resets?: number[] }
 export interface RackCfg { area: string; off: boolean; add: boolean }
 export interface Sched {
   id: string; name: string; freq: Freq; weekStart: number; weekday: number; time: string; monthDay: number;
@@ -16,6 +17,8 @@ export type AdjKey = "site" | "loc" | "ketN" | "ketA" | "ketS" | "kat";
 export interface Conf {
   rev: number; people: Person[]; areas: Area[]; racks: Record<string, RackCfg>; sched: Sched[];
   primary: string; strict: boolean; adj: Record<AdjKey, string>;
+  /* kapan rak selesai muncul lagi: tidak diisi = saat Admin memulai putaran baru; "cycle" = otomatis tiap siklus utama */
+  reopen?: "cycle";
 }
 export interface Item { s: string; n: string; q: number; x?: number; ag?: number | null; sg?: string; bs?: number; bm?: number }
 export interface Rack { area: string; status: string; items: Item[] }
