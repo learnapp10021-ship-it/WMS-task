@@ -26,12 +26,12 @@ node tests/run.js t4           # hanya file yang namanya memuat "t4"
 - State: `D` (persisten lokal), `R` (koneksi/remote), `S` (UI). Konfigurasi = `conf()` = `D.conf` (`people`, `areas`, `racks` override, `sched`, `primary`, `strict`, `adj`, `rev`).
 - Koleksi remote: `so_cfg/main`, `so_log/{tgl}_{pic}_{device}_{i}` (array `entries`), `so_racks/{area}_{i}`, `so_hist`, `so_akun/{uid}`, `so_done` (legacy, hanya baca).
 - Siklus & status: `period(s,now)` → rentang & batas; `doneIn(start,end)` → rak selesai (entri `a:"batal"` membatalkan sejak awal siklusnya); `evalPeriod` → status per PIC (`ns|ip|ok|od|none|soon`).
-- Hasil: `build()` → 3 daftar baris (Stock = selisih; Item-NOL; Item-AKTUAL), kolom `HEAD`, kode rak `A1-03-A` → `A1-03A`, tanggal berupa serial Excel.
+- Hasil: `build()` → 2 daftar baris (Item-NOL = Tahap 1; Stock − / + = Tahap 2, termasuk item aktual baru), kolom `HEAD`, kode rak `A1-03-A` → `A1-03A`, tanggal berupa serial Excel.
 - Peran: `admin | supervisor | pic` (`identity()`); mode `strict` mewajibkan akun tertaut.
 
 ## 4. Aturan bisnis yang tidak boleh berubah (dikunci `tests/characterization.test.js`)
 
-1. Logika adjustment **2 tahap** (lihat docs/ADJUSTMENT_LOGIC.md). Stock: baris selisih (aktual − sistem). Rak Item: file 1 (Tahap 1) hanya item WMS yang tidak ada fisiknya (Qty 0); file 2 menginput item aktual yang tidak ada di WMS; item sesuai tidak disentuh, qty beda masuk file Stock.
+1. Logika adjustment **2 tahap** (lihat docs/ADJUSTMENT_LOGIC.md). Stock: baris selisih (aktual − sistem). Rak Item: file 1 (Tahap 1) hanya item WMS yang tidak ada fisiknya (Qty 0); item aktual yang tidak ada di WMS masuk berkas Stock sebagai + qty aktual (tanpa berkas ke-3); item sesuai tidak disentuh, qty beda masuk berkas Stock yang sama.
 2. Barang di luar sistem (`x:1`) memaksa tipe **Item**.
 3. Pembatalan SO mencatat entri `batal` (riwayat tidak dihapus); entri `ok` sesudahnya berlaku lagi.
 4. Target = persen rak (dibulatkan ke atas) atau jumlah rak, dibatasi jumlah rak PIC; status mengikuti siklus utama.

@@ -1,4 +1,4 @@
-/* Tes logika SO Adjustment 2 tahap (docs/ADJUSTMENT_LOGIC.md): contoh dari aturan bisnis + bukti stok akhir WMS == hitungan fisik
+/* Tes logika SO Adjustment 2 tahap (2 berkas: Tahap 1 NOL, Tahap 2 Stock − / +) (docs/ADJUSTMENT_LOGIC.md): contoh dari aturan bisnis + bukti stok akhir WMS == hitungan fisik
    untuk ribuan rak acak, + keminimalan (item sesuai tidak disentuh, Tahap 1 hanya item WMS yang salah). */
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
@@ -19,25 +19,24 @@ const flat = (rs) => J(rs.map((r) => [r[RAK], String(r[SKU]), r[QTY]]));
 /* Contoh 1 – item berbeda: WMS DL 3 = 300, aktual D4 = 400 */
 let b = build([["A1-01-A", { type: "item", rows: [R("DL3", 300, 0), R("D4", 0, 400, 1)] }]]);
 assert.deepEqual(flat(b.n0), [["A1-01A", "DL3", 0]], "Ex1 Tahap 1: DL 3 dikeluarkan (Qty 0 = NOL-kan, setara −300)");
-assert.deepEqual(flat(b.n1), [["A1-01A", "D4", 400]], "Ex1 Tahap 2: item D4 menjadi 400");
-assert.equal(b.st.length, 0, "Ex1: tanpa selisih qty");
+assert.deepEqual(flat(b.st), [["A1-01A", "D4", 400]], "Ex1 Tahap 2: item D4 menjadi 400 (+400 di berkas Stock)");
+assert.equal(b.n1, undefined, "tidak ada berkas ke-3");
 /* Contoh 2 – qty berbeda: 9.000 → 8.000 */
 b = build([["A1-01-A", { type: "stock", rows: [R("9001", 9000, 8000)] }]]);
-assert.equal(b.n0.length, 0, "Ex2 Tahap 1 dilewati"); assert.equal(b.n1.length, 0); assert.deepEqual(flat(b.st), [["A1-01A", "9001", -1000]], "Ex2 Tahap 2: pengurangan 1.000");
+assert.equal(b.n0.length, 0, "Ex2 Tahap 1 dilewati"); assert.deepEqual(flat(b.st), [["A1-01A", "9001", -1000]], "Ex2 Tahap 2: pengurangan 1.000");
 /* Contoh 3 – qty aktual lebih besar: 500 → 600 */
 b = build([["A1-01-A", { type: "stock", rows: [R("9002", 500, 600)] }]]);
 assert.equal(b.n0.length, 0, "Ex3 Tahap 1 dilewati"); assert.deepEqual(flat(b.st), [["A1-01A", "9002", 100]], "Ex3 Tahap 2: penambahan 100");
 /* Item dan qty sudah sesuai: tidak ada adjustment, di rak tipe mana pun */
-for (const type of ["stock", "item"]) { b = build([["A1-01-A", { type, rows: [R("1", 10, 10), R("2", 5, 5)] }]]); assert.equal(b.st.length + b.n0.length + b.n1.length, 0, `sesuai (${type}) = tanpa adjustment`); }
+for (const type of ["stock", "item"]) { b = build([["A1-01-A", { type, rows: [R("1", 10, 10), R("2", 5, 5)] }]]); assert.equal(b.st.length + b.n0.length, 0, `sesuai (${type}) = tanpa adjustment`); }
 /* Rak Item campuran: item sesuai tidak disentuh; qty beda hanya selisihnya; Tahap 1 hanya item WMS yang salah */
 b = build([["A1-02-B", { type: "item", rows: [R("OK", 10, 10), R("BEDA", 20, 25), R("SALAH", 7, 0), R("NOL0", 0, 0), R("BARU", 0, 12, 1), R("BARU0", 0, 0, 1)] }]]);
 assert.deepEqual(flat(b.n0), [["A1-02B", "SALAH", 0]], "Tahap 1: hanya item WMS yang salah (tanpa OK/BEDA/NOL0)");
-assert.deepEqual(flat(b.n1), [["A1-02B", "BARU", 12]], "Tahap 2 item: hanya item aktual baru dengan qty > 0");
-assert.deepEqual(flat(b.st), [["A1-02B", "BEDA", 5]], "Tahap 2 qty: hanya selisih item yang benar");
+assert.deepEqual(flat(b.st), [["A1-02B", "BEDA", 5], ["A1-02B", "BARU", 12]], "Tahap 2 (satu berkas Stock): selisih BEDA (+5) dan item aktual baru BARU (+12), tanpa OK/NOL0/BARU0");
 assert.deepEqual([b.cs, b.ci], [0, 1], "hitungan rak per tipe tidak berubah");
 /* Format kontrak WMS tidak berubah: 8 kolom, urutan HEAD, kode rak A1-02-B → A1-02B */
-assert.deepEqual(J(A.HEAD), ["Tanggal", "Site", "Location", "Rak", "Kode Item", "Keterangan", "Qty", "Kode Kategori"]); assert.ok([...b.st, ...b.n0, ...b.n1].every((r) => r.length === 8 && typeof r[0] === "number"));
-assert.equal(b.n0[0][KET], C.ketN); assert.equal(b.n1[0][KET], C.ketA); assert.equal(b.st[0][KET], C.ketS); assert.deepEqual(J(Object.values(A.NM)), ["adjust_stock", "adjust_item_1_NOL", "adjust_item_2_AKTUAL"], "nama berkas tetap");
+assert.deepEqual(J(A.HEAD), ["Tanggal", "Site", "Location", "Rak", "Kode Item", "Keterangan", "Qty", "Kode Kategori"]); assert.ok([...b.st, ...b.n0].every((r) => r.length === 8 && typeof r[0] === "number"));
+assert.equal(b.n0[0][KET], C.ketN); assert.equal(b.st[0][KET], C.ketS, "qty beda: Keterangan Stock"); assert.equal(b.st[1][KET], C.ketA, "item aktual baru: Keterangan Aktual"); assert.deepEqual(J(Object.values(A.NM)), ["adjust_item_1_NOL", "adjust_stock"], "tepat 2 berkas");
 
 /* Properti: 6.000 rak acak (kedua tipe). Simulasi WMS: Tahap 1 (NOL) → Tahap 2 (item aktual, lalu selisih qty). Stok akhir HARUS == fisik. */
 let seed = 20261130; const rnd = (n) => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n); }; /* mulberry32 */
@@ -49,17 +48,16 @@ for (let i = 0; i < 6000; i++) {
   const set = (rs, f) => rs.forEach((r) => { assert.equal(r[RAK], rak); const k = String(r[SKU]); assert.ok(k in wms, "sku dikenal"); wms[k] = f(wms[k], r[QTY]); });
   set(b.n0, () => 0); /* Tahap 1: NOL-kan */
   const afterT1 = { ...wms };
-  set(b.n1, (cur, q) => cur + q); /* Tahap 2: item aktual (item belum ada di WMS → qty awal 0) */
-  set(b.st, (cur, q) => cur + q); /* Tahap 2: selisih qty */
+  set(b.st, (cur, q) => cur + q); /* Tahap 2: satu berkas Stock − / + (item aktual baru mulai dari 0) */
   for (const r of rows) assert.equal(wms[r.sku], r.act, `stok akhir ${r.sku} == fisik (${type} ${JSON.stringify(rows)})`);
   /* keminimalan */
   for (const r of rows) {
-    const inAny = [...b.st, ...b.n0, ...b.n1].filter((x) => String(x[SKU]) === r.sku).length;
+    const inAny = [...b.st, ...b.n0].filter((x) => String(x[SKU]) === r.sku).length;
     if (r.act === r.sys) { assert.equal(inAny, 0, "sesuai = tidak disentuh"); nMatched++; }
     if (type === "item") {
       const t1 = b.n0.some((x) => String(x[SKU]) === r.sku);
       assert.equal(t1, !r.x && r.sys > 0 && r.act === 0, "Tahap 1 persis untuk item WMS yang tidak ada fisiknya");
-      if (r.x && r.act > 0) assert.ok(b.n1.some((x) => String(x[SKU]) === r.sku && x[QTY] === r.act), "item aktual baru diinput sesuai qty");
+      if (r.x && r.act > 0) assert.ok(b.st.some((x) => String(x[SKU]) === r.sku && x[QTY] === r.act && x[KET] === C.ketA), "item aktual baru: + qty aktual di berkas Stock");
       if (!r.x && r.sys > 0 && r.act > 0) assert.equal(afterT1[r.sku], r.sys, "item sesuai tidak dikosongkan di Tahap 1");
       if (t1) nWrong++;
     }

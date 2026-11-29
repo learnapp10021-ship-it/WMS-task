@@ -3,7 +3,7 @@ import { rid, slug } from "../lib/util.ts";
 
 const SEED: [string, number, string][] = [["A1",36,"wirja"],["A2",36,"wirja"],["B1",36,"dede"],["B2",36,"dede"],["C1",36,"darto"],["C2",36,"darto"],["D1",36,"trsmadi"],["D2",36,"trsmadi"],["E",44,"saefurrohman"],["F",43,"rosadi"],["G",43,"encup"],["H",50,"Syaiful Amri"],["L",53,"kelik"],["M",15,"kelik"],["N",8,"encup"],["O",62,"Saepulloh"],["P",82,"Nopian"]];
 export const ADJ0: Record<AdjKey, string> = { site: "10021", loc: "C-PIPA", ketN: "Setting awal stok", ketA: "Setting awal stok", ketS: "Adjustment stock SO", kat: "1" };
-export const ADJL: Record<AdjKey, string> = { site: "Site", loc: "Location", ketN: "Keterangan file 1 (NOL)", ketA: "Keterangan file 2 (Aktual)", ketS: "Keterangan Stock", kat: "Kode Kategori" };
+export const ADJL: Record<AdjKey, string> = { site: "Site", loc: "Location", ketN: "Keterangan file 1 (NOL)", ketA: "Keterangan item aktual baru (di file Stock)", ketS: "Keterangan Stock", kat: "Kode Kategori" };
 export const ROLE: Record<Role, string> = { admin: "Admin", supervisor: "Supervisor", pic: "PIC" };
 export const FREQ: Record<Freq, string> = { harian: "Harian", mingguan: "Mingguan", bulanan: "Bulanan", sekali: "Sekali" };
 export const HARI = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
