@@ -15,7 +15,9 @@ export const DEMO = (() => {
 })();
 export function setMode(demo: boolean) {
   try { if (demo) sessionStorage.setItem(MODE, "demo"); else sessionStorage.removeItem(MODE); } catch { /* sessionStorage tidak tersedia */ }
-  const u = new URL(location.href); u.searchParams.delete("demo"); location.replace(u.toString());
+  const u = new URL(location.href); u.searchParams.delete("demo");
+  /* alamat ber-"#..." yang tidak berubah hanya menggulir, tidak memuat ulang: paksa muat ulang */
+  if (u.hash && u.toString() === location.href) location.reload(); else location.replace(u.toString());
 }
 export const K = DEMO ? "so_rak_demo_v1" : "so_rak_v3", KOLD = "so_rak_v2";
 export const D: LocalData = { dev: rid(), installed: Date.now(), racks: {}, rackUpd: {}, names: {}, log: [], conf: null as unknown as Conf, hist: [], who: "" };
@@ -59,12 +61,22 @@ export function loadLocal() {
   D.conf = D.conf ? normalize(D.conf) : defaultConf();
   dirty();
 }
-let saveWarned = false;
-export function save() {
+let saveWarned = false, saveTimer: ReturnType<typeof setTimeout> | 0 = 0;
+/* Menulis seluruh D ke localStorage itu mahal (±100 ms untuk 14 MB), jadi save() digabung: banyak panggilan beruntun = 1 tulisan
+   setelah SAVE_DELAY ms. Transaksi dan pengaturan memakai save(true) (langsung). Sisa yang tertunda ditulis saat tab disembunyikan/ditutup. */
+const SAVE_DELAY = 300;
+function writeNow() {
+  saveTimer = 0;
   const old = Date.now() - 120 * 864e5;
-  if (R.db) { const n = D.log.length; D.log = D.log.filter((e) => !e.s || ymd(e.t) >= ymd(old)); if (D.log.length !== n) dirty(); }
+  if (R.db) { const keep = D.log.filter((e) => !e.s || ymd(e.t) >= ymd(old)); if (keep.length !== D.log.length) D.log = keep; } /* ganti array hanya bila ada yang dibuang (menjaga cache entries()) */
   try { localStorage.setItem(K, JSON.stringify(D)); }
   catch { if (!saveWarned) { saveWarned = true; onFullHandler(); } }
 }
+export function save(now = false) {
+  if (now) { if (saveTimer) clearTimeout(saveTimer); writeNow(); return; }
+  if (!saveTimer) saveTimer = setTimeout(writeNow, SAVE_DELAY);
+}
+export function flushSave() { if (saveTimer) { clearTimeout(saveTimer); writeNow(); } }
+try { addEventListener("pagehide", flushSave); document.addEventListener("visibilitychange", () => { if (document.hidden) flushSave(); }); } catch { /* bukan browser (tes Node) */ }
 let onFullHandler = () => {};
 export const setOnStorageFull = (f: () => void) => { onFullHandler = f; };

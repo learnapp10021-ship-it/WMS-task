@@ -27,7 +27,7 @@
 
 @layer base {
   [hidden]{display:none!important}
-  body{@apply bg-bg text-tx;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+  body{@apply bg-bg text-tx break-words;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
   @media (min-width:768px) and (pointer:fine){body{font-size:14px}}
   html.lock{overflow:hidden}
   h1{@apply text-lg font-semibold tracking-tight}
@@ -51,6 +51,8 @@
   .cols{@apply grid items-start gap-x-4 lg:grid-cols-2} .cols>*{@apply min-w-0}
   .mt{@apply mt-2.5} .r{@apply flex items-center gap-2 [&>*]:min-w-0 [&>*]:flex-1} .r>.f0{@apply flex-none}
   .mut{@apply text-[13px] text-mut} .num{@apply tabular-nums}
+  /* angka tidak boleh patah di tengah digit */
+  .big,.gr b,.tr>.num.right{overflow-wrap:normal}
   .big{@apply text-[30px] leading-none font-semibold tracking-tight tabular-nums}
 
   /* ---- tombol ---- */
@@ -109,7 +111,12 @@
     .tr>.right,.th>.right{text-align:right;justify-self:end}
   }
   @container (max-width:639.98px){.tr>.mb.sub{display:block}}
+  .tr>.end>.tg{white-space:normal}
+  /* jarak napas antara kolom angka (rata kanan) dan kolom teks sesudahnya */
+  @container (min-width:640px){.th>.right+:not(.right),.tr>.right+:not(.right){padding-left:.75rem}}
   .clip{@apply block truncate}
+  /* daftar virtual membungkus tiap baris, jadi garis pemisah diatur lewat pembungkusnya */
+  .vr>.tr,.vr>.pick{border-bottom-width:1px} .vr[data-last]>.tr,.vr[data-last]>.pick{border-bottom-width:0}
   .tbl .mo{display:inline}
   @container (min-width:640px){.tbl .mo{display:none}}
 
@@ -125,13 +132,13 @@
 
   /* ---- toolbar filter: tinggi kontrol seragam ---- */
   .fb{@apply mb-3 flex flex-wrap items-center gap-2}
-  .seg{@apply flex h-11 basis-full gap-0.5 rounded-lg bg-track p-0.5 md:basis-auto compact:h-9}
-  .seg button{@apply min-w-0 flex-auto cursor-pointer truncate rounded-md px-2.5 text-[13px] font-semibold text-mut transition-colors hover:text-tx md:flex-none md:px-3.5}
+  .seg{@apply flex h-11 min-w-0 basis-full gap-0.5 rounded-lg bg-track p-0.5 md:basis-auto compact:h-9}
+  .seg button{@apply min-w-0 flex-auto cursor-pointer truncate rounded-md px-1.5 text-[13px] max-[380px]:px-1 max-[380px]:text-xs font-semibold text-mut transition-colors hover:text-tx md:flex-none md:px-3.5}
   .seg button[aria-pressed=true]{@apply bg-cd text-tx shadow-[0_1px_2px_rgb(16_24_40/.12)]}
-  .fchips{@apply flex basis-full flex-nowrap gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden} .fchips .chip{@apply flex-none}
-  .fs{@apply h-11 min-h-0! min-w-0 flex-[1_1_40%] py-0! md:flex-[0_0_12rem] compact:h-9}
+  .fchips{@apply flex basis-full flex-nowrap gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden} .fchips .chip{@apply max-w-[min(100%,18rem)] flex-none truncate}
+  .fs{@apply h-11 min-h-0! min-w-0 flex-[1_1_8.75rem] py-0! md:flex-[0_0_11rem] compact:h-9}
   .fs[data-on=true]{@apply border-pri bg-pbg font-medium text-pri}
-  .fi{@apply relative flex h-11 min-w-0 flex-[1_1_55%] items-center rounded-lg border border-bd2 bg-cd shadow-(--sh1) transition-[border-color,box-shadow] focus-within:border-pri focus-within:ring-3 focus-within:ring-pri/15 md:flex-[0_1_20rem] compact:h-9}
+  .fi{@apply relative flex h-11 min-w-0 flex-[1_1_9rem] items-center rounded-lg border border-bd2 bg-cd shadow-(--sh1) transition-[border-color,box-shadow] focus-within:border-pri focus-within:ring-3 focus-within:ring-pri/15 md:flex-[1_1_10rem] md:max-w-80 compact:h-9}
   .fi>svg{@apply pointer-events-none absolute left-3 size-4 text-mut}
   .fi input{@apply size-full min-h-0! rounded-lg border-0! bg-transparent py-0! pr-3 pl-9! shadow-none ring-0! outline-none} .fi.has input{@apply pr-10}
   .fi>button{@apply absolute right-1 grid size-9 cursor-pointer place-items-center rounded-md text-mut hover:bg-bg hover:text-tx compact:size-7} .fi>button svg{@apply size-4}
@@ -139,6 +146,8 @@
   /* ---- tab sekunder (Pengaturan) ---- */
   .tabs{@apply mb-4 border-b border-bd}
   .tabs .fchips{@apply gap-0 py-0 md:gap-1}
+  /* HP: tepi kanan memudar sebagai tanda menu bisa digeser (ruang ekstra di ujung agar tab terakhir tetap utuh) */
+  @media (max-width:767.98px){.tabs .fchips{padding-right:28px;mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}}
   .tabs .chip{@apply -mb-px min-h-11 rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 text-mut hover:bg-transparent hover:text-tx compact:min-h-10}
   .tabs .chip.on{@apply border-pri bg-transparent text-pri}
 

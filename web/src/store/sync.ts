@@ -5,20 +5,24 @@ import { fixEntry, legacyEntry, normalize, validEntry } from "../domain/config.t
 import { alerts, me } from "../domain/derive.ts";
 import { D, R, S, emit, save } from "./state.ts";
 import { toast } from "./ui.ts";
+import { NET, backoff } from "../lib/net.ts";
 
 export function notifyCheck() {
   const p = me(); if (!p || (R.db && !R.cfgRemote && !R.ready)) return;
   const l = alerts(p.role === "pic" ? p.id : ""), keys = l.map((a) => a.k), fresh = keys.filter((k) => !S.seen || !S.seen.has(k));
-  if (fresh.length) { const first = l.find((a) => a.k === fresh[0])!; toast(fresh.length > 1 ? `${fresh.length} peringatan deadline. Cek Beranda/Monitor.` : first.text); try { navigator.vibrate(80); } catch { /* tidak didukung */ } }
+  if (fresh.length) { const first = l.find((a) => a.k === fresh[0])!; toast(fresh.length > 1 ? `${fresh.length} peringatan deadline. Cek Beranda/Monitor.` : first.text); try { if ((navigator as any).userActivation?.hasBeenActive !== false) navigator.vibrate(80); } catch { /* tidak didukung */ } }
   S.seen = new Set([...(S.seen || []), ...keys]);
 }
 
 const clean = (e: Entry) => { const o = Object.assign({}, e); delete o.s; return o; };
 export function chunks<T>(list: T[], size = 140000) { const out: T[][] = [[]]; let n = 0; list.forEach((x) => { const l = JSON.stringify(x).length * 2; if (n + l > size && out[out.length - 1].length) { out.push([]); n = 0; } out[out.length - 1].push(x); n += l; }); return out; }
-let flushing = false, again = false;
+let flushing = false, again = false, fTry = 0, fTimer: ReturnType<typeof setTimeout> | 0 = 0;
+/* gagal kirim (jaringan/server): coba lagi dengan jeda bertahap 1s→60s. Ditolak izin (invalid_argument) tidak diulang. Online kembali = langsung coba. */
+function retryFlush() { if (fTimer) return; fTimer = setTimeout(() => { fTimer = 0; flush(); }, backoff(fTry++)); }
+export function syncNow() { fTry = 0; if (fTimer) { clearTimeout(fTimer); fTimer = 0; } flush(); retryUploads(); }
 /* riwayat hanya ditambah: baca dokumen yang ada, gabungkan, baru simpan */
 export async function flush(): Promise<void> {
-  if (!R.db || !R.cfgSeen) return; if (flushing) { again = true; return; } flushing = true;
+  if (!R.db || !R.cfgSeen || !NET.online) return; if (flushing) { again = true; return; } flushing = true; let failed = false;
   try {
     const key = (e: Entry) => `${ymd(e.t)}_${(e.pic || "x").replace(/[^\w]/g, "")}`;
     for (const k of [...new Set(D.log.filter((e) => !e.s).map(key))]) {
@@ -32,17 +36,24 @@ export async function flush(): Promise<void> {
       }
       R.blocked = false; save();
     }
-  } catch (e: any) { if (e && e.code === "invalid_argument") R.blocked = true; }
-  flushing = false; emit(); if (again) { again = false; flush(); }
+    fTry = 0;
+  } catch (e: any) { if (e && e.code === "invalid_argument") R.blocked = true; else failed = true; }
+  flushing = false; emit(); if (failed) retryFlush(); if (again) { again = false; flush(); }
 }
-const upQ: Record<string, Promise<void>> = {};
+const upQ: Record<string, Promise<void>> = {}, upFail = new Map<string, number>(), upT: Record<string, ReturnType<typeof setTimeout>> = {};
+function retryUploads() { [...upFail.keys()].forEach((a) => { clearTimeout(upT[a]); delete upT[a]; uploadArea(a); }); }
 export function uploadArea(a: string): Promise<void> {
   if (!R.db || !/^[A-Z0-9]{1,8}$/.test(a)) return Promise.resolve();
   const run = async () => {
+    if (!NET.online) { upFail.set(a, upFail.get(a) || 0); return; } /* menunggu online; syncNow() mengulang */
     try {
       const upd = D.rackUpd[a] || 1, list = Object.entries(D.racks).filter(([, r]) => r.area === a); D.rackUpd[a] = upd;
       const parts = chunks(list); for (let i = 0; i < parts.length; i++) await R.db.doc(`so_racks/${a}_${i}`).set({ area: a, i, n: parts.length, upd, racks: Object.fromEntries(parts[i]) });
-    } catch (e: any) { if (e && e.code === "invalid_argument") R.blocked = true; else toast(`Data rak area ${a} belum terkirim`); }
+      upFail.delete(a);
+    } catch (e: any) {
+      if (e && e.code === "invalid_argument") R.blocked = true;
+      else { const n = (upFail.get(a) || 0) + 1; upFail.set(a, n); if (n === 1) toast(`Data rak area ${a} belum terkirim, dicoba lagi otomatis`); if (n <= 6 && !upT[a]) upT[a] = setTimeout(() => { delete upT[a]; uploadArea(a); }, backoff(n)); }
+    }
   };
   return (upQ[a] = (upQ[a] || Promise.resolve()).then(run));
 }

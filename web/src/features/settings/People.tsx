@@ -20,7 +20,7 @@ export function UserManagement() {
         <Btn cls="w-full md:w-auto" onClick={() => editPic("")}>+ Tambah pengguna</Btn>
       </div>
       <div className="cd flush">
-        <Table cols="minmax(150px,1.3fr) 100px minmax(130px,1.6fr) 70px 90px 84px" head={["Nama", "Role", "Area", "PIN", "Akun", "Status"]}>
+        <Table cols="minmax(120px,1.3fr) 84px minmax(100px,1.6fr) 52px 76px 78px" head={["Nama", "Role", "Area", "PIN", "Akun", "Status"]}>
           {list.map((p) => {
             const area = p.role === "pic" ? "Area " + (areasOf(p.id).join(", ") || "belum ada") : "Semua area";
             return (
@@ -50,7 +50,7 @@ export function PicManagement() {
         <Btn cls="w-full md:w-auto" onClick={() => editPic("", "pic")}>+ Tambah PIC</Btn>
       </div>
       <div className="cd flush">
-        <Table cols="minmax(130px,1.2fr) minmax(100px,1fr) 56px minmax(130px,1.4fr) 104px 72px" head={["PIC", "Area", ["Rak", "right"], "Progres", "Status", ""]}>
+        <Table cols="minmax(110px,1.2fr) minmax(72px,1fr) 44px minmax(110px,1.4fr) 92px 64px" head={["PIC", "Area", ["Rak", "right"], "Progres", "Status", ""]}>
           {pics.map((p) => {
             const ar = areasOf(p.id), set = new Set(ar), n = racks.filter((r) => set.has(r.area)).length, r = statusOf(s, p.id);
             return (
@@ -60,7 +60,7 @@ export function PicManagement() {
                 <span className="dk right num">{n}</span>
                 <div className="sub"><span className="mut num"><span className="mo">Area {ar.join(", ") || "belum ada"} · {n} rak · </span>target {r.T}, selesai {r.A}</span><Bar a={r.A} b={r.T} cls="my-1!" /></div>
                 <span className="end"><Pill r={r} /></span>
-                <span className="sub"><Btn cls="s sm @min-[640px]:w-full" aria-label="Ubah PIC & area" onClick={() => editPic(p.id)}>Ubah</Btn></span>
+                <span className="sub justify-self-end @min-[640px]:justify-self-stretch"><Btn cls="s sm @min-[640px]:w-full" aria-label="Ubah PIC & area" onClick={() => editPic(p.id)}>Ubah</Btn></span>
               </div>
             );
           })}

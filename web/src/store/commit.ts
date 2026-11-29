@@ -24,7 +24,7 @@ export function commit(sec: string, mutate: (c: Conf) => string): Promise<boolea
       const h: Hist = { t: new Date().toISOString(), by, sec, text };
       if (R.db) { await R.db.doc("so_cfg/main").set(next); R.cfgRemote = true; try { await R.db.collection("so_hist").add(h); } catch { D.hist.unshift(h); toast("Tersimpan, tetapi histori belum terkirim"); } }
       else { D.hist.unshift(h); if (D.hist.length > 500) D.hist.length = 500; }
-      D.conf = next; emit(); save(); toast("Perubahan tersimpan"); return true;
+      D.conf = next; emit(); save(true); toast("Perubahan tersimpan"); return true;
     } catch (e: any) { await info(e && e.code ? (e.code === "invalid_argument" ? "Perubahan ditolak. Akun ini harus pemilik atau Editor aplikasi." : "Gagal menyimpan. Periksa koneksi lalu coba lagi.") : e.message); return false; }
   };
   const r = chain.then(run, run); chain = r; return r;

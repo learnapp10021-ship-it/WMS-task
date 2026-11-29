@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { fdt } from "../lib/util.ts";
 import { build, type AdjFile } from "../domain/adjust.ts";
 import { activePics, cycle, dq, doneList, hasDif, pname, primary, role } from "../domain/derive.ts";
 import { S, repaint } from "../store/state.ts";
-import { copyAdj, dlAdj } from "../store/files.ts";
+import { copyAdj, dlAdj, warmXlsx } from "../store/files.ts";
 import { Btn, Card, Empty, FilterBar, FilterSelect, Note, Seg, Table } from "../components/ui.tsx";
 import { Icon } from "../components/icons.tsx";
+import { VirtualList } from "../components/VirtualList.tsx";
 
 const PerSeg = () => <Seg label="Siklus" value={String(S.per)} onChange={(v) => { S.per = +v; repaint(); }} options={[["0", "Siklus ini"], ["1", "Siklus lalu"]]} />;
 /* siklus (kecuali jadwal "sekali") dan, untuk Admin/Supervisor, filter PIC dalam satu toolbar.
@@ -15,17 +16,16 @@ function ResultFilters() {
   return <FilterBar label="Filter hasil">{!once && <PerSeg />}{withPic && <FilterSelect label="Filter PIC" value={S.hpic} onChange={(v) => { S.hpic = v; repaint(); }} list={[["", "Semua PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])]} />}</FilterBar>;
 }
 
-const MAX = 80;
 export function Diff() {
   const l = doneList().filter(([, e]) => hasDif(e)).sort((a, b) => dq(b[1]) - dq(a[1]));
   if (!l.length) return <><ResultFilters /><div className="cd"><Empty icon="check" title="Belum ada rak dengan selisih." /></div></>;
   return (
     <>
       <ResultFilters />
-      <div className="mut mb-2">{l.length} rak dengan selisih (terbesar di atas){l.length > MAX ? ` · menampilkan ${MAX} pertama` : ""}</div>
-      {l.slice(0, MAX).map(([c, e]) => (
-        <Card flush key={c} title={<span className="flex flex-wrap items-center gap-2">{c}<span className="tg">{e.type === "item" ? "Item" : "Stock"}</span></span>} desc={`${pname(e.pic) || e.name} · ${fdt(e.t)}`} actions={<span className="tg w num">Selisih {dq(e)} pcs</span>}>
-          <Table cols="minmax(0,2fr) minmax(0,1fr) 72px 72px 72px" head={["Item", "Kode", ["Sistem", "right"], ["Aktual", "right"], ["Selisih", "right"]]}>
+      <div className="mut mb-2">{l.length} rak dengan selisih (terbesar di atas)</div>
+      <VirtualList items={l} keyOf={([c]) => c} est={150} row={([c, e]) => (
+        <Card flush title={<span className="flex flex-wrap items-center gap-2">{c}<span className="tg">{e.type === "item" ? "Item" : "Stock"}</span></span>} desc={`${pname(e.pic) || e.name} · ${fdt(e.t)}`} actions={<span className="tg w num">Selisih {dq(e)} pcs</span>}>
+          <Table cols="minmax(0,2fr) minmax(0,1fr) 84px 84px 84px" head={["Item", "Kode", ["Sistem", "right"], ["Aktual", "right"], ["Selisih", "right"]]}>
             {e.rows.filter((x) => x.act !== x.sys || x.x).map((x, i) => {
               const d = x.act - x.sys, txt = (d > 0 ? "+" : "") + d;
               return (
@@ -40,12 +40,13 @@ export function Diff() {
             })}
           </Table>
         </Card>
-      ))}
+      )} />
     </>
   );
 }
 export function Results() {
   const [copy, setCopy] = useState("");
+  useEffect(warmXlsx, []);
   const b = build(), per = cycle(S.per);
   if (!b.cs && !b.ci) return <><ResultFilters /><div className="cd"><Empty icon="file" title="Belum ada rak yang selesai SO pada siklus ini.">File adjustment muncul setelah ada rak yang disimpan.</Empty></div></>;
   const file = (k: AdjFile, t: string, d: string, n: number, cl: string) => (

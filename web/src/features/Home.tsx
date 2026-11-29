@@ -42,11 +42,13 @@ export function Home({ al }: { al: Alert[] }) {
             {areas.map((a) => {
               const x = mine(a), n = x.filter(([c]) => done[c]).length, m = areaObj(a)!.master;
               return (
-                <button type="button" className="rk pick gap-4! px-3.5! compact:px-4!" key={a} data-area={a} onClick={toTab("rak", a)}>
-                  <span className="w-16 flex-none font-semibold">Area {a}</span>
-                  <span className="min-w-0 flex-1"><Bar a={n} b={x.length} cls="my-1!" />{x.length > 0 && m > 0 && x.length !== m && <span className="block text-xs text-wa">Data WMS: {x.length} rak, master: {m} rak</span>}</span>
-                  <span className="mut num w-24 flex-none text-right">{x.length ? `${n}/${x.length} rak` : "belum ada data"}</span>
-                  <Icon name="right" className="size-4 text-mut" />
+                <button type="button" className="rk pick px-3.5! compact:px-4!" key={a} data-area={a} onClick={toTab("rak", a)}>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3"><b className="truncate">Area {a}</b><span className="mut num flex-none">{x.length ? `${n}/${x.length} rak` : "belum ada data"}</span></span>
+                    <Bar a={n} b={x.length} cls="mt-1.5! mb-0.5!" />
+                    {x.length > 0 && m > 0 && x.length !== m && <span className="block text-xs text-wa">Data WMS: {x.length} rak, master: {m} rak</span>}
+                  </span>
+                  <Icon name="right" className="size-4 flex-none text-mut" />
                 </button>
               );
             })}

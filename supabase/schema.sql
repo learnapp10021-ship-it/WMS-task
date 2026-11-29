@@ -17,3 +17,14 @@ create policy "baca master item"
   using (true);
 
 grant select on public.items_master to anon, authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------
+-- Indeks (aman dijalankan berulang). Aplikasi mengambil master per 1.000 baris diurutkan kode (memakai indeks
+-- primary key). Dua indeks di bawah disiapkan untuk pencarian sisi server dan sinkron bertahap bila tabel
+-- membesar (puluhan ribu baris); tidak mengubah perilaku aplikasi saat ini.
+-- ---------------------------------------------------------------------------------------------------------
+create extension if not exists pg_trgm with schema extensions;
+create index if not exists items_master_name_trgm on public.items_master using gin (name extensions.gin_trgm_ops);
+create index if not exists items_master_code_trgm on public.items_master using gin (code extensions.gin_trgm_ops);
+create index if not exists items_master_updated_at_idx on public.items_master (updated_at);
+

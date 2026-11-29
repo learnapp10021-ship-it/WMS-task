@@ -99,3 +99,9 @@ Catatan hipotesis yang **tidak terbukti**: kunci `__proto__` di `racks` pada `no
 - API host `window.claude` (db/user/downloads) tidak tersedia di sandbox: sinkronisasi remote, penautan akun, dan unduhan lewat host **tidak teruji**.
 - Smoke e2e dijalankan sekali di Chrome headless Linux (390×844). CDN SheetJS di-stub: alur dan mekanisme unduh teruji, isi file xlsx **tidak**. Belum dicoba di iOS Safari / Android WebView (unduhan lewat anchor `download` di iOS lama tidak dijamin).
 - Repo GitHub tidak bisa di-push dari sesi ini (akses baca saja). Hasil diserahkan sebagai file dan patch.
+
+## Performa (lihat docs/PERFORMANCE.md)
+Cache turunan, save digabung, daftar virtual, debounce, code splitting, SheetJS lazy, retry/offline, ErrorBoundary, Service Worker. Tes: `npm run test:ui`, `npm run test:perf`, `npm run bench`.
+
+## Deploy Vercel + Supabase
+Lihat docs/DEPLOY_VERCEL_SUPABASE.md. Koneksi dibuat dari env saat build (`web/scripts/gen-config.mjs`); di Vercel data SO masih lokal per perangkat (hanya master item dari Supabase).

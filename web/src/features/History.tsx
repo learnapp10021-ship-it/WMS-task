@@ -1,10 +1,12 @@
+import { useEffect } from "react";
 import { fdt } from "../lib/util.ts";
 import { entries, pname } from "../domain/derive.ts";
-import { dlHist, dlWork, histList } from "../store/files.ts";
+import { dlHist, dlWork, histList, warmXlsx } from "../store/files.ts";
 import { Btn, Card, Table } from "../components/ui.tsx";
 import { activity, outcome } from "./Monitor.tsx";
 
 export function History() {
+  useEffect(warmXlsx, []);
   const h = histList(), w = activity(60);
   return (
     <>

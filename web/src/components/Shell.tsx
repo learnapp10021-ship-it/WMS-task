@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { VirtualList } from "./VirtualList.tsx";
 import type { Role } from "../lib/types.ts";
 import { ROLE } from "../domain/config.ts";
 import { identity } from "../domain/derive.ts";
@@ -7,6 +8,7 @@ import { ini } from "../lib/util.ts";
 import { exitDemo, resetDemo } from "../store/demo.ts";
 import { closeSheet, logout } from "../store/rack.ts";
 import { UI } from "../store/ui.ts";
+import { NET } from "../lib/net.ts";
 import { Btn, SearchBox, run, useModal } from "./ui.tsx";
 import { Icon, Logo, type IconName } from "./icons.tsx";
 import { RackSheet } from "../features/RackSheet.tsx";
@@ -20,8 +22,8 @@ export const TABS: Record<Role, [IconName, string][]> = {
 export function Header() {
   const who = identity(), p = who.p, pend = D.log.filter((e) => !e.s).length;
   const local = !R.db && (R.connected || !(window as any).claude);
-  const net = DEMO ? "Demo" : !R.db ? (local ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
-  const dot = DEMO || local ? "bg-[#98a2b3]" : !R.db || pend ? "bg-[#f79009]" : "bg-[#17b26a]";
+  const net = DEMO ? "Demo" : !NET.online ? (pend ? `Offline · ${pend} hasil menunggu dikirim` : "Offline · data tersimpan di HP") : !R.db ? (local ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
+  const dot = !DEMO && !NET.online ? "bg-[#f79009]" : DEMO || local ? "bg-[#98a2b3]" : !R.db || pend ? "bg-[#f79009]" : "bg-[#17b26a]";
   /* layar login punya hero sendiri; bilah atas hanya muncul setelah masuk atau saat menunggu/ditolak */
   const login = !p && !who.wait && !who.block;
   if (login && !DEMO) return null;
@@ -181,21 +183,22 @@ function SheetPanel() {
 export function SheetHead({ title, sub }: { title: string; sub?: string }) {
   return <div className="sh-h"><div className="min-w-0"><h1 className="truncate">{title}</h1>{sub && <div className="mut">{sub}</div>}</div><Btn cls="s icon -mr-1" aria-label="Tutup" title="Tutup (Esc)" icon="x" onClick={closeSheet} /></div>;
 }
-/* Daftar item yang bisa dicari (nama atau kode); hanya 30 baris pertama yang dirender */
+/* Daftar item yang bisa dicari (nama atau kode). Penyaringan memakai indeks + useDeferredValue; daftar divirtualisasi, jadi ribuan item tetap ringan */
 function PickList({ list, onPick }: { list: [string, string][]; onPick: (code: string) => void }) {
-  const [q, setQ] = useState("");
-  const k = q.trim().toLowerCase(), hit = k ? list.filter(([c, n]) => c.toLowerCase().includes(k) || n.toLowerCase().includes(k)) : list;
+  const [q, setQ] = useState(""), dq = useDeferredValue(q); /* tanpa jeda tetap: penyaringan berindeks murah; React menunda render daftar bila pengguna masih mengetik */
+  const low = useMemo(() => list.map(([c, n]) => (c + "\n" + n).toLowerCase()), [list]); /* indeks huruf kecil: sekali per daftar, bukan per ketikan */
+  const k = dq.trim().toLowerCase(), hit = useMemo(() => (k ? list.filter((_, i) => low[i].includes(k)) : list), [list, low, k]);
   return (
     <>
       <div className="flex"><SearchBox id="pickq" autoFocus label="Cari nama atau kode item" placeholder="Cari nama atau kode item" value={q} onChange={setQ} /></div>
-      <div className="mut mt-2 mb-1.5">{hit.length} item{hit.length > 30 ? " (30 pertama, ketik untuk mempersempit)" : ""}</div>
+      <div className="mut mt-2 mb-1.5">{hit.length} item</div>
       <div className="max-h-[40dvh] overflow-auto rounded-lg border border-bd" id="picklist">
-        {hit.slice(0, 30).map(([c, n]) => (
-          <button type="button" key={c} className="rk pick" data-pick={c} onClick={() => onPick(c)}>
+        <VirtualList items={hit} keyOf={([c]) => c} est={52} overscan={300} row={([c, n]) => (
+          <button type="button" className="rk pick" data-pick={c} onClick={() => onPick(c)}>
             <span className="min-w-0 flex-1"><b className="block truncate">{n}</b><span className="mut">Kode Item {c}</span></span>
             <Icon name="plus" className="size-4 text-mut" />
           </button>
-        ))}
+        )} />
         {!hit.length && <div className="mut p-3">Tidak ada yang cocok. Ketuk "Ketik kode manual" kalau barangnya belum ada di daftar.</div>}
       </div>
     </>

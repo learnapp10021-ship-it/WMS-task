@@ -17,7 +17,7 @@ const HOST = `(()=>{const S=window.__db={},subs=[];const snapD=p=>({exists:p in 
  window.claude={use:async k=>k==="db"?db:k==="user"?user:null}})()`;
 
 async function scenario(browser, isNew, host) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true, timezoneId: "Asia/Jakarta", locale: "id-ID" });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true, timezoneId: "Asia/Jakarta", locale: "id-ID", serviceWorkers: "block" });
   const p = await ctx.newPage(), errors = [], snaps = {}; p.setDefaultTimeout(8000);
   p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   await p.clock.setFixedTime(new Date("2026-11-28T12:00:00+07:00"));
@@ -44,7 +44,9 @@ async function scenario(browser, isNew, host) {
   };
   const setMenu = (t) => (isNew ? p.locator('[aria-label="Menu pengaturan"]').getByRole("button", { name: t, exact: true }).click().then(wait) : btn(new RegExp("^" + t + "$"), "main >> .chips >> nth=0"));
   const norm = (s) => s.replace(/p_(?!wirja|dede|darto|trsmadi|saefurrohman|rosadi|encup|syaiful|kelik|saepulloh|nopian)[a-z0-9]{8,}/g, "p_NEW").replace(/"s[a-z0-9]{8,}"/g, '"sNEW"').replace(/\bs[a-z0-9]{10,}\b/g, "sNEW");
-  const data = async (k) => { const d = await p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3"))); delete d.dev; d.log.forEach((e) => (e.id = "ID")); const x = { d, db: host ? await p.evaluate(() => { const o = {}; Object.entries(window.__db).forEach(([key, v]) => { const c = structuredClone(v); (c.entries || []).forEach((e) => (e.id = "ID")); o[key.replace(/^(so_log\/\d{4}-\d\d-\d\d_[^_]+(?:_[a-z]+)*)_[a-z0-9]{10,}_/, "$1_DEV_")] = c; }); return o; }) : null }; snaps[k] = JSON.parse(norm(JSON.stringify(x))); };
+  /* versi baru menulis localStorage dengan jeda 300 ms dan menyaring daftar dengan jeda 150 ms */
+  const settle = () => (isNew ? p.waitForTimeout(450) : null);
+  const data = async (k) => { await settle(); const d = await p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3"))); delete d.dev; d.log.forEach((e) => (e.id = "ID")); const x = { d, db: host ? await p.evaluate(() => { const o = {}; Object.entries(window.__db).forEach(([key, v]) => { const c = structuredClone(v); (c.entries || []).forEach((e) => (e.id = "ID")); o[key.replace(/^(so_log\/\d{4}-\d\d-\d\d_[^_]+(?:_[a-z]+)*)_[a-z0-9]{10,}_/, "$1_DEV_")] = c; }); return o; }) : null }; snaps[k] = JSON.parse(norm(JSON.stringify(x))); };
   /* fakta tampilan: kode rak, persen, jumlah baris file, dan pesan hasil import (tidak bergantung tata letak) */
   const view = async (k) => {
     const t = (await p.locator("main").innerText()).replace(/\s+/g, " "), all = (re) => [...new Set(t.match(re) || [])].sort();
@@ -73,7 +75,7 @@ async function scenario(browser, isNew, host) {
   await sub("Riwayat"); await view("settings-history"); await file("Unduh riwayat perubahan (Excel)");
   /* PIC */
   await logout(); await login("wirja"); await view("home"); await nav("Rak"); await view("racks");
-  await p.fill("#q", "elbow"); await wait(); await view("search"); await p.fill("#q", "");
+  await p.fill("#q", "elbow"); await wait(); await settle(); await view("search"); await p.fill("#q", "");
   await btn(/A1-01-A/, "main"); await p.fill("#a0", "-1"); await btn("Simpan hasil rak ini", "#shc"); await p.fill("#a0", "1200"); await btn("Tambah", "#shc"); assert.equal(await p.inputValue("#a0"), "1201"); await btn("Simpan hasil rak ini", "#shc");
   await btn("Mulai SO", "body"); await btn(/Barang lain/, "#shc"); if (isNew) { await btn("Ketik kode manual", "#dlgc"); } await p.fill("#dlgi", "999"); await p.keyboard.press("Enter"); await wait(); await p.fill("#a1", "3"); await btn("Simpan hasil rak ini", "#shc"); await yes(); /* kosong = 0 */ await yes(); /* info tipe Item */
   await btn(/Semua Sesuai|Rak kosong/, "#shc"); await p.keyboard.press("Escape"); await wait();
@@ -96,8 +98,8 @@ async function scenario(browser, isNew, host) {
   await p.locator("main button.rk", { hasText: /^Admin/ }).click(); await wait(); await btn("Nonaktifkan", "#shc"); await btn("Tutup", "#shc");
   /* PIN */
   await logout();
-  if (!host) { await login("Budi", "9999"); snaps.pinWrong = await p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3")).who); await login("Budi", "1234"); } else await login("Budi");
-  snaps.pinIn = norm(await p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3")).who)); await view("budi");
+  if (!host) { await login("Budi", "9999"); await settle(); snaps.pinWrong = await p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3")).who); await login("Budi", "1234"); } else await login("Budi");
+  await settle(); snaps.pinIn = norm(await p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3")).who)); await view("budi");
   await p.reload(); await p.waitForTimeout(200); await view("reload"); await data("final");
 
   if (isNew && !host) { /* halaman baru */

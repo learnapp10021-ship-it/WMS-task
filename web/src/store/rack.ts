@@ -1,6 +1,6 @@
 /* Login dan alur hitung rak */
 import type { Entry, Item } from "../lib/types.ts";
-import { clone, hashPin, rid } from "../lib/util.ts";
+import { clone, hashPin, rid, nat } from "../lib/util.ts";
 import { allRacks, canWork, curDone, cycle, me, mine, person } from "../domain/derive.ts";
 import { D, R, S, emit, repaint, save, type Sheet } from "./state.ts";
 import { ask, info, toast } from "./ui.ts";
@@ -40,7 +40,7 @@ export const same = (n: number) => setVal(n, +sheet()!.items[n].q || 0);
 export function setType(t: "stock" | "item") { sheet()!.type = t; repaint(); }
 export function addLog(e: Partial<Entry> & Pick<Entry, "a" | "rack" | "area" | "rows">) {
   const p = me()!; const full = Object.assign({ id: D.dev + "-" + rid(), t: new Date().toISOString(), pic: p.id, name: p.name, s: 0 }, e) as Entry;
-  D.log.push(full); emit(); save(); flush(); return full;
+  D.log.push(full); emit(); save(true); flush(); return full;
 }
 export async function finishRack(auto: boolean) {
   const sh = sheet(); if (!sh) return; const c = sh.c;
@@ -67,7 +67,7 @@ export function knownItems(skip: Set<string>): [string, string][] {
   M.items.forEach(([c, n]) => m.set(c, n));
   Object.entries(D.names).forEach(([c, n]) => { if (c && n && !m.has(c)) m.set(c, n); });
   Object.values(D.racks).forEach((r) => (r.items || []).forEach((i) => { if (i.s && !m.has(i.s)) m.set(i.s, i.n || i.s); }));
-  return [...m.entries()].filter(([c]) => !skip.has(c)).sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true }));
+  return [...m.entries()].filter(([c]) => !skip.has(c)).sort((a, b) => nat(a[1], b[1])); /* urutan sama dengan localeCompare numerik, jauh lebih cepat untuk ribuan item */
 }
 export async function addItem() {
   const sh = sheet(); if (!sh) return;

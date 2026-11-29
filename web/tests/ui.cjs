@@ -10,7 +10,7 @@ const CSV = "Rak,Area,Kode Item,Nama Item,Onhand\nA1-09-A,A1,111,Pipa Uji,5\nA2-
 (async () => {
   const browser = await chromium.launch(); let n = 0;
   for (const [sz, w, h] of [["hp", 390, 760], ["desktop", 1366, 700]]) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 800, locale: "id-ID", timezoneId: "Asia/Jakarta" });
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 800, locale: "id-ID", timezoneId: "Asia/Jakarta", serviceWorkers: "block" });
     const p = await ctx.newPage(), errs = []; p.setDefaultTimeout(6000);
     p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED/.test(m.text())) errs.push(m.text()); });
     await p.route("**/*", (r) => (r.request().url() === "https://app.test/" ? r.fulfill({ contentType: "text/html", body: HTML }) : r.abort()));

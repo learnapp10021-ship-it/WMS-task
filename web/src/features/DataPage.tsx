@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { role } from "../domain/derive.ts";
 import { DEMO, S, repaint } from "../store/state.ts";
 import { backup, fileIn, paste, restore, resync, wipe } from "../store/data.ts";
+import { warmXlsx } from "../store/files.ts";
 import { Btn, Card, Note } from "../components/ui.tsx";
 import { Icon } from "../components/icons.tsx";
 import { M, loadMaster } from "../store/master.ts";
@@ -33,6 +34,7 @@ function DropZone({ id, accept, aria, onFile }: { id: string; accept: string; ar
   );
 }
 export function DataPage() {
+  useEffect(warmXlsx, []);
   const busy = S.msg === "Memproses file…";
   return (
     <div className="cols">

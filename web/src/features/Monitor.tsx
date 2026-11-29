@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import type { Alert, Entry } from "../lib/types.ts";
 import { fdt, nat } from "../lib/util.ts";
 import { ST } from "../domain/config.ts";
 import { activePics, allRacks, areasOf, conf, dq, entries, hasDif, owner, pname, primary, remain, summary } from "../domain/derive.ts";
 import { S, repaint } from "../store/state.ts";
+import { VirtualList } from "../components/VirtualList.tsx";
 import { Alerts, Bar, Card, Chip, ChipRow, Empty, FilterBar, FilterSelect, Note, Pill, SearchBox, Seg, Stats, Table } from "../components/ui.tsx";
 
 /* hasil satu entri riwayat: teks dan warna */
@@ -20,13 +21,12 @@ export function EntryLine({ e }: { e: Entry; key?: string }) {
 }
 export const activity = (limit: number) => entries().slice(-limit).reverse();
 
-const MAX = 150;
 /* Tugas rak: status tiap rak pada periode jadwal terpilih (hanya baca) */
 function Tasks({ scheduleId }: { scheduleId: string }) {
-  const [filter, setFilter] = useState("todo"), [pic, setPic] = useState(""), [q, setQ] = useState("");
+  const [filter, setFilter] = useState("todo"), [pic, setPic] = useState(""), [q, setQ] = useState(""), find = useDeferredValue(q).toLowerCase(); /* kotak cari tetap responsif, daftar menyusul */
   const s = conf().sched.find((x) => x.id === scheduleId)!, { done, rows } = summary(s), inScope = new Set(rows.map((x) => x.p.id));
   const list = Object.entries(allRacks()).map(([c, r]) => ({ c, area: r.area, who: owner(r.area), d: done[c]?.e }))
-    .filter((t) => t.who && inScope.has(t.who.id) && (!pic || t.who.id === pic) && (!q || t.c.toLowerCase().includes(q.toLowerCase())))
+    .filter((t) => t.who && inScope.has(t.who.id) && (!pic || t.who.id === pic) && (!find || t.c.toLowerCase().includes(find)))
     .sort((a, b) => nat(a.c, b.c));
   const match = { todo: list.filter((t) => !t.d), done: list.filter((t) => t.d), diff: list.filter((t) => t.d && hasDif(t.d)) } as Record<string, typeof list>;
   const shown = match[filter];
@@ -38,19 +38,18 @@ function Tasks({ scheduleId }: { scheduleId: string }) {
         <SearchBox placeholder="Cari kode rak" label="Cari tugas rak" value={q} onChange={setQ} />
       </FilterBar>
       <div className="cd flush" id="tasks">
-        <Table cols="minmax(110px,1fr) 130px 64px minmax(90px,1fr) minmax(170px,1.5fr)" head={["Rak", "Status", "Area", "PIC", "Dikerjakan"]}>
-          {shown.slice(0, MAX).map((t) => (
-            <div className="it tr" key={t.c}>
+        <Table cols="minmax(100px,1fr) 130px 56px minmax(90px,1fr) minmax(150px,1.5fr)" head={["Rak", "Status", "Area", "PIC", "Dikerjakan"]}>
+          <VirtualList key={`${filter}|${pic}|${find}`} items={shown} keyOf={(t) => t.c} est={52} row={(t) => (
+            <div className="tr">
               <b className="truncate">{t.c}</b>
               <span className="end"><span className={`tg ${t.d ? (hasDif(t.d) ? "w" : "ok") : ""}`}>{t.d ? (hasDif(t.d) ? `Selisih ${dq(t.d)} pcs` : "Selesai") : "Belum SO"}</span></span>
               <span className="dk">{t.area}</span>
               <span className="dk truncate">{t.who!.name}</span>
-              <span className="sub mut"><span className="mo">Area {t.area} · {t.who!.name}{t.d ? " · " : ""}</span>{t.d ? `${fdt(t.d.t)} oleh ${pname(t.d.pic) || t.d.name}` : ""}</span>
+              <span className="sub mut"><span className="mo">Area {t.area} · {t.who!.name}{t.d ? " · " : ""}</span>{t.d ? `${fdt(t.d.t)} oleh ${pname(t.d.pic) || t.d.name}` : <span className="hidden @min-[640px]:inline">–</span>}</span>
             </div>
-          ))}
+          )} />
         </Table>
         {!shown.length && <Empty icon="rak" title="Tidak ada rak pada filter ini." />}
-        {shown.length > MAX && <div className="mut border-t border-bd px-4 py-2.5">Menampilkan {MAX} dari {shown.length} rak. Persempit dengan filter.</div>}
       </div>
     </>
   );
