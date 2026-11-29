@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { useDebounced } from "../lib/hooks.ts";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { VirtualList } from "./VirtualList.tsx";
 import type { Role } from "../lib/types.ts";
 import { ROLE } from "../domain/config.ts";
@@ -186,9 +185,9 @@ export function SheetHost() {
 export function SheetHead({ title, sub }: { title: string; sub?: string }) {
   return <div className="r mb-1.5"><div><h1 className="m-0!">{title}</h1>{sub && <div className="mut">{sub}</div>}</div><Btn cls="s sm f0" onClick={closeSheet}>Tutup</Btn></div>;
 }
-/* Daftar item yang bisa dicari (nama atau kode). Pencarian di-debounce; daftar divirtualisasi, jadi ribuan item tetap ringan */
+/* Daftar item yang bisa dicari (nama atau kode). Penyaringan memakai indeks + useDeferredValue; daftar divirtualisasi, jadi ribuan item tetap ringan */
 function PickList({ list, onPick }: { list: [string, string][]; onPick: (code: string) => void }) {
-  const [q, setQ] = useState(""), dq = useDebounced(q, 160);
+  const [q, setQ] = useState(""), dq = useDeferredValue(q); /* tanpa jeda tetap: penyaringan berindeks murah; React menunda render daftar bila pengguna masih mengetik */
   const low = useMemo(() => list.map(([c, n]) => (c + "\n" + n).toLowerCase()), [list]); /* indeks huruf kecil: sekali per daftar, bukan per ketikan */
   const k = dq.trim().toLowerCase(), hit = useMemo(() => (k ? list.filter((_, i) => low[i].includes(k)) : list), [list, low, k]);
   return (

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useSyncExternalStore } from "react";
+import { Suspense, lazy, useEffect, useSyncExternalStore, type ComponentType } from "react";
 import { alerts, curDone, identity, mine } from "./domain/derive.ts";
 import { S, emit, getVersion, subscribe } from "./store/state.ts";
 import { startSO } from "./store/rack.ts";
@@ -11,17 +11,25 @@ import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 
 /* Code splitting: halaman yang tidak dibuka saat start dimuat terpisah (muat awal lebih kecil). Home, Racks, dan Login tetap di bundel utama.
    Setelah layar pertama tampil, potongan lain diunduh saat browser menganggur supaya pindah tab tetap instan. */
-const imp = { mon: () => import("./features/Monitor.tsx"), dash: () => import("./features/Dashboard.tsx"), res: () => import("./features/Results.tsx"), hist: () => import("./features/History.tsx"), data: () => import("./features/DataPage.tsx"), set: () => import("./features/settings/Settings.tsx") };
-const Monitor = lazy(() => imp.mon().then((m) => ({ default: m.Monitor })));
-const Dashboard = lazy(() => imp.dash().then((m) => ({ default: m.Dashboard })));
-const Diff = lazy(() => imp.res().then((m) => ({ default: m.Diff })));
-const Results = lazy(() => imp.res().then((m) => ({ default: m.Results })));
-const History = lazy(() => imp.hist().then((m) => ({ default: m.History })));
-const DataPage = lazy(() => imp.data().then((m) => ({ default: m.DataPage })));
-const Settings = lazy(() => imp.set().then((m) => ({ default: m.Settings })));
+/* lazyPage: seperti React.lazy, tetapi setelah modul termuat (mis. oleh warmPages saat idle) halaman dirender LANGSUNG tanpa Suspense.
+   Dengan React.lazy biasa, kunjungan pertama selalu menampilkan "Memuat…" dan React menahan konten ±300 ms walau file sudah ada. */
+function lazyPage(load: () => Promise<any>, pick: (m: any) => ComponentType<any>) {
+  let C: ComponentType<any> | null = null;
+  const get = () => load().then((m) => (C = pick(m)));
+  const L = lazy(() => get().then((c) => ({ default: c })));
+  const Page = (props: any) => (C ? <C {...props} /> : <L {...props} />);
+  Page.preload = get; return Page;
+}
+const Monitor = lazyPage(() => import("./features/Monitor.tsx"), (m) => m.Monitor);
+const Dashboard = lazyPage(() => import("./features/Dashboard.tsx"), (m) => m.Dashboard);
+const Diff = lazyPage(() => import("./features/Results.tsx"), (m) => m.Diff);
+const Results = lazyPage(() => import("./features/Results.tsx"), (m) => m.Results);
+const History = lazyPage(() => import("./features/History.tsx"), (m) => m.History);
+const DataPage = lazyPage(() => import("./features/DataPage.tsx"), (m) => m.DataPage);
+const Settings = lazyPage(() => import("./features/settings/Settings.tsx"), (m) => m.Settings);
 const idle = (f: () => void) => ((globalThis as any).requestIdleCallback || ((g: () => void) => setTimeout(g, 1500)))(f);
 let warmed = false;
-function warmPages() { if (warmed) return; warmed = true; idle(() => Object.values(imp).forEach((f) => f().catch(() => { warmed = false; }))); }
+function warmPages() { if (warmed) return; warmed = true; idle(() => [Monitor, Dashboard, Diff, Results, History, DataPage, Settings].forEach((pg) => pg.preload().catch(() => { warmed = false; }))); }
 const Loading = () => <div className="cd mut" role="status" aria-live="polite">Memuat…</div>;
 
 export function App() {

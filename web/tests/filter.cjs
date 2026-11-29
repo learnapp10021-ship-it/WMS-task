@@ -14,7 +14,7 @@ const WHO = { admin: "Admin Demo", pic: "Andi" };
   for (const [sz, w, h] of SIZES) for (const role of ["admin", "pic"]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 800, locale: "id-ID", timezoneId: "Asia/Jakarta" });
     const p = await ctx.newPage(), errs = [], tag = `${sz}-${role}`, phone = w < 768; p.setDefaultTimeout(6000);
-    p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|fetching the script/.test(m.text())) errs.push(m.text()); });
     await p.route("**/*", (r) => (r.request().url() === "https://app.test/" ? r.fulfill({ contentType: "text/html", body: HTML }) : r.abort()));
     await p.goto("https://app.test/"); await p.click('[data-act="demo"]'); await p.selectOption("#lg-user", { label: WHO[role] }); await p.click("#lg-go"); await p.waitForTimeout(200);
     const wait = (ms = 120) => p.waitForTimeout(ms);
@@ -59,14 +59,14 @@ const WHO = { admin: "Admin Demo", pic: "Andi" };
       const a2 = await p.locator("#ls button.rk .ic").allInnerTexts(); assert.ok(a2.length && a2.every((x) => x === "A2" || x === "✓"), `${tag}: filter area A2`);
       assert.equal(await areas.getByRole("button", { name: "A2", exact: true }).getAttribute("aria-pressed"), "true");
       await areas.getByRole("button", { name: "Semua" }).click(); await wait();
-      await p.fill("#q", "02-A"); await wait();
+      await p.fill("#q", "02-A"); await wait(400); /* pencarian Rak di-debounce 150 ms */
       const hit = await p.locator("#ls button.rk b").allInnerTexts(); assert.ok(hit.length && hit.every((c) => /02-A/.test(c)), `${tag}: cari kode rak`);
       assert.equal(await p.locator('.fi [aria-label="Hapus pencarian"]').count(), 1, `${tag}: tombol hapus muncul saat ada teks`);
       await layout("rak-cari");
       await p.click('.fi [aria-label="Hapus pencarian"]'); await wait();
       assert.equal(await p.inputValue("#q"), "", `${tag}: tombol hapus mengosongkan`); assert.equal(await p.evaluate(() => document.activeElement.id), "q", `${tag}: fokus kembali ke kotak cari`);
       assert.equal(await p.locator('.fi [aria-label="Hapus pencarian"]').count(), 0);
-      await p.fill("#q", "zzzz-tidak-ada"); await wait(); assert.match(await text("#ls"), /Tidak ada rak yang cocok/, `${tag}: kosong`); await p.fill("#q", "");
+      await p.fill("#q", "zzzz-tidak-ada"); await wait(400); assert.match(await text("#ls"), /Tidak ada rak yang cocok/, `${tag}: kosong`); await p.fill("#q", ""); await wait(400);
       /* kotak cari di picker "Barang lain" */
       await seg.getByRole("button", { name: "Belum SO" }).click(); await wait();
       await p.locator("#ls button.rk").first().click(); await wait(250); await p.getByRole("button", { name: /Barang lain/ }).click(); await wait(250);

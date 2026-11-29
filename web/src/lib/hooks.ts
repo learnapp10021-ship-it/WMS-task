@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 /* Input pencarian: teks di kotak langsung berubah (terasa instan), tetapi penyaringan/render berat baru jalan setelah jeda mengetik. */
-export function useDebouncedInput(committed: string, commit: (v: string) => void, ms = 220) {
+export function useDebouncedInput(committed: string, commit: (v: string) => void, ms = 150) {
   const [val, setVal] = useState(committed), t = useRef<ReturnType<typeof setTimeout> | 0>(0), last = useRef(committed);
   useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
   const onChange = (v: string) => { setVal(v); if (t.current) clearTimeout(t.current); t.current = setTimeout(() => { t.current = 0; last.current = v; commit(v); }, ms); };
