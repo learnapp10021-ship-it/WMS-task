@@ -41,3 +41,10 @@ Catatan:
 ## Bukti
 `tests/adjust.mjs`: contoh di atas + 6.000 rak acak (tipe Stock dan Item) dengan simulasi WMS (Tahap 1 → Tahap 2): stok akhir tiap item **selalu sama** dengan hitungan fisik; item sesuai tidak muncul di berkas mana pun; Tahap 1 berisi persis item WMS yang tidak ada fisiknya.
 `tests/parity.mjs` tetap membandingkan `build()` (Stock dan NOL) dengan HTML lama untuk skenario **tanpa** rak tipe Item (logika Stock tidak berubah).
+
+## Di panel isi rak (barang lain)
+- Menambah **+ Barang lain**: barang WMS yang kotaknya belum disentuh otomatis dianggap tidak ada di rak (fisik 0), diringkas dengan stok WMS sebagai acuan minus, dan cara koreksi menjadi **Item**. Barang yang sudah diisi atau dicentang tidak diubah.
+- **Masih ada** mengembalikan barang WMS (kotak kosong) dan barang itu tidak diringkas lagi. **Hapus** pada barang baru; bila tidak ada barang baru lagi, tampilan dan cara koreksi kembali seperti semula.
+- Sebelum menyimpan, muncul konfirmasi daftar barang WMS yang akan dikeluarkan.
+- Tombol **Semua Sesuai** tidak tampil selama ada barang baru.
+- Isi berkas tidak berubah: Tahap 1 tetap Qty 0. Tes: `node tests/swap-ui.cjs`.
