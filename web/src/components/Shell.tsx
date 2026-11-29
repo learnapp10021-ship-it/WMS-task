@@ -2,66 +2,61 @@ import { useEffect, useState } from "react";
 import type { Role } from "../lib/types.ts";
 import { ROLE } from "../domain/config.ts";
 import { identity } from "../domain/derive.ts";
-import { D, DEMO, R, S, emit, isWide, setNav } from "../store/state.ts";
+import { D, DEMO, R, S, isWide, repaint, setNav } from "../store/state.ts";
 import { ini } from "../lib/util.ts";
 import { exitDemo, resetDemo } from "../store/demo.ts";
 import { closeSheet, logout } from "../store/rack.ts";
 import { UI } from "../store/ui.ts";
-import { Btn, SearchBox, run } from "./ui.tsx";
+import { Btn, SearchBox, run, useModal } from "./ui.tsx";
+import { Icon, Logo, type IconName } from "./icons.tsx";
 import { RackSheet } from "../features/RackSheet.tsx";
 import { AreaSheet, DueSheet, PicSheet, RackCfgSheet } from "../features/settings/Sheets.tsx";
 
-const ICON: Record<string, string> = {
-  home: "M3 11l9-8 9 8M5 10v10h14V10", mon: "M4 20V10M10 20V4M16 20v-7M22 20H2", rak: "M4 3v18M20 3v18M4 9h16M4 17h16", sel: "M12 3l10 18H2zM12 10v5M12 18v.1",
-  adj: "M12 3v12m-5-5l5 5 5-5M4 21h16", data: "M12 16V4m-5 5l5-5 5 5M4 20h16", hist: "M21 12a9 9 0 11-18 0 9 9 0 0118 0zM12 7v5l4 2",
-  set: "M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M18 6a2 2 0 11-4 0 2 2 0 014 0zM10 12a2 2 0 11-4 0 2 2 0 014 0zM20 18a2 2 0 11-4 0 2 2 0 014 0z",
-  dash: "M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z",
-};
-export const TABS: Record<Role, [string, string][]> = {
+export const TABS: Record<Role, [IconName, string][]> = {
   pic: [["home","Beranda"],["rak","Rak"],["adj","Hasil"],["data","Data"]],
   supervisor: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["hist","Riwayat"]],
   admin: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["data","Data"],["set","Pengaturan"]],
 };
-/* lebar kolom isi; header mengikuti agar judul sejajar dengan konten */
-export const colw = () => `mx-auto w-full max-w-[720px] ${S.tab === "dash" ? "lg:max-w-5xl" : ""}`;
 export function Header() {
   const who = identity(), p = who.p, pend = D.log.filter((e) => !e.s).length;
-  const net = DEMO ? "Demo" : !R.db ? (R.connected || !(window as any).claude ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
+  const local = !R.db && (R.connected || !(window as any).claude);
+  const net = DEMO ? "Demo" : !R.db ? (local ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
+  const dot = DEMO || local ? "bg-[#98a2b3]" : !R.db || pend ? "bg-[#f79009]" : "bg-[#17b26a]";
   /* layar login punya hero sendiri; bilah atas hanya muncul setelah masuk atau saat menunggu/ditolak */
   const login = !p && !who.wait && !who.block;
   if (login && !DEMO) return null;
   const title = p ? TABS[p.role].find((t) => t[0] === S.tab)?.[1] || "" : "SO Rak WMS";
   return (
-    <header id="ab" className="sticky top-[env(safe-area-inset-top,0px)] z-5 border-b border-bd bg-white shadow-[0_1px_0_rgba(16,24,40,.02),0_4px_12px_-8px_rgba(16,24,40,.12)]">
+    <header id="ab" className="sticky top-[env(safe-area-inset-top,0px)] z-5 border-b border-bd bg-cd">
       {DEMO && (
-        <div id="demobar" className="bg-[#f9ab00] px-4 py-1.5 text-[13px] font-semibold text-[#202124]">
-          <div className={`${colw()} flex items-center justify-between gap-2`}>
+        <div id="demobar" className="border-b border-wbd bg-wbg text-xs font-semibold text-wa">
+          <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-2 px-3.5 py-1 md:px-6">
             <span>MODE DEMO · data contoh</span>
-            <span className="flex gap-1.5">
-              <button type="button" data-act="reset-demo" className="min-h-9 cursor-pointer rounded-lg bg-black/10 px-3 font-semibold" onClick={() => run(resetDemo)}>Reset</button>
-              <button type="button" data-act="exit-demo" className="min-h-9 cursor-pointer rounded-lg bg-black/80 px-3 font-semibold text-white" onClick={exitDemo}>Keluar</button>
+            <span className="flex gap-1">
+              <button type="button" data-act="reset-demo" className="min-h-8 cursor-pointer rounded-md px-2.5 font-semibold hover:bg-wbd/50 compact:min-h-6" onClick={() => run(resetDemo)}>Reset</button>
+              <button type="button" data-act="exit-demo" className="min-h-8 cursor-pointer rounded-md border border-wbd bg-cd px-2.5 font-semibold hover:bg-wbg compact:min-h-6" onClick={exitDemo}>Keluar</button>
             </span>
           </div>
         </div>
       )}
       {!login && (
-        <div className={`${colw()} flex min-h-14 items-center justify-between gap-3 px-4 py-2`}>
+        <div className="mx-auto flex min-h-13 w-full max-w-[1200px] items-center justify-between gap-3 px-3.5 py-1.5 md:min-h-14 md:px-6">
           <div className="flex min-w-0 items-center gap-1.5">
             {p && (
-              <button type="button" data-act="menu" aria-label="Buka menu" onClick={() => setNav(true)} className="-ml-2 grid size-11 flex-none cursor-pointer place-items-center rounded-xl text-tx transition hover:bg-bg md:hidden">
-                <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+              <button type="button" data-act="menu" aria-label="Buka menu" onClick={() => setNav(true)} className="-ml-2.5 grid size-11 flex-none cursor-pointer place-items-center rounded-lg text-tx2 hover:bg-bg md:hidden">
+                <Icon name="menu" className="size-5" />
               </button>
             )}
             <div className="min-w-0">
-              <b className="block truncate text-[17px] leading-tight tracking-tight">{title || "Pilih pengguna"}</b>
-              <div className="mut truncate">{net}</div>
+              <h1 className="m-0! block truncate text-base! leading-tight tracking-tight md:text-[17px]!">{title || "Pilih pengguna"}</h1>
+              <div className="flex items-center gap-1.5 text-xs text-mut"><i aria-hidden="true" className={`size-1.5 flex-none rounded-full ${dot}`} /><span className="truncate">{net}</span></div>
             </div>
           </div>
           {p && (
             <div className="flex flex-none items-center gap-2.5">
-              <span className="av size-9! bg-pbg text-sm! text-pri" aria-hidden="true">{ini(p.name)}</span>
-              <div className="hidden min-w-0 text-right leading-tight sm:block"><b className="block max-w-40 truncate text-sm">{p.name}</b><span className="mut">{ROLE[p.role]}</span></div>
-              {!who.locked && <button type="button" className="hidden min-h-10 cursor-pointer sm:block rounded-lg border border-bd bg-cd px-3.5 text-sm font-semibold transition hover:bg-bg" onClick={() => run(logout)}>Ganti</button>}
+              <span className="av" aria-hidden="true">{ini(p.name)}</span>
+              <div className="hidden min-w-0 leading-tight sm:block"><b className="block max-w-40 truncate text-[13px]">{p.name}</b><span className="block text-xs text-mut">{ROLE[p.role]}</span></div>
+              {!who.locked && <button type="button" className="btn s sm ml-1 hidden! sm:inline-flex!" onClick={() => run(logout)}>Ganti</button>}
             </div>
           )}
         </div>
@@ -69,24 +64,21 @@ export function Header() {
     </header>
   );
 }
-const IC = "size-5.5 flex-none fill-none stroke-current stroke-[1.75]";
 const MAXBAR = 4; /* bilah bawah di HP maksimal 4 tab utama (sisa ruang untuk tab baru); semua menu ada di drawer lewat tombol ☰ di bilah atas */
-function RailBtn({ label, d, onClick, expanded }: { label: string; d: string; onClick: () => void; expanded: boolean }) {
+function RailBtn({ label, icon, onClick, expanded }: { label: string; icon: IconName; onClick: () => void; expanded: boolean }) {
   return (
-    <button type="button" aria-label={label} aria-expanded={expanded} aria-controls="nav-items" data-act="nav-toggle" onClick={onClick} className="grid size-10 flex-none cursor-pointer place-items-center rounded-xl text-mut transition hover:bg-bg hover:text-tx">
-      <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+    <button type="button" aria-label={label} aria-expanded={expanded} aria-controls="nav-items" data-act="nav-toggle" onClick={onClick} className="grid size-9 flex-none cursor-pointer place-items-center rounded-lg text-mut transition-colors hover:bg-bg hover:text-tx">
+      <Icon name={icon} className="size-5" />
     </button>
   );
 }
-const go = (k: string) => run(() => { S.tab = k; S.msg = ""; if (S.nav && !isWide()) S.nav = false; emit(); });
-const Logo = ({ cls }: { cls: string }) => (
-  <span className={`grid flex-none place-items-center rounded-xl text-white ${cls}`} aria-hidden="true" style={{ background: "linear-gradient(135deg,#1e3a8a,#2563eb)" }}>
-    <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round"><path d={ICON.rak} /></svg>
-  </span>
-);
-/* Menu bergaya AppSheet. HP: bilah tab putih di bawah (maks. 4 tab utama) + drawer menu penuh dari bilah atas (☰). Tablet/desktop: sidebar kiri (rail ikon+label, bisa dilebarkan). Satu elemen <nav>, tampilan dibedakan CSS. */
+const go = (k: string) => run(() => { S.tab = k; S.msg = ""; if (S.nav && !isWide()) S.nav = false; repaint(); });
+/* pemisah kelompok menu administrasi */
+const startsGroup = (role: Role, k: string) => role === "admin" && k === "data";
+const Count = ({ n, cls }: { n: number; cls: string }) => <em className={`min-w-4.5 rounded-full bg-er px-1 text-center text-[11px] leading-4.5 font-semibold not-italic tabular-nums text-onp ${cls}`}>{n}</em>;
+/* HP: bilah tab di bawah (maks. 4 tab utama) + drawer menu penuh dari bilah atas (☰). Tablet/desktop: sidebar kiri (rail ikon+label, bisa dilebarkan). Satu elemen <nav>, tampilan dibedakan CSS. */
 export function Nav({ role, badge }: { role: Role; badge: number }) {
-  const open = S.nav, tabs = TABS[role], who = identity(), p = who.p;
+  const open = S.nav, tabs = TABS[role];
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if (e.key === "Escape" && !UI.dlg && !S.sheet && S.nav && !isWide()) setNav(false); };
     document.addEventListener("keydown", f); return () => document.removeEventListener("keydown", f);
@@ -94,94 +86,100 @@ export function Nav({ role, badge }: { role: Role; badge: number }) {
   const badgeOf = (k: string) => (k === "home" || k === "mon") && badge > 0 ? badge : 0;
   return (
     <>
-      {open && <div className="fixed inset-0 z-6 hidden bg-slate-900/30 md:block lg:hidden" aria-hidden="true" onClick={() => setNav(false)} />}
-      <nav id="nav" aria-label="Menu utama" className={`fixed inset-x-0 bottom-0 z-7 flex flex-row border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] shadow-[0_-2px_10px_rgba(15,23,42,.08)] md:border-bd md:bg-cd md:inset-x-auto md:inset-y-0 md:left-0 md:flex-col md:border-t-0 md:border-r md:pt-[env(safe-area-inset-top,0px)] md:pr-0 md:shadow-none md:transition-[width] md:duration-200 ${open ? "md:w-64 md:shadow-2xl lg:shadow-none" : "md:w-24"}`}>
+      {open && <div className="fixed inset-0 z-6 hidden bg-[rgb(16_24_40/.3)] md:block lg:hidden" aria-hidden="true" onClick={() => setNav(false)} />}
+      <nav id="nav" aria-label="Menu utama" className={`fixed inset-x-0 bottom-0 z-7 flex flex-row border-t border-bd bg-cd pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] md:inset-x-auto md:inset-y-0 md:left-0 md:flex-col md:border-t-0 md:border-r md:pt-[env(safe-area-inset-top,0px)] md:pr-0 md:transition-[width] md:duration-200 ${open ? "md:w-58 md:shadow-(--sh3) lg:shadow-none" : "md:w-19"}`}>
         <div className={`hidden h-14 flex-none items-center border-b border-bd md:flex ${open ? "justify-between px-3" : "justify-center"}`}>
           {open ? (
             <>
-              <div className="flex min-w-0 items-center gap-2.5"><Logo cls="size-9" /><b className="truncate text-[15px] tracking-tight">SO Rak WMS</b></div>
-              <RailBtn label="Ciutkan menu" d="M15 6l-6 6 6 6" expanded onClick={() => setNav(false)} />
+              <div className="flex min-w-0 items-center gap-2.5"><Logo /><b className="truncate text-sm tracking-tight">SO Rak WMS</b></div>
+              <RailBtn label="Ciutkan menu" icon="left" expanded onClick={() => setNav(false)} />
             </>
-          ) : <RailBtn label="Buka menu" d="M4 6h16M4 12h16M4 18h16" expanded={false} onClick={() => setNav(true)} />}
+          ) : <RailBtn label="Buka menu" icon="menu" expanded={false} onClick={() => setNav(true)} />}
         </div>
-        <div id="nav-items" className="flex w-full flex-1 flex-row items-stretch md:flex-col md:gap-1 md:overflow-y-auto md:p-2">
+        <div id="nav-items" className={`flex w-full flex-1 flex-row items-stretch md:flex-col md:gap-0.5 md:overflow-y-auto ${open ? "md:p-2" : "md:px-1 md:py-2"}`}>
           {tabs.map(([k, l], i) => {
             const on = S.tab === k, b = badgeOf(k), hide = i >= MAXBAR;
             return (
-              <button type="button" key={k} data-tab={k} aria-label={l} aria-current={on ? "page" : undefined} title={l}
-                className={`relative min-w-0 cursor-pointer select-none items-center justify-center font-medium transition-colors ${hide ? "hidden md:flex" : "flex"} min-h-16 flex-1 flex-col gap-1 px-1 text-[11px] md:min-h-14 md:flex-none md:rounded-xl md:text-[10px] ${open ? "md:min-h-11 md:w-full md:flex-row md:justify-start md:gap-3 md:px-3 md:text-[15px]" : "md:w-full md:gap-0.5 md:py-1.5"} ${on ? "font-semibold text-[#2563eb] md:text-pri md:bg-pbg" : "text-slate-500 md:text-mut md:hover:bg-bg md:hover:text-tx"}`}
-                onClick={() => go(k)}>
-                <span className="relative grid h-8 w-16 flex-none place-items-center md:h-auto md:w-auto">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={ICON[k]} /></svg>
-                  {b > 0 && <em className="absolute -top-0.5 right-2 min-w-4.5 rounded-full bg-er px-1 text-center text-[11px] leading-4.5 not-italic text-onp md:hidden">{b}</em>}
-                </span>
-                {on && <i aria-hidden="true" className="absolute inset-x-0 top-0 mx-auto h-[3px] w-10 rounded-b-full bg-[#2563eb] md:hidden" />}
-                <span className={`max-w-full truncate leading-tight ${open ? "md:flex-1 md:text-left" : ""}`}>{l}</span>
-                {b > 0 && <em className={`hidden min-w-4.5 rounded-full bg-er px-1 text-center text-[11px] leading-4.5 not-italic text-onp md:block ${open ? "md:ml-auto" : "md:absolute md:top-1 md:right-1.5"}`}>{b}</em>}
-              </button>
+              <div key={k} className="contents">
+                {startsGroup(role, k) && <hr aria-hidden="true" className="mx-2 my-1.5 hidden border-bd md:block" />}
+                <button type="button" data-tab={k} aria-label={l} aria-current={on ? "page" : undefined} title={l}
+                  className={`relative min-w-0 cursor-pointer select-none items-center justify-center font-medium transition-colors ${hide ? "hidden md:flex" : "flex"} min-h-14 flex-1 flex-col gap-0.5 px-1 text-[11px] md:flex-none md:rounded-lg ${open ? "md:min-h-10 md:w-full md:flex-row md:justify-start md:gap-3 md:px-3 md:text-sm" : "md:min-h-13 md:w-full md:px-0.5 md:py-1.5 md:text-[10.5px]"} ${on ? "font-semibold text-pri md:bg-pbg" : "text-mut md:hover:bg-bg md:hover:text-tx"}`}
+                  onClick={() => go(k)}>
+                  <span className="relative grid flex-none place-items-center">
+                    <Icon name={k} className="size-5" />
+                    {b > 0 && <Count n={b} cls="absolute -top-1.5 left-3 md:hidden" />}
+                  </span>
+                  {on && <i aria-hidden="true" className="absolute inset-x-0 top-0 mx-auto h-0.5 w-9 rounded-b-full bg-pri md:hidden" />}
+                  <span className={`max-w-full truncate leading-tight ${open ? "md:flex-1 md:text-left" : ""}`}>{l}</span>
+                  {b > 0 && <Count n={b} cls={`hidden md:block ${open ? "md:ml-auto" : "md:absolute md:top-0.5 md:right-1.5"}`} />}
+                </button>
+              </div>
             );
           })}
         </div>
       </nav>
-      {open && (
-        <div id="drawer" className="fixed inset-0 z-9 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="drb absolute inset-0 bg-slate-900/40" onClick={() => setNav(false)} />
-          <aside className="drw absolute inset-y-0 left-0 flex w-[300px] max-w-[86vw] flex-col bg-white pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)] shadow-2xl">
-            <div className="flex h-14 flex-none items-center justify-between border-b border-bd px-4">
-              <div className="flex min-w-0 items-center gap-2.5"><Logo cls="size-9" /><b className="truncate text-[17px] tracking-tight">SO Rak WMS</b></div>
-              <button type="button" data-act="menu-close" aria-label="Tutup menu" onClick={() => setNav(false)} className="grid size-10 cursor-pointer place-items-center rounded-xl text-mut hover:bg-bg hover:text-tx">
-                <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-              </button>
-            </div>
-            {p && (
-              <div className="mx-3 mt-3 flex items-center gap-3 rounded-2xl border border-bd bg-[#f8f9fc] p-3">
-                <span className="av bg-pbg text-pri" aria-hidden="true">{ini(p.name)}</span>
-                <div className="min-w-0 leading-tight"><b className="block truncate">{p.name}</b><span className="mut">{ROLE[p.role]}</span></div>
-              </div>
-            )}
-            <div className="mt-3 flex-1 overflow-y-auto px-3 pb-3">
-              <div className="mb-1 px-3 text-xs font-semibold tracking-wide text-mut uppercase">Menu</div>
-              {tabs.map(([k, l]) => {
-                const on = S.tab === k, b = badgeOf(k);
-                return (
-                  <button type="button" key={k} data-tab={k} aria-current={on ? "page" : undefined} onClick={() => go(k)}
-                    className={`relative mb-0.5 flex min-h-12 w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 text-left text-[15px] font-medium transition-colors ${on ? "bg-pbg font-semibold text-[#2563eb]" : "text-tx hover:bg-bg"}`}>
-                    {on && <i aria-hidden="true" className="absolute top-2.5 bottom-2.5 left-0 w-1 rounded-r-full bg-[#2563eb]" />}
-                    <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={ICON[k]} /></svg>
-                    <span className="flex-1">{l}</span>
-                    {b > 0 && <em className="min-w-5 rounded-full bg-er px-1.5 text-center text-xs leading-5 not-italic text-onp">{b}</em>}
-                  </button>
-                );
-              })}
-            </div>
-            {p && !who.locked && (
-              <div className="flex-none border-t border-bd p-3">
-                <button type="button" data-act="switch-user" onClick={() => { setNav(false); run(logout); }} className="flex min-h-12 w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 text-left text-[15px] font-medium text-tx hover:bg-bg">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d="M16 17l5-5-5-5M21 12H9M12 21H5a2 2 0 01-2-2V5a2 2 0 012-2h7" /></svg>
-                  Ganti pengguna
+      {open && <Drawer role={role} badgeOf={badgeOf} />}
+    </>
+  );
+}
+function Drawer({ role, badgeOf }: { role: Role; badgeOf: (k: string) => number }) {
+  const who = identity(), p = who.p, ref = useModal<HTMLElement>();
+  return (
+    <div id="drawer" className="fixed inset-0 z-9 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+      <div className="drb absolute inset-0 bg-[rgb(16_24_40/.45)]" onClick={() => setNav(false)} />
+      <aside ref={ref} tabIndex={-1} className="drw absolute inset-y-0 left-0 flex w-[280px] max-w-[86vw] flex-col bg-cd pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] shadow-(--sh3) outline-none">
+        <div className="flex h-14 flex-none items-center justify-between border-b border-bd pr-2 pl-4">
+          <div className="flex min-w-0 items-center gap-2.5"><Logo /><b className="truncate text-[15px] tracking-tight">SO Rak WMS</b></div>
+          <button type="button" data-act="menu-close" aria-label="Tutup menu" onClick={() => setNav(false)} className="grid size-11 cursor-pointer place-items-center rounded-lg text-mut hover:bg-bg hover:text-tx"><Icon name="x" className="size-5" /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-2">
+          {TABS[role].map(([k, l]) => {
+            const on = S.tab === k, b = badgeOf(k);
+            return (
+              <div key={k}>
+                {startsGroup(role, k) && <hr aria-hidden="true" className="mx-2 my-1.5 border-bd" />}
+                <button type="button" data-tab={k} aria-current={on ? "page" : undefined} onClick={() => go(k)}
+                  className={`mb-0.5 flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-[15px] font-medium transition-colors ${on ? "bg-pbg font-semibold text-pri" : "text-tx2 hover:bg-bg"}`}>
+                  <Icon name={k} className="size-5" />
+                  <span className="flex-1">{l}</span>
+                  {b > 0 && <Count n={b} cls="" />}
                 </button>
               </div>
-            )}
-          </aside>
+            );
+          })}
         </div>
-      )}
-    </>
+        {p && (
+          <div className="flex-none border-t border-bd p-3">
+            <div className="flex items-center gap-3 px-1">
+              <span className="av" aria-hidden="true">{ini(p.name)}</span>
+              <div className="min-w-0 leading-tight"><b className="block truncate text-sm">{p.name}</b><span className="mut">{ROLE[p.role]}</span></div>
+            </div>
+            {!who.locked && <button type="button" data-act="switch-user" onClick={() => { setNav(false); run(logout); }} className="btn s block mt-3"><Icon name="out" />Ganti pengguna</button>}
+          </div>
+        )}
+      </aside>
+    </div>
   );
 }
 
 export function SheetHost() {
   const s = S.sheet; if (!s) return null;
   const key = s.kind === "rack" ? `rack-${s.n}` : s.kind === "area" || s.kind === "rackcfg" ? `${s.kind}-${s.code}` : `${s.kind}-${s.id}`;
+  return <SheetPanel key={key} />;
+}
+function SheetPanel() {
+  const ref = useModal<HTMLDivElement>(), s = S.sheet!;
   return (
-    <div id="sh" className="ov" key={key}>
-      <div className="pn" id="shc" role="dialog" aria-modal="true" aria-label="Detail">
+    <div id="sh" className="ov">
+      <div ref={ref} tabIndex={-1} className="pn" id="shc" role="dialog" aria-modal="true" aria-label="Detail">
         {s.kind === "rack" ? <RackSheet sh={s} /> : s.kind === "pic" ? <PicSheet id={s.id} preset={s.role} /> : s.kind === "area" ? <AreaSheet code={s.code} /> : s.kind === "rackcfg" ? <RackCfgSheet code={s.code} /> : <DueSheet id={s.id} />}
       </div>
     </div>
   );
 }
+/* Susunan isi panel: SheetHead, lalu .sb (isi yang bisa digulir), lalu .sf (aksi utama, selalu terlihat) */
 export function SheetHead({ title, sub }: { title: string; sub?: string }) {
-  return <div className="r mb-1.5"><div><h1 className="m-0!">{title}</h1>{sub && <div className="mut">{sub}</div>}</div><Btn cls="s sm f0" onClick={closeSheet}>Tutup</Btn></div>;
+  return <div className="sh-h"><div className="min-w-0"><h1 className="truncate">{title}</h1>{sub && <div className="mut">{sub}</div>}</div><Btn cls="s icon -mr-1" aria-label="Tutup" title="Tutup (Esc)" icon="x" onClick={closeSheet} /></div>;
 }
 /* Daftar item yang bisa dicari (nama atau kode); hanya 30 baris pertama yang dirender */
 function PickList({ list, onPick }: { list: [string, string][]; onPick: (code: string) => void }) {
@@ -189,40 +187,43 @@ function PickList({ list, onPick }: { list: [string, string][]; onPick: (code: s
   const k = q.trim().toLowerCase(), hit = k ? list.filter(([c, n]) => c.toLowerCase().includes(k) || n.toLowerCase().includes(k)) : list;
   return (
     <>
-      <SearchBox id="pickq" autoFocus label="Cari nama atau kode item" placeholder="Cari nama atau kode item" value={q} onChange={setQ} />
-      <div className="mut mt">{hit.length} item{hit.length > 30 ? " (30 pertama, ketik untuk mempersempit)" : ""}</div>
-      <div className="mt max-h-[45vh] overflow-auto" id="picklist">
+      <div className="flex"><SearchBox id="pickq" autoFocus label="Cari nama atau kode item" placeholder="Cari nama atau kode item" value={q} onChange={setQ} /></div>
+      <div className="mut mt-2 mb-1.5">{hit.length} item{hit.length > 30 ? " (30 pertama, ketik untuk mempersempit)" : ""}</div>
+      <div className="max-h-[40dvh] overflow-auto rounded-lg border border-bd" id="picklist">
         {hit.slice(0, 30).map(([c, n]) => (
-          <button type="button" key={c} className="rk" data-pick={c} onClick={() => onPick(c)}>
-            <span className="min-w-0 flex-1"><b>{n}</b><br /><span className="mut">Kode Item {c}</span></span>
+          <button type="button" key={c} className="rk pick" data-pick={c} onClick={() => onPick(c)}>
+            <span className="min-w-0 flex-1"><b className="block truncate">{n}</b><span className="mut">Kode Item {c}</span></span>
+            <Icon name="plus" className="size-4 text-mut" />
           </button>
         ))}
-        {!hit.length && <div className="mut">Tidak ada yang cocok. Ketuk "Ketik kode manual" kalau barangnya belum ada di daftar.</div>}
+        {!hit.length && <div className="mut p-3">Tidak ada yang cocok. Ketuk "Ketik kode manual" kalau barangnya belum ada di daftar.</div>}
       </div>
     </>
   );
 }
 function DialogBody() {
-  const d = UI.dlg!, o = d.o;
+  const d = UI.dlg!, o = d.o, ref = useModal<HTMLDivElement>();
   const [v, setV] = useState<string>(o.select ? o.select[0]?.[0] ?? "" : "");
   const yes = () => d.done(o.input || o.select ? v : true);
   return (
     <div id="dlg" className="ov dlg">
-      <div className="pn" id="dlgc" role="alertdialog" aria-modal="true" aria-label="Konfirmasi">
-        <div className="mb-3 whitespace-pre-line">{d.msg}</div>
-        {o.pick && <PickList list={o.pick} onPick={(c) => d.done(c)} />}
-        {o.input && <input id="dlgi" autoFocus type={o.input} {...(o.input === "password" ? { inputMode: "numeric" as const, autoComplete: "off" } : {})} aria-label="Isian" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); yes(); } }} />}
-        {o.select && <select id="dlgi" autoFocus aria-label="Pilihan" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); yes(); } }}>{o.select.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
-        <div className="r mt">
+      <div ref={ref} tabIndex={-1} className="pn" id="dlgc" role="alertdialog" aria-modal="true" aria-label="Konfirmasi">
+        <div className="min-h-0 overflow-y-auto p-4 md:p-5">
+          <div className={`text-sm leading-relaxed whitespace-pre-line ${o.pick || o.input || o.select ? "mb-3 font-semibold" : ""}`}>{d.msg}</div>
+          {o.pick && <PickList list={o.pick} onPick={(c) => d.done(c)} />}
+          {o.input && <input id="dlgi" autoFocus type={o.input} {...(o.input === "password" ? { inputMode: "numeric" as const, autoComplete: "off" } : {})} aria-label="Isian" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); yes(); } }} />}
+          {o.select && <select id="dlgi" autoFocus aria-label="Pilihan" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); yes(); } }}>{o.select.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
+        </div>
+        <div className="sf md:justify-end md:[&>.btn]:flex-none md:[&>.btn]:min-w-24">
           {!o.info && <button type="button" className="btn s" data-dlg="no" onClick={() => d.done(null)}>Batal</button>}
-          <button type="button" className={`btn ${o.danger ? "dg" : ""}`} data-dlg="yes" autoFocus={!o.input && !o.select && !o.pick} onClick={yes}>{o.ok || "Ya"}</button>
+          <button type="button" className={`btn ${o.danger ? "border-er! bg-er! text-onp!" : ""}`} data-dlg="yes" autoFocus={!o.input && !o.select && !o.pick} onClick={yes}>{o.ok || "Ya"}</button>
         </div>
       </div>
     </div>
   );
 }
 export const Dialog = () => (UI.dlg ? <DialogBody key={UI.dlg.n} /> : null);
-export const Toast = () => (UI.toast ? <div id="toast" role="status" className="fixed top-[calc(16px+env(safe-area-inset-top,0px))] left-1/2 z-99 w-max max-w-[90%] -translate-x-1/2 rounded-xl bg-tx px-4.5 py-2.5 text-center text-[15px] font-semibold text-bg">{UI.toast}</div> : null);
+export const Toast = () => (UI.toast ? <div id="toast" role="status" className="pointer-events-none fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-1/2 z-99 w-max max-w-[92%] -translate-x-1/2 animate-[pop_.15s_ease-out] rounded-lg bg-tx px-4 py-2.5 text-center text-sm font-medium text-onp shadow-(--sh3)">{UI.toast}</div> : null);
 export function useKeys() {
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if (e.key === "Escape") { if (UI.dlg) UI.dlg.done(null); else if (S.sheet) closeSheet(); } };

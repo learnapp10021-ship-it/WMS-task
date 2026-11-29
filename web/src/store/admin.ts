@@ -3,15 +3,15 @@ import type { AdjKey, Freq, Role, Sched } from "../lib/types.ts";
 import { fdy, dateVal, hashPin, rid } from "../lib/util.ts";
 import { ADJL, HARI, ROLE, baseSched } from "../domain/config.ts";
 import { activePics, allRacks, areasOf, conf, me, owner, person, pname, primary } from "../domain/derive.ts";
-import { R, S, emit } from "./state.ts";
+import { R, S, emit, repaint } from "./state.ts";
 import { ask, info, toast } from "./ui.ts";
 import { commit, moveArea, nm } from "./commit.ts";
 import { closeSheet } from "./rack.ts";
 
-export const editPic = (id: string, role?: Role) => { S.sheet = { kind: "pic", id, role }; emit(); };
-export const editArea = (code: string) => { S.sheet = { kind: "area", code }; emit(); };
-export const editRack = (code: string) => { S.sheet = { kind: "rackcfg", code }; emit(); };
-export const editDue = (id: string) => { S.sheet = { kind: "due", id }; emit(); };
+export const editPic = (id: string, role?: Role) => { S.sheet = { kind: "pic", id, role }; repaint(); };
+export const editArea = (code: string) => { S.sheet = { kind: "area", code }; repaint(); };
+export const editRack = (code: string) => { S.sheet = { kind: "rackcfg", code }; repaint(); };
+export const editDue = (id: string) => { S.sheet = { kind: "due", id }; repaint(); };
 
 export interface PicForm { name: string; role: Role; pin: string; clear: boolean; areas: string[] }
 export async function savePic(id: string, f: PicForm) {

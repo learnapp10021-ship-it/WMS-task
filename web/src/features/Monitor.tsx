@@ -3,14 +3,24 @@ import type { Alert, Entry } from "../lib/types.ts";
 import { fdt, nat } from "../lib/util.ts";
 import { ST } from "../domain/config.ts";
 import { activePics, allRacks, areasOf, conf, dq, entries, hasDif, owner, pname, primary, remain, summary } from "../domain/derive.ts";
-import { S, emit } from "../store/state.ts";
-import { Alerts, Bar, Chip, ChipRow, FilterBar, FilterSelect, Pill, SearchBox, Seg, Stats } from "../components/ui.tsx";
+import { S, repaint } from "../store/state.ts";
+import { Alerts, Bar, Card, Chip, ChipRow, Empty, FilterBar, FilterSelect, Note, Pill, SearchBox, Seg, Stats, Table } from "../components/ui.tsx";
 
+/* hasil satu entri riwayat: teks dan warna */
+export const outcome = (e: Entry): [string, string] =>
+  e.a === "batal" ? ["SO dibatalkan", ""] : hasDif(e) ? [`Selisih ${dq(e)} pcs (${e.type === "item" ? "Item" : "Stock"})`, "w"] : ["Sesuai", "ok"];
 export function EntryLine({ e }: { e: Entry; key?: string }) {
-  return <div className="it"><div><b>{e.rack}</b> · {pname(e.pic) || e.name}<div className="mut">{fdt(e.t)} · {e.a === "batal" ? "SO dibatalkan" : hasDif(e) ? `Selisih ${dq(e)} pcs (${e.type === "item" ? "Item" : "Stock"})` : "Sesuai"}</div></div></div>;
+  const [text, tone] = outcome(e);
+  return (
+    <div className="it flex items-start gap-3 px-3.5 py-2.5 compact:px-4">
+      <i aria-hidden="true" className={`mt-1.5 size-2 flex-none rounded-full ${tone === "ok" ? "bg-ok" : tone === "w" ? "bg-wa" : "bg-bd2"}`} />
+      <div className="min-w-0 flex-1"><div className="truncate"><b>{e.rack}</b> · {pname(e.pic) || e.name}</div><div className="mut">{fdt(e.t)} · {text}</div></div>
+    </div>
+  );
 }
 export const activity = (limit: number) => entries().slice(-limit).reverse();
 
+const MAX = 150;
 /* Tugas rak: status tiap rak pada periode jadwal terpilih (hanya baca) */
 function Tasks({ scheduleId }: { scheduleId: string }) {
   const [filter, setFilter] = useState("todo"), [pic, setPic] = useState(""), [q, setQ] = useState("");
@@ -27,10 +37,20 @@ function Tasks({ scheduleId }: { scheduleId: string }) {
         <FilterSelect label="Filter PIC" value={pic} onChange={setPic} list={[["", "Semua PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])]} />
         <SearchBox placeholder="Cari kode rak" label="Cari tugas rak" value={q} onChange={setQ} />
       </FilterBar>
-      <div className="cd" id="tasks">
-        {shown.slice(0, 150).map((t) => <div className="it" key={t.c}><div><div className="r"><b>{t.c}</b><span className={`tg f0 ${t.d ? (hasDif(t.d) ? "w" : "ok") : ""}`}>{t.d ? (hasDif(t.d) ? `Selisih ${dq(t.d)} pcs` : "Selesai") : "Belum SO"}</span></div><div className="mut">Area {t.area} · {t.who!.name}{t.d ? ` · ${fdt(t.d.t)} oleh ${pname(t.d.pic) || t.d.name}` : ""}</div></div></div>)}
-        {!shown.length && <div className="mut">Tidak ada rak pada filter ini.</div>}
-        {shown.length > 150 && <div className="mut mt">Menampilkan 150 dari {shown.length} rak. Persempit dengan filter.</div>}
+      <div className="cd flush" id="tasks">
+        <Table cols="minmax(110px,1fr) 130px 64px minmax(90px,1fr) minmax(170px,1.5fr)" head={["Rak", "Status", "Area", "PIC", "Dikerjakan"]}>
+          {shown.slice(0, MAX).map((t) => (
+            <div className="it tr" key={t.c}>
+              <b className="truncate">{t.c}</b>
+              <span className="end"><span className={`tg ${t.d ? (hasDif(t.d) ? "w" : "ok") : ""}`}>{t.d ? (hasDif(t.d) ? `Selisih ${dq(t.d)} pcs` : "Selesai") : "Belum SO"}</span></span>
+              <span className="dk">{t.area}</span>
+              <span className="dk truncate">{t.who!.name}</span>
+              <span className="sub mut"><span className="mo">Area {t.area} · {t.who!.name}{t.d ? " · " : ""}</span>{t.d ? `${fdt(t.d.t)} oleh ${pname(t.d.pic) || t.d.name}` : ""}</span>
+            </div>
+          ))}
+        </Table>
+        {!shown.length && <Empty icon="rak" title="Tidak ada rak pada filter ini." />}
+        {shown.length > MAX && <div className="mut border-t border-bd px-4 py-2.5">Menampilkan {MAX} dari {shown.length} rak. Persempit dengan filter.</div>}
       </div>
     </>
   );
@@ -38,29 +58,50 @@ function Tasks({ scheduleId }: { scheduleId: string }) {
 
 export function Monitor({ al }: { al: Alert[] }) {
   const [view, setView] = useState("sum");
-  const act = conf().sched.filter((s) => s.active); if (!act.length) return <div className="cd">Belum ada deadline aktif.</div>;
+  const act = conf().sched.filter((s) => s.active); if (!act.length) return <div className="cd"><Empty title="Belum ada deadline aktif." /></div>;
   const s = act.find((x) => x.id === S.sched) || act.find((x) => x.id === primary().id) || act[0], { per, rows, T, A, actual, pc, all } = summary(s);
   const count = (k: string) => rows.filter((x) => x.r.st === k).length, order = { od: 0, ns: 1, ip: 2, soon: 3, ok: 4, none: 5 };
   return (
     <>
-      {!(window as any).claude && <div className="al in">Mode lokal: yang tampil hanya data di perangkat ini. Data dari HP PIC masuk otomatis jika aplikasi dibuka dari link yang dibagikan.</div>}
-      <FilterBar bare label="Tampilan dan deadline">
+      {!(window as any).claude && <Note kind="in">Mode lokal: yang tampil hanya data di perangkat ini. Data dari HP PIC masuk otomatis jika aplikasi dibuka dari link yang dibagikan.</Note>}
+      <FilterBar label="Tampilan dan deadline">
         <Seg label="Tampilan" value={view} onChange={setView} options={[["sum", "Ringkasan"], ["task", "Tugas rak"]]} />
-        <ChipRow label="Deadline" cls="md:flex-1 md:basis-0">{act.map((x) => <Chip key={x.id} on={x.id === s.id} onClick={() => { S.sched = x.id; emit(); }}>{x.name}</Chip>)}</ChipRow>
+        <ChipRow label="Deadline" cls="md:flex-1 md:basis-0 md:justify-end">{act.map((x) => <Chip key={x.id} on={x.id === s.id} onClick={() => { S.sched = x.id; repaint(); }}>{x.name}</Chip>)}</ChipRow>
       </FilterBar>
       {view === "task" ? <Tasks scheduleId={s.id} /> : <>
-        <div className="cd"><div className="r"><span className="mut">Progress seluruh PIC</span><span className="f0"><Pill r={all} /></span></div><div className="big">{pc}%</div><Bar a={A} b={T} /><Stats items={[[T, "Target rak"], [actual, "Actual"], [T - A, "Kurang"]]} /><div className="mut">Batas {fdt(per.due)}{T > 0 && <> · <b>{remain(all)}</b></>}</div></div>
-        <div className="chips">{(["ns", "ip", "ok", "od"] as const).map((k) => <span key={k} className={`tg ${ST[k][1]}`}>{ST[k][0]}: {count(k)}</span>)}</div>
-        {al.length > 0 && <><h2>Notifikasi</h2><Alerts list={al} /></>}
-        <h2>Per PIC</h2>
-        {[...rows].sort((a, b) => order[a.r.st] - order[b.r.st] || nat(a.p.name, b.p.name)).map(({ p, r, m }) => (
-          <div className="cd" key={p.id}>
-            <div className="r"><b>{p.name}</b><span className="f0"><Pill r={r} /></span></div><div className="mut">Area {areasOf(p.id).join(", ") || "-"}</div>
-            {r.st !== "none" && <><Stats items={[[r.T, "Target"], [r.A, "Actual"], [r.left, "Kurang"]]} /><Bar a={r.A} b={r.T} /><div className="mut"><b>{remain(r)}</b> · {r.diff} rak selisih{r.last ? ` · terakhir ${fdt(r.last)}` : ""}{r.other ? ` · ${r.other} rak dikerjakan PIC lain` : ""}</div>{m && <div className="mut text-er!">Periode lalu: {m.A}/{m.T} rak</div>}</>}
+        <section className="cd grid gap-x-8 gap-y-3 md:grid-cols-2 md:items-center">
+          <div>
+            <div className="flex items-center justify-between gap-3"><span className="mut">Progress seluruh PIC</span><Pill r={all} /></div>
+            <div className="big mt-2">{pc}%</div><Bar a={A} b={T} />
+            <div className="mut">Batas {fdt(per.due)}{T > 0 && <> · <b>{remain(all)}</b></>}</div>
           </div>
-        ))}
-        {!rows.length && <div className="cd">Belum ada PIC aktif untuk deadline ini.</div>}
-        <h2>Aktivitas terbaru</h2><div className="cd">{activity(10).map((e) => <EntryLine key={e.id} e={e} />)}{!entries().length && <div className="mut">Belum ada.</div>}</div>
+          <div>
+            <Stats items={[[T, "Target rak"], [actual, "Actual"], [T - A, "Kurang"]]} />
+            <div className="flex flex-wrap gap-1.5">{(["ns", "ip", "ok", "od"] as const).map((k) => <span key={k} className={`tg ${count(k) ? ST[k][1] : "text-mut!"}`}>{ST[k][0]}: {count(k)}</span>)}</div>
+          </div>
+        </section>
+        <div className="grid items-start gap-x-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1"><Alerts list={al} /></div>
+          <Card flush title="Per PIC" desc="Diurutkan dari yang paling perlu perhatian" cls="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <Table cols="minmax(120px,1.2fr) 52px 52px 52px minmax(160px,1.6fr) 104px" head={["PIC", ["Target", "right"], ["Actual", "right"], ["Kurang", "right"], "Progres", "Status"]}>
+              {[...rows].sort((a, b) => order[a.r.st] - order[b.r.st] || nat(a.p.name, b.p.name)).map(({ p, r, m }) => {
+                const none = r.st === "none";
+                return (
+                  <div className="tr" key={p.id}>
+                    <div><b className="clip">{p.name}</b><span className="mut clip">Area {areasOf(p.id).join(", ") || "-"}</span></div>
+                    <span className="dk right num">{none ? "–" : r.T}</span><span className="dk right num">{none ? "–" : r.A}</span><span className="dk right num font-semibold">{none ? "–" : r.left}</span>
+                    <div className="sub">
+                      {!none && <><div className="mut mo">Target {r.T} · Actual {r.A} · Kurang {r.left}</div><Bar a={r.A} b={r.T} cls="my-1!" /><div className="mut text-xs!"><b>{remain(r)}</b> · {r.diff} rak selisih{r.last ? ` · terakhir ${fdt(r.last)}` : ""}{r.other ? ` · ${r.other} rak dikerjakan PIC lain` : ""}</div>{m && <div className="text-xs text-er">Periode lalu: {m.A}/{m.T} rak</div>}</>}
+                    </div>
+                    <span className="end"><Pill r={r} /></span>
+                  </div>
+                );
+              })}
+            </Table>
+            {!rows.length && <Empty title="Belum ada PIC aktif untuk deadline ini." />}
+          </Card>
+          <Card flush title="Aktivitas terbaru" cls="min-w-0 lg:col-start-2 lg:row-start-2">{activity(10).map((e) => <EntryLine key={e.id} e={e} />)}{!entries().length && <div className="cd-b mut">Belum ada.</div>}</Card>
+        </div>
       </>}
     </>
   );

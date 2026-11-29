@@ -4,7 +4,7 @@ import { nat } from "../../lib/util.ts";
 import { ROLE } from "../../domain/config.ts";
 import { activePics, allRacks, areasOf, conf, primary, statusOf } from "../../domain/derive.ts";
 import { editPic } from "../../store/admin.ts";
-import { Bar, Btn, FilterBar, Pill, SearchBox, Seg, run } from "../../components/ui.tsx";
+import { Bar, Btn, Card, Empty, FilterBar, Pill, SearchBox, Seg, Table, run } from "../../components/ui.tsx";
 
 const sorted = (l: Person[]) => [...l].sort((a, b) => Number(b.active) - Number(a.active) || nat(ROLE[a.role], ROLE[b.role]) || nat(a.name, b.name));
 export function UserManagement() {
@@ -12,18 +12,32 @@ export function UserManagement() {
   const list = sorted(conf().people).filter((p) => (!role || p.role === role) && p.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <>
-      <Btn cls="mb-2.5" onClick={() => editPic("")}>+ Tambah pengguna</Btn>
-      <FilterBar label="Filter pengguna">
-        <Seg label="Role" value={role} onChange={(v) => setRole(v as "" | Role)} options={[["", "Semua"], ...(["admin", "supervisor", "pic"] as Role[]).map((r): [string, string] => [r, ROLE[r]])]} />
-        <SearchBox placeholder="Cari nama" label="Cari pengguna" value={q} onChange={setQ} />
-      </FilterBar>
-      {list.map((p) => (
-        <button type="button" className={`rk ${p.active ? "" : "opacity-65"}`} key={p.id} data-edit={p.id} onClick={() => run(() => editPic(p.id))}>
-          <span className="min-w-0 flex-1"><b>{p.name}</b> <span className="tg">{ROLE[p.role]}</span>{!p.active && <> <span className="tg w">Nonaktif</span></>}<br /><span className="mut">{p.role === "pic" ? "Area " + (areasOf(p.id).join(", ") || "belum ada") : "Semua area"}{p.pin ? " · PIN aktif" : ""}{p.uid ? " · akun tertaut" : ""}</span></span>
-          <span className="mut">Ubah ›</span>
-        </button>
-      ))}
-      {!list.length && <div className="cd mut">Tidak ada pengguna yang cocok.</div>}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <FilterBar label="Filter pengguna" cls="m-0! min-w-0 flex-1">
+          <Seg label="Role" value={role} onChange={(v) => setRole(v as "" | Role)} options={[["", "Semua"], ...(["admin", "supervisor", "pic"] as Role[]).map((r): [string, string] => [r, ROLE[r]])]} />
+          <SearchBox placeholder="Cari nama" label="Cari pengguna" value={q} onChange={setQ} />
+        </FilterBar>
+        <Btn cls="w-full md:w-auto" onClick={() => editPic("")}>+ Tambah pengguna</Btn>
+      </div>
+      <div className="cd flush">
+        <Table cols="minmax(150px,1.3fr) 100px minmax(130px,1.6fr) 70px 90px 84px" head={["Nama", "Role", "Area", "PIN", "Akun", "Status"]}>
+          {list.map((p) => {
+            const area = p.role === "pic" ? "Area " + (areasOf(p.id).join(", ") || "belum ada") : "Semua area";
+            return (
+              <button type="button" className={`rk tr ${p.active ? "" : "text-mut"}`} key={p.id} data-edit={p.id} onClick={() => run(() => editPic(p.id))}>
+                <b className="truncate">{p.name}</b>
+                <span className="dk">{ROLE[p.role]}</span>
+                <span className="dk truncate">{area}</span>
+                <span className="dk mut">{p.pin ? "Aktif" : "–"}</span>
+                <span className="dk mut">{p.uid ? "Tertaut" : "–"}</span>
+                <span className="end"><span className={`tg ${p.active ? "ok" : "w"}`}>{p.active ? "Aktif" : "Nonaktif"}</span></span>
+                <span className="mb sub mut">{ROLE[p.role]} · {area}{p.pin ? " · PIN aktif" : ""}{p.uid ? " · akun tertaut" : ""}</span>
+              </button>
+            );
+          })}
+        </Table>
+        {!list.length && <Empty icon="search" title="Tidak ada pengguna yang cocok." />}
+      </div>
     </>
   );
 }
@@ -31,12 +45,28 @@ export function PicManagement() {
   const racks = Object.values(allRacks()), s = primary(), pics = activePics().sort((a, b) => nat(a.name, b.name));
   return (
     <>
-      <Btn cls="mb-2.5" onClick={() => editPic("", "pic")}>+ Tambah PIC</Btn>
-      {pics.map((p) => {
-        const ar = areasOf(p.id), set = new Set(ar), n = racks.filter((r) => set.has(r.area)).length, r = statusOf(s, p.id);
-        return <div className="cd" key={p.id} data-pic={p.id}><div className="r"><b>{p.name}</b><span className="f0"><Pill r={r} /></span></div><div className="mut">Area {ar.join(", ") || "belum ada"} · {n} rak · target {r.T}, selesai {r.A} ({s.name})</div><Bar a={r.A} b={r.T} /><Btn cls="s sm" onClick={() => editPic(p.id)}>Ubah PIC & area</Btn></div>;
-      })}
-      {!pics.length && <div className="cd mut">Belum ada PIC aktif.</div>}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mut">Target dan progres mengikuti siklus utama: {s.name}</div>
+        <Btn cls="w-full md:w-auto" onClick={() => editPic("", "pic")}>+ Tambah PIC</Btn>
+      </div>
+      <div className="cd flush">
+        <Table cols="minmax(130px,1.2fr) minmax(100px,1fr) 56px minmax(130px,1.4fr) 104px 72px" head={["PIC", "Area", ["Rak", "right"], "Progres", "Status", ""]}>
+          {pics.map((p) => {
+            const ar = areasOf(p.id), set = new Set(ar), n = racks.filter((r) => set.has(r.area)).length, r = statusOf(s, p.id);
+            return (
+              <div className="tr" key={p.id} data-pic={p.id}>
+                <b className="truncate">{p.name}</b>
+                <span className="dk truncate">{ar.join(", ") || "belum ada"}</span>
+                <span className="dk right num">{n}</span>
+                <div className="sub"><span className="mut num"><span className="mo">Area {ar.join(", ") || "belum ada"} · {n} rak · </span>target {r.T}, selesai {r.A}</span><Bar a={r.A} b={r.T} cls="my-1!" /></div>
+                <span className="end"><Pill r={r} /></span>
+                <span className="sub"><Btn cls="s sm @min-[640px]:w-full" aria-label="Ubah PIC & area" onClick={() => editPic(p.id)}>Ubah</Btn></span>
+              </div>
+            );
+          })}
+        </Table>
+        {!pics.length && <Empty title="Belum ada PIC aktif." />}
+      </div>
       <div className="mut">PIC nonaktif bisa diaktifkan kembali di tab Pengguna.</div>
     </>
   );

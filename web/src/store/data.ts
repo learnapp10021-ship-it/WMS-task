@@ -6,7 +6,7 @@ import { areaObj, conf, entries, me, role, visibleAreas } from "../domain/derive
 import { qtyNum, txt } from "../domain/parse.ts";
 import { D, R, S, emit, save } from "./state.ts";
 import { ask, info, toast } from "./ui.ts";
-import { XLSX_MSG, histList, saveFile, xlsx } from "./files.ts";
+import { XLSX_MSG, histList, saveFile, xlsx, xlsxReady } from "./files.ts";
 import { commit } from "./commit.ts";
 import { flush, uploadArea } from "./sync.ts";
 
@@ -14,9 +14,11 @@ function areaOf(c: string) { const l = conf().areas.map((a) => a.code).sort((a, 
 export function fileIn(f?: File) {
   if (!f) return; S.msg = "Memproses file…"; emit(); const rd = new FileReader();
   if (/\.xlsx?$/i.test(f.name)) {
-    if (!xlsx()) { S.msg = XLSX_MSG + " Atau tempel data / pakai file CSV."; emit(); return; }
-    rd.onload = (e) => { try { const X = xlsx(), w = X.read(e.target!.result, { type: "array" }); proc(X.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1, defval: "" })); } catch { S.msg = "File tidak bisa dibaca."; emit(); } };
-    rd.readAsArrayBuffer(f);
+    xlsxReady().then(() => {
+      if (!xlsx()) { S.msg = XLSX_MSG + " Atau tempel data / pakai file CSV."; emit(); return; }
+      rd.onload = (e) => { try { const X = xlsx(), w = X.read(e.target!.result, { type: "array" }); proc(X.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1, defval: "" })); } catch { S.msg = "File tidak bisa dibaca."; emit(); } };
+      rd.readAsArrayBuffer(f);
+    });
   } else { rd.onload = (e) => proc(txt(e.target!.result)); rd.readAsText(f); }
 }
 export function paste() { if (S.paste.trim()) proc(txt(S.paste)); }

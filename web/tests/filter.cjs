@@ -34,16 +34,18 @@ const WHO = { admin: "Admin Demo", pic: "Andi" };
         const ctl = [...document.querySelectorAll("main .seg, main .fs, main .fi, .pn .fi")].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return { c: e.className, h: Math.round(r.height), l: Math.round(r.left), r: Math.round(r.right) }; });
         const cut = [...document.querySelectorAll("main .seg button")].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent);
         const fonts = [...document.querySelectorAll("main .fs, main .fi input, .pn .fi input")].filter(vis).map((e) => parseFloat(getComputedStyle(e).fontSize));
-        const chips = [...document.querySelectorAll("main .fchips .chip")].filter(vis).map((e) => Math.round(e.getBoundingClientRect().height));
+        const chips = [...document.querySelectorAll("main :not(.tabs) > .fchips .chip")].filter(vis).map((e) => Math.round(e.getBoundingClientRect().height));
         const clipped = [...document.querySelectorAll("main .fb")].filter(vis).some((b) => [...b.querySelectorAll(".seg,.fs,.fi")].some((e) => e.getBoundingClientRect().right > b.getBoundingClientRect().right + 1));
-        return { ctl, cut, fonts, chips, clipped };
+        const tabs = [...document.querySelectorAll("main .tabs .chip")].filter(vis).map((e) => Math.round(e.getBoundingClientRect().height));
+        return { ctl, cut, fonts, chips, tabs, clipped };
       });
       assert.ok(info.ctl.length, `${t}: ada kontrol filter`);
-      for (const c of info.ctl) { assert.equal(c.h, phone ? 44 : 38, `${t}: tinggi ${c.c} = ${c.h}`); assert.ok(c.l >= 0 && c.r <= w, `${t}: ${c.c} di dalam layar`); }
+      for (const c of info.ctl) { assert.equal(c.h, phone ? 44 : 36, `${t}: tinggi ${c.c} = ${c.h}`); assert.ok(c.l >= 0 && c.r <= w, `${t}: ${c.c} di dalam layar`); }
       assert.deepEqual(info.cut, [], `${t}: label segmented tidak terpotong`);
       assert.equal(info.clipped, false, `${t}: kontrol tidak keluar dari kartu filter`);
       if (phone) for (const f of info.fonts) assert.ok(f >= 16, `${t}: font kontrol ${f}px >= 16px`);
-      for (const c of info.chips) assert.equal(c, phone ? 36 : 32, `${t}: tinggi chip ${c}`);
+      for (const c of info.chips) assert.equal(c, phone ? 36 : 30, `${t}: tinggi chip ${c}`);
+      for (const c of info.tabs) assert.equal(c, phone ? 44 : 40, `${t}: tinggi tab ${c}`);
     };
     const shot = (name) => p.screenshot({ path: resolve(web, `.test-build/filter-${tag}-${name}.png`) });
 

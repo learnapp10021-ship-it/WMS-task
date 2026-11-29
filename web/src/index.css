@@ -1,73 +1,184 @@
 @import "tailwindcss";
 
-/* Tema putih premium (terinspirasi AppSheet): permukaan putih bersih, latar abu sangat muda, aksen biru, bayangan berlapis halus. Selalu terang: tidak mengikuti mode gelap sistem. */
-:root{--bg:#f4f6fa;--cd:#fff;--tx:#0f172a;--mut:#5b6678;--pri:#2563eb;--ok:#047857;--wa:#b45309;--er:#dc2626;--bd:#e6e9f0;--hd:#1e3a8a;--onp:#fff;--wbg:#fffbeb;--ebg:#fef2f2;--pbg:#eaf1ff;--sh1:0 1px 2px rgba(16,24,40,.05);--sh2:0 1px 2px rgba(16,24,40,.04),0 4px 14px -4px rgba(16,24,40,.08);color-scheme:light}
+/* Design system SO Rak WMS: permukaan putih, garis tipis, satu warna aksi (biru), warna semantik hanya untuk status.
+   Selalu terang (tidak mengikuti mode gelap sistem).
+   Ukuran: bawaan untuk sentuh (kontrol 44px, isian 16px agar iOS tidak zoom). Varian "compact" (layar >= 768px
+   dengan mouse/trackpad) memadatkan kontrol menjadi 36px. */
+@custom-variant compact (@media (min-width: 768px) and (pointer: fine));
+
+:root{
+  --bg:#f5f6f8;--cd:#fff;--sub:#f8f9fb;--tx:#101828;--tx2:#344054;--mut:#5d6676;--bd:#e4e7ec;--bd2:#d0d5dd;--track:#eaecf0;
+  --pri:#1d4ed8;--priH:#1e40af;--pbg:#eef4ff;--pbd:#c7d7fe;--onp:#fff;
+  --ok:#067647;--okH:#05603a;--okbg:#ecfdf3;--okbd:#abefc6;
+  --wa:#b54708;--wbg:#fffaeb;--wbd:#fedf89;
+  --er:#b42318;--ebg:#fef3f2;--ebd:#fecdca;
+  --sh1:0 1px 2px rgb(16 24 40/.05);--sh3:0 20px 40px -12px rgb(16 24 40/.22),0 0 0 1px rgb(16 24 40/.04);
+  color-scheme:light
+}
 
 @theme inline {
-  --color-bg: var(--bg); --color-cd: var(--cd); --color-tx: var(--tx); --color-mut: var(--mut); --color-pri: var(--pri);
-  --color-ok: var(--ok); --color-wa: var(--wa); --color-er: var(--er); --color-bd: var(--bd); --color-hd: var(--hd);
-  --color-onp: var(--onp); --color-wbg: var(--wbg); --color-ebg: var(--ebg); --color-pbg: var(--pbg);
+  --color-bg: var(--bg); --color-cd: var(--cd); --color-sub: var(--sub); --color-tx: var(--tx); --color-tx2: var(--tx2); --color-mut: var(--mut);
+  --color-bd: var(--bd); --color-bd2: var(--bd2); --color-track: var(--track);
+  --color-pri: var(--pri); --color-priH: var(--priH); --color-pbg: var(--pbg); --color-pbd: var(--pbd); --color-onp: var(--onp);
+  --color-ok: var(--ok); --color-okH: var(--okH); --color-okbg: var(--okbg); --color-okbd: var(--okbd);
+  --color-wa: var(--wa); --color-wbg: var(--wbg); --color-wbd: var(--wbd);
+  --color-er: var(--er); --color-ebg: var(--ebg); --color-ebd: var(--ebd);
 }
 
 @layer base {
   [hidden]{display:none!important}
-  body{@apply bg-bg text-tx pb-22;letter-spacing:-.003em;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-  h1{@apply text-xl font-semibold tracking-tight mt-1 mb-2.5}
-  h2{@apply text-[15px] font-semibold tracking-tight mt-5 mb-2}
-  ol{@apply list-decimal my-1.5 pl-5.5} li{@apply my-1.5} summary{@apply cursor-pointer font-bold}
-  label{@apply block text-sm text-mut mt-2.5 mb-1}
-  select,input:not([type=checkbox]):not([type=file]),textarea{@apply w-full min-h-12 rounded-xl border border-bd bg-cd px-3 py-2.5 text-tx shadow-[0_1px_2px_rgba(15,23,42,.04)] focus:border-pri focus:ring-4 focus:ring-pri/15 focus:outline-none}
-  textarea{@apply min-h-28 text-[13px]}
-  input[type=file]{@apply max-w-full}
-  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
-  b,strong{font-weight:700}
+  body{@apply bg-bg text-tx;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+  @media (min-width:768px) and (pointer:fine){body{font-size:14px}}
+  html.lock{overflow:hidden}
+  h1{@apply text-lg font-semibold tracking-tight}
+  h2{@apply mt-5 mb-2 text-sm font-semibold}
+  ol{@apply my-1.5 list-decimal pl-5} li{@apply my-1} summary{@apply cursor-pointer font-semibold}
+  b,strong{font-weight:600}
+  label{@apply mt-3 mb-1 block text-[13px] font-medium text-tx2}
+  select,input:not([type=checkbox]):not([type=file]),textarea{@apply min-h-11 w-full rounded-lg border border-bd2 bg-cd px-3 py-2 text-base text-tx shadow-(--sh1) transition-[border-color,box-shadow] placeholder:text-[#7b8494] hover:border-[#b9c0cc] focus:border-pri focus:ring-3 focus:ring-pri/15 focus:outline-none disabled:cursor-default disabled:bg-sub disabled:text-mut compact:min-h-9 compact:py-1.5 compact:text-sm}
+  select{@apply cursor-pointer appearance-none truncate bg-no-repeat pr-9;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235d6676' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");background-position:right .65rem center;background-size:1.05rem}
+  textarea{@apply min-h-28 font-mono text-base compact:text-[13px]}
+  input[type=checkbox]{accent-color:var(--pri)}
+  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 }
 
 @layer components {
-  .w{@apply mx-auto max-w-[720px] py-3;padding-inline:max(16px,env(safe-area-inset-left,0px))}
-  .w.wide{@apply lg:max-w-5xl}
-  .btn{@apply w-full min-h-13 cursor-pointer rounded-xl bg-pri p-3 font-semibold text-onp shadow-[0_1px_2px_rgba(37,99,235,.35),0_6px_14px_-6px_rgba(37,99,235,.45),inset_0_1px_0_rgba(255,255,255,.18)] transition hover:brightness-110 active:scale-[.99] disabled:cursor-default disabled:opacity-45 disabled:shadow-none}
-  .btn.s{@apply border border-bd bg-cd text-tx shadow-(--sh1) hover:bg-bg hover:brightness-100} .btn.o{@apply bg-ok shadow-[0_1px_2px_rgba(4,120,87,.35),0_6px_14px_-6px_rgba(4,120,87,.45),inset_0_1px_0_rgba(255,255,255,.18)]} .btn.dg{@apply border border-er bg-transparent text-er shadow-none}
-  .btn.sm{@apply w-auto min-h-11 px-3.5 py-2 text-[15px]}
-  .cd{@apply mb-3 rounded-2xl border border-bd bg-cd p-4 shadow-(--sh2)}
+  /* ---- kerangka halaman ---- */
+  /* wadah halaman. :not(.tg) karena .tg.w adalah penanda warna "waspada", bukan wadah */
+  .w:not(.tg){@apply mx-auto w-full max-w-[1200px] py-4 compact:py-5;padding-inline:max(14px,env(safe-area-inset-left,0px))}
+  @media (min-width:768px){.w:not(.tg){padding-inline:24px}}
+  .split{@apply grid items-start gap-x-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]} .split>*{@apply min-w-0}
+  .cols{@apply grid items-start gap-x-4 lg:grid-cols-2} .cols>*{@apply min-w-0}
   .mt{@apply mt-2.5} .r{@apply flex items-center gap-2 [&>*]:min-w-0 [&>*]:flex-1} .r>.f0{@apply flex-none}
-  .big{@apply text-[32px] font-bold tabular-nums} .mut{@apply text-sm text-mut}
-  .bar{@apply my-2 h-2.25 overflow-hidden rounded-full bg-[#e9edf4]} .bar i{@apply block h-full rounded-full bg-ok}
-  .tg{@apply inline-block whitespace-nowrap rounded-full bg-[#eef1f6] px-2.5 py-0.5 text-[13px] font-semibold}
-  .tg.ok{@apply bg-ok text-onp} .tg.ip{@apply bg-pri text-onp} .tg.od{@apply bg-er text-onp} .tg.w{@apply bg-wbg text-wa}
-  .al{@apply mb-2 rounded-[10px] bg-wbg px-3 py-2.5 text-[15px] text-wa} .al.er{@apply bg-ebg text-er} .al.in{@apply bg-pbg text-tx}
-  .rk{@apply mb-2 flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-bd bg-cd p-3 text-left font-medium shadow-(--sh1) transition hover:border-pri hover:shadow-(--sh2)}
-  .ic{@apply grid size-10 flex-none place-items-center rounded-full bg-bd font-bold} .ic.ok{@apply bg-ok text-onp}
+  .mut{@apply text-[13px] text-mut} .num{@apply tabular-nums}
+  .big{@apply text-[30px] leading-none font-semibold tracking-tight tabular-nums}
+
+  /* ---- tombol ---- */
+  .btn{@apply relative inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-pri bg-pri px-4 py-2 text-center text-[15px] leading-tight font-semibold text-onp shadow-(--sh1) transition-[background-color,border-color,color,transform] duration-100 select-none hover:border-priH hover:bg-priH active:translate-y-px disabled:pointer-events-none disabled:cursor-default disabled:opacity-45 compact:min-h-9 compact:px-3.5 compact:py-1.5 compact:text-sm}
+  .btn.block{@apply flex! w-full}
+  .btn.s{@apply border-bd2 bg-cd text-tx2 hover:border-bd2 hover:bg-sub hover:text-tx}
+  .btn.o{@apply border-ok bg-ok text-onp hover:border-okH hover:bg-okH}
+  .btn.dg{@apply border-ebd bg-cd text-er shadow-none hover:border-ebd hover:bg-ebg}
+  .btn.sm{@apply min-h-10 px-3 text-sm compact:min-h-8 compact:text-[13px]}
+  .btn.lg{@apply min-h-13 text-base compact:min-h-11 compact:text-[15px]}
+  .btn.icon{@apply w-11 flex-none px-0 compact:w-9}
+  .btn[aria-busy=true]{@apply pointer-events-none}
+  .spin{@apply inline-block size-4 flex-none animate-spin rounded-full border-2 border-current border-t-transparent}
+  /* pemutar muncul hanya bila aksi benar-benar lama */
+  .btn>.spin{animation:spin 1s linear infinite,appear .2s .15s both}
+  .link{@apply inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-md text-[13px] font-semibold text-pri hover:underline compact:min-h-7}
+
+  /* ---- kartu ---- */
+  .cd{@apply mb-3 rounded-xl border border-bd bg-cd p-3.5 shadow-(--sh1) compact:p-4}
+  .cd.flush{@apply overflow-hidden p-0 compact:p-0}
+  .cd-h{@apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2}
+  .cd.flush>.cd-h{@apply border-b border-bd px-3.5 py-3 compact:px-4}
+  .cd-t{@apply text-sm font-semibold text-tx}
+  .cd-d{@apply text-[13px] text-mut}
+  .cd-b{@apply px-3.5 py-3 compact:px-4}
+
+  /* ---- angka ringkas ---- */
+  .gr{@apply my-3 grid grid-cols-3 divide-x divide-bd rounded-lg border border-bd bg-sub}
+  .gr>div{@apply min-w-0 px-3 py-2} .gr b{@apply block text-xl leading-tight font-semibold tabular-nums} .gr span{@apply block text-xs text-mut}
+  .bar{@apply my-2 h-1.5 overflow-hidden rounded-full bg-track} .bar i{@apply block h-full rounded-full bg-ok transition-[width] duration-300}
+
+  /* ---- lencana & peringatan ---- */
+  .tg{@apply inline-flex items-center gap-1 rounded-md border border-bd bg-sub px-1.5 py-px align-middle text-xs leading-[18px] font-semibold whitespace-nowrap text-tx2}
+  .tg.ok{@apply border-okbd bg-okbg text-ok} .tg.ip{@apply border-pbd bg-pbg text-pri} .tg.od{@apply border-ebd bg-ebg text-er} .tg.w{@apply border-wbd bg-wbg text-wa}
+  .al{@apply mb-3 flex items-start gap-2.5 rounded-lg border border-wbd bg-wbg px-3 py-2.5 text-[13px] leading-snug text-wa}
+  .al>svg{@apply mt-px size-4 flex-none}
+  .al.er{@apply border-ebd bg-ebg text-er} .al.in{@apply border-pbd bg-pbg text-tx2} .al.in>svg{@apply text-pri}
+
+  /* ---- tabel responsif: baris bertumpuk di ruang sempit, kolom sejajar bila wadahnya >= 640px ---- */
+  .tbl{container-type:inline-size}
+  .th{display:none}
+  .tr{@apply grid w-full items-center gap-x-3 gap-y-0.5 border-b border-bd px-3.5 py-2.5 text-left last:border-b-0 compact:px-4;grid-template-columns:minmax(0,1fr) auto}
+  .tr>*{@apply min-w-0}
+  .tr>.end{order:1;justify-self:end;text-align:right}
+  .tr>.sub{order:2;grid-column:1/-1}
+  .tr>.dk{display:none}
+  button.tr{@apply cursor-pointer bg-cd transition-colors hover:bg-sub focus-visible:-outline-offset-2!}
+  @container (min-width:640px){
+    .th{@apply grid w-full items-center gap-x-3 border-b border-bd bg-sub px-4 py-2 text-xs font-semibold text-mut;grid-template-columns:var(--cols)}
+    .tr{grid-template-columns:var(--cols);@apply min-h-12}
+    .tr>.end{order:0;justify-self:stretch;text-align:left}
+    .tr>.sub{order:0;grid-column:auto}
+    .tr>.sub.mb{display:none}
+    .tr>.dk{display:block}
+    .tr>.mb{display:none}
+    .tr>.right,.th>.right{text-align:right;justify-self:end}
+  }
+  @container (max-width:639.98px){.tr>.mb.sub{display:block}}
+  .clip{@apply block truncate}
+  .tbl .mo{display:inline}
+  @container (min-width:640px){.tbl .mo{display:none}}
+
+  /* baris yang bisa diketuk di luar tabel (mis. daftar pilihan item) */
+  .rk{@apply w-full cursor-pointer text-left}
+  .pick{@apply flex min-h-12 items-center gap-3 border-b border-bd px-3 py-2 transition-colors last:border-b-0 hover:bg-sub focus-visible:-outline-offset-2!}
+  .ic{@apply inline-grid h-6 min-w-8 place-items-center rounded-md border border-bd bg-sub px-1 text-xs font-semibold text-tx2} .ic.ok{@apply border-okbd bg-okbg text-ok}
+  .it{@apply border-b border-bd last:border-b-0}
+
+  /* ---- pilihan chip ---- */
   .chips{@apply mb-2 flex flex-wrap gap-1.5}
-  .chip{@apply min-h-9 cursor-pointer whitespace-nowrap rounded-full border border-bd bg-cd px-3.5 text-[13.5px] font-medium text-tx transition-colors hover:border-[#cfd6e4] hover:bg-bg md:min-h-8 md:text-[13px]} .chip.on{@apply border-pri bg-pbg font-semibold text-pri hover:bg-pbg}
-  /* Filter: tinggi kontrol seragam (HP 44px dengan font 16px agar iOS tidak zoom saat fokus; layar lebar 38px) */
-  .fb{@apply mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-bd bg-cd p-3 shadow-(--sh2)} .fb.bare{@apply border-0 bg-transparent p-0 shadow-none}
-  .seg{@apply flex h-11 basis-full gap-0.5 rounded-xl bg-[#eef1f6] p-0.5 md:h-9.5 md:basis-auto}
-  .seg button{@apply min-w-0 flex-auto cursor-pointer truncate rounded-[10px] px-2.5 text-sm font-semibold text-mut transition-colors hover:text-tx md:flex-none md:px-3.5 md:text-[13px]}
-  .seg button[aria-pressed=true]{@apply bg-cd text-tx shadow-[0_1px_2px_rgba(16,24,40,.14),0_0_0_1px_rgba(16,24,40,.04)]}
-  .fchips{@apply -mx-3 -my-1.5 flex basis-full flex-nowrap gap-1.5 overflow-x-auto px-3 py-1.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden} .fchips .chip{@apply flex-none}
-  .fs{@apply h-11 min-h-0 min-w-0 flex-[1_1_40%] cursor-pointer appearance-none truncate rounded-xl border border-bd bg-cd bg-no-repeat py-0 pl-3 pr-9 text-base text-tx shadow-(--sh1) transition-colors hover:border-[#cfd6e4] md:h-9.5 md:flex-[0_0_11rem] md:text-sm;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235b6678' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E");background-position:right .7rem center;background-size:1rem}
+  .chip{@apply min-h-9 cursor-pointer rounded-lg border border-bd2 bg-cd px-3 text-[13px] font-medium whitespace-nowrap text-tx2 transition-colors hover:bg-sub hover:text-tx compact:min-h-7.5} .chip.on{@apply border-pri bg-pbg font-semibold text-pri hover:bg-pbg hover:text-pri}
+
+  /* ---- toolbar filter: tinggi kontrol seragam ---- */
+  .fb{@apply mb-3 flex flex-wrap items-center gap-2}
+  .seg{@apply flex h-11 basis-full gap-0.5 rounded-lg bg-track p-0.5 md:basis-auto compact:h-9}
+  .seg button{@apply min-w-0 flex-auto cursor-pointer truncate rounded-md px-2.5 text-[13px] font-semibold text-mut transition-colors hover:text-tx md:flex-none md:px-3.5}
+  .seg button[aria-pressed=true]{@apply bg-cd text-tx shadow-[0_1px_2px_rgb(16_24_40/.12)]}
+  .fchips{@apply flex basis-full flex-nowrap gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden} .fchips .chip{@apply flex-none}
+  .fs{@apply h-11 min-h-0! min-w-0 flex-[1_1_40%] py-0! md:flex-[0_0_12rem] compact:h-9}
   .fs[data-on=true]{@apply border-pri bg-pbg font-medium text-pri}
-  .fi{@apply relative flex h-11 min-w-0 flex-[1_1_55%] items-center rounded-xl border border-bd bg-cd shadow-(--sh1) transition-colors focus-within:border-pri focus-within:ring-4 focus-within:ring-pri/15 md:h-9.5 md:flex-[1_1_10rem]}
+  .fi{@apply relative flex h-11 min-w-0 flex-[1_1_55%] items-center rounded-lg border border-bd2 bg-cd shadow-(--sh1) transition-[border-color,box-shadow] focus-within:border-pri focus-within:ring-3 focus-within:ring-pri/15 md:flex-[0_1_20rem] compact:h-9}
   .fi>svg{@apply pointer-events-none absolute left-3 size-4 text-mut}
-  .fi input{@apply size-full min-h-0 rounded-xl border-0 bg-transparent py-0 pl-9 pr-3 text-base shadow-none ring-0 outline-none md:text-sm} .fi.has input{@apply pr-10}
-  .fi>button{@apply absolute right-1 grid size-9 cursor-pointer place-items-center rounded-lg text-mut hover:bg-bg hover:text-tx md:size-7} .fi>button svg{@apply size-4}
-  label.ck{@apply my-1 flex min-h-11 items-center gap-2.5 text-base text-tx} label.ck input{@apply size-5.5 flex-none}
-  .cks{@apply grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-x-2}
-  .gr{@apply my-2.5 grid grid-cols-3 gap-2} .gr>div{@apply rounded-xl border border-bd bg-[#f8f9fc] p-2 text-center} .gr b{@apply block text-[22px] tabular-nums}
-  .it{@apply flex flex-wrap items-center gap-2 border-b border-bd py-3 last:border-b-0} .it>div:first-child{@apply min-w-0 basis-full}
-  .ct{@apply flex min-w-0 basis-full gap-1.5} .ct input[type=number]{@apply w-0 min-w-0 flex-1 text-center text-[22px]} .ct .btn{@apply flex-[0_0_54px] p-0 text-2xl}
-  .wk{@apply mt-2.5 flex items-end gap-1.5} .wk>div{@apply flex-1 rounded-lg py-1 text-center text-xs text-mut} .wk>div.tdy{@apply outline-2 outline-pri} .wk i{@apply mx-auto mb-0.5 block w-[70%] rounded bg-pri} .wk b{@apply block text-[15px] text-tx}
-  .ov{@apply fixed inset-0 z-9 flex items-end bg-black/50} .ov.dlg{@apply z-12 items-center p-4}
-  .pn{@apply mx-auto max-h-[92%] w-full max-w-[720px] overflow-auto rounded-t-[18px] bg-bg p-4} .dlg .pn{@apply max-w-[440px] rounded-2xl}
-  .cols{@apply lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-2.5}
-  /* layar login */
-  .hero{@apply mb-3 rounded-2xl p-5 text-white shadow-[0_10px_24px_-10px_rgba(30,58,138,.55)];background:linear-gradient(135deg,#1e3a8a,#2563eb)}
-  .uc{@apply mb-2 flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border border-bd bg-cd p-3 text-left shadow-(--sh1) transition hover:border-pri hover:shadow-(--sh2) active:scale-[.99]}
-  .av{@apply grid size-11 flex-none place-items-center rounded-full text-base font-bold}
+  .fi input{@apply size-full min-h-0! rounded-lg border-0! bg-transparent py-0! pr-3 pl-9! shadow-none ring-0! outline-none} .fi.has input{@apply pr-10}
+  .fi>button{@apply absolute right-1 grid size-9 cursor-pointer place-items-center rounded-md text-mut hover:bg-bg hover:text-tx compact:size-7} .fi>button svg{@apply size-4}
+
+  /* ---- tab sekunder (Pengaturan) ---- */
+  .tabs{@apply mb-4 border-b border-bd}
+  .tabs .fchips{@apply gap-0 py-0 md:gap-1}
+  .tabs .chip{@apply -mb-px min-h-11 rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 text-mut hover:bg-transparent hover:text-tx compact:min-h-10}
+  .tabs .chip.on{@apply border-pri bg-transparent text-pri}
+
+  /* ---- centang ---- */
+  label.ck{@apply my-0.5 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-normal text-tx compact:min-h-9} label.ck input{@apply size-4.5 flex-none cursor-pointer}
+  .cks{@apply grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-1.5}
+  .cks label.ck{@apply m-0 rounded-lg border border-bd px-2.5 py-1.5 leading-tight transition-colors hover:bg-sub has-checked:border-pri has-checked:bg-pbg}
+
+  /* ---- hitung rak ---- */
+  .qty{@apply flex items-center gap-1.5}
+  .qty input[type=number]{@apply w-0 min-w-0 flex-1 text-center text-lg font-semibold tabular-nums compact:w-24 compact:flex-none compact:text-base;appearance:textfield}
+  .qty input::-webkit-inner-spin-button{appearance:none}
+  .qty .btn{@apply text-lg compact:text-base}
+  .opt{@apply flex-1 whitespace-normal py-2 text-left leading-snug}
+
+  /* ---- panel & dialog ---- */
+  .ov{@apply fixed inset-0 z-9 flex items-end bg-[rgb(16_24_40/.45)] md:items-stretch md:justify-end;animation:fade .15s ease-out}
+  .pn{@apply flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-cd shadow-(--sh3) outline-none md:h-full md:max-h-none md:w-[500px] md:rounded-none;animation:up .2s cubic-bezier(.2,.8,.2,1)}
+  @media (min-width:768px){.pn{animation-name:left}}
+  .sh-h{@apply flex flex-none items-start justify-between gap-3 border-b border-bd px-4 py-3 md:px-5}
+  .sb{@apply min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-4 md:px-5}
+  .sf{@apply flex flex-none flex-wrap gap-2 border-t border-bd bg-cd px-4 pt-3 md:px-5;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+  .sf>.btn{@apply flex-1}
+  .ov.dlg{@apply z-12 items-center justify-center p-4 md:items-center md:justify-center}
+  .dlg .pn{@apply h-auto max-h-[90dvh] max-w-[420px] rounded-xl md:h-auto md:w-full md:rounded-xl;animation:pop .15s ease-out}
+
+  .av{@apply grid size-8 flex-none place-items-center rounded-full bg-pbg text-xs font-semibold text-pri}
+  .skel{@apply rounded-md bg-track;animation:pulse 1.4s ease-in-out infinite}
+
+  /* ---- grafik 7 hari ---- */
+  .wk{@apply mt-3 flex items-end gap-2} .wk>div{@apply flex flex-1 flex-col items-center gap-0.5 text-xs text-mut} .wk i{@apply block w-full max-w-7 rounded-t-[3px] bg-pbd} .wk>div.tdy i{@apply bg-pri} .wk b{@apply text-[13px] text-tx tabular-nums} .wk>div.tdy span{@apply font-semibold text-pri}
 }
 
+@keyframes fade{from{opacity:0}}
+@keyframes appear{from{opacity:0;width:0;margin-right:-8px}}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes up{from{transform:translateY(24px);opacity:.6}}
+@keyframes left{from{transform:translateX(32px);opacity:.6}}
+@keyframes pop{from{transform:scale(.97);opacity:0}}
+@keyframes pulse{50%{opacity:.5}}
 @keyframes drw{from{transform:translateX(-100%)}}
-@keyframes drb{from{opacity:0}}
-.drw{animation:drw .2s ease-out}.drb{animation:drb .2s ease-out}
-@media (prefers-reduced-motion:reduce){.drw,.drb{animation:none}}
+.drw{animation:drw .2s cubic-bezier(.2,.8,.2,1)}.drb{animation:fade .2s ease-out}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.spin{animation-duration:1.6s!important}}

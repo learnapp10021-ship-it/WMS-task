@@ -35,7 +35,7 @@ export const S = {
   tab: "", area: "", q: "", pend: true, msg: "", auto: false, sheet: null as Sheet | null, sched: "", per: 0, set: "user",
   hpic: "", rq: "", paste: "", seen: null as Set<string> | null, nav: navInit(),
 };
-export function setNav(v: boolean) { S.nav = v; if (wide()) try { localStorage.setItem(NAVK, v ? "1" : "0"); } catch { /* abaikan */ } emit(); }
+export function setNav(v: boolean) { S.nav = v; if (wide()) try { localStorage.setItem(NAVK, v ? "1" : "0"); } catch { /* abaikan */ } repaint(); }
 
 let version = 0;
 const subs = new Set<() => void>();
@@ -44,7 +44,10 @@ export const onDirty = (f: () => void) => { caches.push(f); };
 export const dirty = () => caches.forEach((f) => f());
 export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const getVersion = () => version;
-export function emit() { dirty(); version++; subs.forEach((f) => f()); }
+/* render ulang saja, untuk perubahan tampilan (S, toast, dialog): cache turunan data tetap dipakai */
+export function repaint() { version++; subs.forEach((f) => f()); }
+/* WAJIB setelah data (D / R) berubah: kosongkan cache turunan lalu render ulang */
+export function emit() { dirty(); repaint(); }
 
 export function loadLocal() {
   let x: any = null; try { x = JSON.parse(localStorage.getItem(K) as string); } catch { /* data rusak: abaikan */ }
@@ -59,7 +62,7 @@ export function loadLocal() {
 let saveWarned = false;
 export function save() {
   const old = Date.now() - 120 * 864e5;
-  if (R.db) D.log = D.log.filter((e) => !e.s || ymd(e.t) >= ymd(old));
+  if (R.db) { const n = D.log.length; D.log = D.log.filter((e) => !e.s || ymd(e.t) >= ymd(old)); if (D.log.length !== n) dirty(); }
   try { localStorage.setItem(K, JSON.stringify(D)); }
   catch { if (!saveWarned) { saveWarned = true; onFullHandler(); } }
 }

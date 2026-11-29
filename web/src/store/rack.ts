@@ -2,7 +2,7 @@
 import type { Entry, Item } from "../lib/types.ts";
 import { clone, hashPin, rid } from "../lib/util.ts";
 import { allRacks, canWork, curDone, cycle, me, mine, person } from "../domain/derive.ts";
-import { D, R, S, emit, save, type Sheet } from "./state.ts";
+import { D, R, S, emit, repaint, save, type Sheet } from "./state.ts";
 import { ask, info, toast } from "./ui.ts";
 import { flush, notifyCheck, writeAccount } from "./sync.ts";
 import { M } from "./master.ts";
@@ -20,7 +20,7 @@ export async function loginWith(id: string, pin: string): Promise<string> {
   enter(id); return "";
 }
 export function logout() { D.who = ""; S.tab = ""; S.seen = null; save(); emit(); }
-export function closeSheet() { S.sheet = null; S.auto = false; emit(); }
+export function closeSheet() { S.sheet = null; S.auto = false; repaint(); }
 
 type RackSheet = Extract<Sheet, { kind: "rack" }>;
 let seq = 0;
@@ -31,13 +31,13 @@ export function openRack(c: string) {
     d.rows.filter((x) => x.x).forEach((x) => { if (!items.some((i) => i.s === x.sku)) items.push({ s: x.sku, n: x.name, q: 0, x: 1 }); });
     const used = new Set<number>(); items.forEach((i, n) => { const k = d.rows.findIndex((x, j) => x.sku === i.s && !used.has(j)); if (k >= 0) { used.add(k); val[n] = d.rows[k].act; } });
   }
-  S.sheet = { kind: "rack", n: ++seq, c, items, val, type: d ? d.type! : "stock", was: !!d }; emit();
+  S.sheet = { kind: "rack", n: ++seq, c, items, val, type: d ? d.type! : "stock", was: !!d }; repaint();
 }
 const sheet = () => (S.sheet?.kind === "rack" ? (S.sheet as RackSheet) : null);
-export function setVal(n: number, v: string | number) { const sh = sheet(); if (!sh) return; sh.val[n] = v; emit(); }
+export function setVal(n: number, v: string | number) { const sh = sheet(); if (!sh) return; sh.val[n] = v; repaint(); }
 export function step(n: number, d: number) { const sh = sheet()!, v = String(sh.val[n] ?? ""), b = v === "" ? +sh.items[n].q || 0 : +v; setVal(n, Math.max(0, b + d)); }
 export const same = (n: number) => setVal(n, +sheet()!.items[n].q || 0);
-export function setType(t: "stock" | "item") { sheet()!.type = t; emit(); }
+export function setType(t: "stock" | "item") { sheet()!.type = t; repaint(); }
 export function addLog(e: Partial<Entry> & Pick<Entry, "a" | "rack" | "area" | "rows">) {
   const p = me()!; const full = Object.assign({ id: D.dev + "-" + rid(), t: new Date().toISOString(), pic: p.id, name: p.name, s: 0 }, e) as Entry;
   D.log.push(full); emit(); save(); flush(); return full;

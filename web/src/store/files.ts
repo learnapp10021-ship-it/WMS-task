@@ -8,7 +8,10 @@ import { toast } from "./ui.ts";
 export const xlsx = (): any => (globalThis as any).XLSX;
 export const XLSX_MSG = "Library Excel belum termuat. Periksa koneksi internet, lalu muat ulang halaman.";
 const MIME: Record<string, string> = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", json: "application/json" };
-function needXlsx() { if (!xlsx()) { const e: any = new Error(XLSX_MSG); e.xlsx = true; throw e; } }
+/* script Excel dimuat dengan defer supaya tampilan tidak menunggunya, jadi pengguna bisa lebih cepat daripada library-nya */
+const stillLoading = () => !xlsx() && document.readyState !== "complete";
+export const xlsxReady = () => new Promise<void>((done) => { if (!stillLoading()) done(); else { window.addEventListener("load", () => done(), { once: true }); setTimeout(done, 15000); } });
+function needXlsx() { if (!xlsx()) { const e: any = new Error(stillLoading() ? "Library Excel masih dimuat. Coba lagi sebentar lagi." : XLSX_MSG); e.xlsx = true; throw e; } }
 export function sheetFile(head: string[], rows: unknown[][], name: string, adj?: boolean) {
   needXlsx(); const X = xlsx(), ws = X.utils.aoa_to_sheet([head, ...rows]);
   if (adj) rows.forEach((_, i) => { const a = ws["A" + (i + 2)]; if (a) a.z = "yyyy\\-mm\\-dd;@"; const e = ws["E" + (i + 2)]; if (e && e.t === "n") e.z = "0"; });

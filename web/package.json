@@ -12,7 +12,8 @@
     "typecheck:offline": "tsc --noEmit -p tsconfig.offline.json",
     "test": "node tests/parity.mjs && node tests/kpi.mjs",
     "test:e2e": "node tests/e2e.cjs",
-    "test:filter": "node tests/filter.cjs"
+    "test:filter": "node tests/filter.cjs",
+    "test:ui": "node tests/ui.cjs"
   },
   "dependencies": { "react": "^19.2.0", "react-dom": "^19.2.0" },
   "devDependencies": {

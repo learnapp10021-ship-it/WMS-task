@@ -2,29 +2,44 @@ import { useState } from "react";
 import { fdt } from "../lib/util.ts";
 import { build, type AdjFile } from "../domain/adjust.ts";
 import { activePics, cycle, dq, doneList, hasDif, pname, primary, role } from "../domain/derive.ts";
-import { S, emit } from "../store/state.ts";
+import { S, repaint } from "../store/state.ts";
 import { copyAdj, dlAdj } from "../store/files.ts";
-import { Btn, FilterBar, FilterSelect, Seg } from "../components/ui.tsx";
+import { Btn, Card, Empty, FilterBar, FilterSelect, Note, Seg, Table } from "../components/ui.tsx";
+import { Icon } from "../components/icons.tsx";
 
-const PerSeg = () => <Seg label="Siklus" value={String(S.per)} onChange={(v) => { S.per = +v; emit(); }} options={[["0", "Siklus ini"], ["1", "Siklus lalu"]]} />;
-/* siklus (kecuali jadwal "sekali") dan, untuk Admin/Supervisor, filter PIC dalam satu toolbar */
-function ResultFilters({ withPic }: { withPic: boolean }) {
-  const once = primary().freq === "sekali"; if (once && !withPic) return null;
-  return <FilterBar label="Filter hasil">{!once && <PerSeg />}{withPic && <FilterSelect label="Filter PIC" value={S.hpic} onChange={(v) => { S.hpic = v; emit(); }} list={[["", "Semua PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])]} />}</FilterBar>;
+const PerSeg = () => <Seg label="Siklus" value={String(S.per)} onChange={(v) => { S.per = +v; repaint(); }} options={[["0", "Siklus ini"], ["1", "Siklus lalu"]]} />;
+/* siklus (kecuali jadwal "sekali") dan, untuk Admin/Supervisor, filter PIC dalam satu toolbar.
+   Filter PIC berlaku untuk Hasil dan Selisih, jadi keduanya menampilkannya. */
+function ResultFilters() {
+  const once = primary().freq === "sekali", withPic = role() !== "pic"; if (once && !withPic) return null;
+  return <FilterBar label="Filter hasil">{!once && <PerSeg />}{withPic && <FilterSelect label="Filter PIC" value={S.hpic} onChange={(v) => { S.hpic = v; repaint(); }} list={[["", "Semua PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])]} />}</FilterBar>;
 }
 
+const MAX = 80;
 export function Diff() {
   const l = doneList().filter(([, e]) => hasDif(e)).sort((a, b) => dq(b[1]) - dq(a[1]));
-  if (!l.length) return <><ResultFilters withPic={false} /><div className="cd">Belum ada rak dengan selisih.</div></>;
+  if (!l.length) return <><ResultFilters /><div className="cd"><Empty icon="check" title="Belum ada rak dengan selisih." /></div></>;
   return (
     <>
-      <ResultFilters withPic={false} />
-      <div className="mut mb-2">{l.length} rak dengan selisih (terbesar di atas)</div>
-      {l.slice(0, 80).map(([c, e]) => (
-        <div className="cd" key={c}>
-          <div className="r"><b>{c}</b><span className="tg f0">{e.type === "item" ? "Item" : "Stock"}</span></div><div className="mut">{pname(e.pic) || e.name} · {fdt(e.t)}</div>
-          {e.rows.filter((x) => x.act !== x.sys || x.x).map((x, i) => <div className="mt" key={i}><b>{x.name}</b>{x.x ? <> <span className="tg">baru</span></> : null}<div className="mut">{x.sku} · sistem {+x.sys} → aktual <b>{+x.act}</b> ({x.act - x.sys > 0 ? "+" : ""}{x.act - x.sys})</div></div>)}
-        </div>
+      <ResultFilters />
+      <div className="mut mb-2">{l.length} rak dengan selisih (terbesar di atas){l.length > MAX ? ` · menampilkan ${MAX} pertama` : ""}</div>
+      {l.slice(0, MAX).map(([c, e]) => (
+        <Card flush key={c} title={<span className="flex flex-wrap items-center gap-2">{c}<span className="tg">{e.type === "item" ? "Item" : "Stock"}</span></span>} desc={`${pname(e.pic) || e.name} · ${fdt(e.t)}`} actions={<span className="tg w num">Selisih {dq(e)} pcs</span>}>
+          <Table cols="minmax(0,2fr) minmax(0,1fr) 72px 72px 72px" head={["Item", "Kode", ["Sistem", "right"], ["Aktual", "right"], ["Selisih", "right"]]}>
+            {e.rows.filter((x) => x.act !== x.sys || x.x).map((x, i) => {
+              const d = x.act - x.sys, txt = (d > 0 ? "+" : "") + d;
+              return (
+                <div className="tr" key={i}>
+                  <div className="truncate"><b>{x.name}</b>{x.x ? <> <span className="tg ip">baru</span></> : null}</div>
+                  <span className="dk num truncate text-mut">{x.sku}</span>
+                  <span className="dk right num">{+x.sys}</span><b className="dk right num">{+x.act}</b>
+                  <b className={`end right num ${d ? (d > 0 ? "text-wa" : "text-er") : "text-mut"}`}>{txt}</b>
+                  <span className="mb sub mut num">{x.sku} · sistem {+x.sys} → aktual <b>{+x.act}</b></span>
+                </div>
+              );
+            })}
+          </Table>
+        </Card>
       ))}
     </>
   );
@@ -32,19 +47,28 @@ export function Diff() {
 export function Results() {
   const [copy, setCopy] = useState("");
   const b = build(), per = cycle(S.per);
-  const head = <ResultFilters withPic={role() !== "pic"} />;
-  if (!b.cs && !b.ci) return <>{head}<div className="cd">Belum ada rak yang selesai SO pada siklus ini.</div></>;
-  const card = (k: AdjFile, t: string, n: number, cl: string) => (
-    <div className="cd"><Btn cls={cl} disabled={!n} data-dl={k} onClick={() => dlAdj(k)}>Unduh {t}</Btn><div className="r mt"><span className="mut">{n} baris</span><Btn cls="s sm f0" disabled={!n} data-copy={k} onClick={async () => { const tx = await copyAdj(k); if (tx !== null) { setCopy(tx); setTimeout(() => (document.getElementById("cp") as HTMLTextAreaElement | null)?.select(), 0); } }}>Salin</Btn></div></div>
+  if (!b.cs && !b.ci) return <><ResultFilters /><div className="cd"><Empty icon="file" title="Belum ada rak yang selesai SO pada siklus ini.">File adjustment muncul setelah ada rak yang disimpan.</Empty></div></>;
+  const file = (k: AdjFile, t: string, d: string, n: number, cl: string) => (
+    <div className="it flex flex-wrap items-center gap-x-4 gap-y-2.5 px-3.5 py-3 compact:px-4">
+      <span className="hidden size-9 flex-none place-items-center rounded-lg border border-bd bg-sub text-mut sm:grid"><Icon name="file" className="size-4.5" /></span>
+      <div className="min-w-52 flex-1"><b>{t}</b><div className="mut">{d}</div></div>
+      <span className={`tg num ${n ? "" : "text-mut!"}`}>{n} baris</span>
+      <div className="flex w-full gap-2 sm:w-auto">
+        <Btn cls={`${cl} flex-1`} icon="down" disabled={!n} data-dl={k} aria-label={`Unduh ${t}`} onClick={() => dlAdj(k)}>Unduh</Btn>
+        <Btn cls="s flex-1" icon="copy" disabled={!n} data-copy={k} onClick={async () => { const tx = await copyAdj(k); if (tx !== null) { setCopy(tx); setTimeout(() => (document.getElementById("cp") as HTMLTextAreaElement | null)?.select(), 0); } }}>Salin</Btn>
+      </div>
+    </div>
   );
   return (
     <>
-      {head}
-      <div className="cd"><b>{b.cs + b.ci} rak selesai SO</b><div className="mut">Sejak {fdt(per.start)} · {b.cs} rak koreksi Stock · {b.ci} rak koreksi Item</div></div>
-      {card("st", "Adjustment Stock", b.st.length, "")}
-      <div className="al">Adjustment Item: upload <b>file 1 (NOL)</b> dulu sampai selesai, baru upload <b>file 2 (AKTUAL)</b>.</div>
-      {card("n0", "Adjustment Item 1 · NOL-kan", b.n0.length, "")}
-      {card("n1", "Adjustment Item 2 · Aktual", b.n1.length, "o")}
+      <ResultFilters />
+      <Card title={`${b.cs + b.ci} rak selesai SO`} desc={`Sejak ${fdt(per.start)} · ${b.cs} rak koreksi Stock · ${b.ci} rak koreksi Item`} />
+      <Card flush title="File adjustment">
+        {file("st", "Adjustment Stock", "Hanya selisih jumlah", b.st.length, "")}
+        <div className="it bg-sub px-3.5 py-2.5 compact:px-4"><Note cls="mb-0!">Adjustment Item: upload <b>file 1 (NOL)</b> dulu sampai selesai, baru upload <b>file 2 (AKTUAL)</b>.</Note></div>
+        {file("n0", "Adjustment Item 1 · NOL-kan", "Menolkan item sistem", b.n0.length, "")}
+        {file("n1", "Adjustment Item 2 · Aktual", "Menginput jumlah aktual", b.n1.length, "")}
+      </Card>
       {copy && <textarea id="cp" readOnly value={copy} aria-label="Isi untuk disalin" />}
     </>
   );

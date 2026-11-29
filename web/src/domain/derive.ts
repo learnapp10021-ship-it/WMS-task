@@ -5,7 +5,10 @@ import { D, R, S, onDirty } from "../store/state.ts";
 
 let CE: Entry[] | null = null;
 let CR: Record<string, Rack> | null = null;
-onDirty(() => { CE = null; CR = null; });
+const CD = new Map<string, DoneMap>(); /* hasil doneIn per rentang waktu; hanya dibaca oleh pemanggil */
+const TS = new WeakMap<Entry, number>(); /* hasil Date.parse per entri (waktu entri tidak pernah diubah) */
+const ts = (e: Entry) => { let v = TS.get(e); if (v === undefined) TS.set(e, (v = Date.parse(e.t))); return v; };
+onDirty(() => { CE = null; CR = null; CD.clear(); });
 
 export function entries(): Entry[] {
   if (CE) return CE; const m = new Map<string, Entry>();
@@ -14,13 +17,14 @@ export function entries(): Entry[] {
 }
 /* rak selesai di rentang waktu; entri "batal" membatalkan hasil sejak awal siklusnya */
 export function doneIn(start: number, end: number): DoneMap {
+  const key = start + "|" + end, hit = CD.get(key); if (hit) return hit;
   const m: DoneMap = {};
   for (const e of entries()) {
-    const t = Date.parse(e.t);
+    const t = ts(e);
     if (e.a === "ok") { if (t >= start && t < end) m[e.rack] = { e, first: m[e.rack] ? m[e.rack].first : t }; }
-    else if (m[e.rack] && Date.parse(m[e.rack].e.t) >= (+(e.from as number) || 0)) delete m[e.rack];
+    else if (m[e.rack] && ts(m[e.rack].e) >= (+(e.from as number) || 0)) delete m[e.rack];
   }
-  return m;
+  CD.set(key, m); return m;
 }
 export const conf = (): Conf => D.conf;
 export const person = (id: string) => conf().people.find((p) => p.id === id);

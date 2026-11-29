@@ -1,45 +1,73 @@
+import { useState } from "react";
 import { role } from "../domain/derive.ts";
-import { DEMO, S, emit } from "../store/state.ts";
+import { DEMO, S, repaint } from "../store/state.ts";
 import { backup, fileIn, paste, restore, resync, wipe } from "../store/data.ts";
-import { Btn } from "../components/ui.tsx";
+import { Btn, Card, Note } from "../components/ui.tsx";
+import { Icon } from "../components/icons.tsx";
 import { M, loadMaster } from "../store/master.ts";
 import { fdt } from "../lib/util.ts";
 
 const rich = (s: string) => s.split("\n").map((line, i) => <div key={i}>{line.split("**").map((t, j) => (j % 2 ? <b key={j}>{t}</b> : t))}</div>);
 /* kosongkan nilai agar file yang sama bisa dipilih ulang */
 const pick = (f: (x?: File) => void) => (e: any) => { f(e.target.files?.[0]); e.target.value = ""; };
+const FOCUS = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-pri";
 /* input file bawaan browser tampil sebagai teks polos (gaya dasar Tailwind), jadi dibungkus label bergaya tombol; input aslinya tetap ada untuk aksesibilitas dan tes */
-function FilePick({ id, accept, label, aria, cls = "", onFile }: { id: string; accept: string; label: string; aria: string; cls?: string; onFile: (x?: File) => void }) {
+function FilePick({ id, accept, label, aria, onFile }: { id: string; accept: string; label: string; aria: string; onFile: (x?: File) => void }) {
   return (
-    <label htmlFor={id} className={`btn ${cls} mt flex items-center justify-center text-center text-base has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-pri`}>
-      {label}
+    <label htmlFor={id} className={`btn s block m-0! text-tx2! ${FOCUS}`}>
+      <Icon name="up" />{label}
+      <input type="file" id={id} accept={accept} aria-label={aria} className="sr-only" onChange={pick(onFile)} />
+    </label>
+  );
+}
+/* area unggah: ketuk untuk memilih, atau seret file ke sini */
+function DropZone({ id, accept, aria, onFile }: { id: string; accept: string; aria: string; onFile: (x?: File) => void }) {
+  const [over, setOver] = useState(false);
+  return (
+    <label htmlFor={id} className={`m-0! mt-3! flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-5 text-center transition-colors ${over ? "border-pri bg-pbg" : "border-bd2 bg-sub hover:border-pri hover:bg-pbg"} ${FOCUS}`}
+      onDragOver={(e: any) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e: any) => { e.preventDefault(); setOver(false); onFile(e.dataTransfer.files?.[0]); }}>
+      <span className="btn pointer-events-none"><Icon name="up" />Pilih file</span>
+      <span className="mut text-xs!">.xlsx, .xls, .csv, atau .txt · bisa juga diseret ke sini</span>
       <input type="file" id={id} accept={accept} aria-label={aria} className="sr-only" onChange={pick(onFile)} />
     </label>
   );
 }
 export function DataPage() {
+  const busy = S.msg === "Memproses file…";
   return (
-    <>
-      <div className="cd">
-        <b>Import Informasi Rak (tarikan WMS)</b>
-        <ol><li>Tarik data dari WMS (file Excel Informasi Rak).</li><li>Ketuk <b>Pilih file</b>, atau tempel isinya lalu ketuk <b>Proses data</b>.</li></ol>
-        <FilePick id="f" accept=".csv,.txt,.xlsx,.xls" label="Pilih file" aria="File Informasi Rak" onFile={fileIn} />
-        <label htmlFor="pt">Atau tempel dari Excel (termasuk baris judul)</label><textarea id="pt" value={S.paste} onChange={(e) => { S.paste = e.target.value; emit(); }} />
-        <Btn cls="mt" data-act="paste" onClick={paste}>Proses data</Btn>
-        {S.msg && <div id="msg" className="al in mt mb-0!">{rich(S.msg)}</div>}
-        <div className="mut mt">Area yang ada di file diperbarui, area lain tidak berubah. {role() === "admin" ? "Data rak dikirim ke semua pengguna." : "Hanya area tugasmu yang diproses."} Riwayat SO tetap tersimpan.</div>
+    <div className="cols">
+      <div>
+        <Card title="Import Informasi Rak (tarikan WMS)">
+          <ol className="text-[13px] text-tx2"><li>Tarik data dari WMS (file Excel Informasi Rak).</li><li>Ketuk <b>Pilih file</b>, atau tempel isinya lalu ketuk <b>Proses data</b>.</li></ol>
+          <DropZone id="f" accept=".csv,.txt,.xlsx,.xls" aria="File Informasi Rak" onFile={fileIn} />
+          <label htmlFor="pt">Atau tempel dari Excel (termasuk baris judul)</label><textarea id="pt" spellCheck={false} value={S.paste} onChange={(e) => { S.paste = e.target.value; repaint(); }} />
+          <Btn cls="block mt" data-act="paste" onClick={paste}>Proses data</Btn>
+          {S.msg && <div id="msg" role="status" className="al in mt mb-0!">{busy ? <i className="spin mt-px text-pri" aria-hidden="true" /> : <Icon name="info" />}<div className="min-w-0 flex-1">{rich(S.msg)}</div></div>}
+          <div className="mut mt">Area yang ada di file diperbarui, area lain tidak berubah. {role() === "admin" ? "Data rak dikirim ke semua pengguna." : "Hanya area tugasmu yang diproses."} Riwayat SO tetap tersimpan.</div>
+        </Card>
       </div>
-      {!DEMO && <div className="cd" id="master">
-        <b>Master item (Supabase)</b>
-        <div className="mut mt">
-          {M.status === "loading" ? "Memuat master item…"
-            : M.status === "ok" ? `${M.items.length} item · diperbarui ${fdt(M.t)}`
-            : M.status === "error" ? `Gagal memuat master: ${M.err}.${M.items.length ? ` Memakai salinan terakhir (${M.items.length} item).` : ""}`
-            : M.items.length ? `Belum tersambung ke Supabase. Memakai salinan terakhir (${M.items.length} item).` : "Belum tersambung ke Supabase. Daftar \"Barang lain\" memakai nama dari data import."}
-        </div>
-        <Btn cls="s mt" onClick={() => loadMaster(true)}>Muat ulang master</Btn>
-      </div>}
-      <div className="cd"><b>Cadangan</b><Btn cls="s mt" data-act="backup" onClick={backup}>Unduh cadangan</Btn><Btn cls="s mt" onClick={resync}>Kirim ulang data</Btn><FilePick id="rs" accept=".json" label="Pulihkan dari file cadangan" aria="Pulihkan dari file cadangan" cls="s" onFile={restore} /><Btn cls="dg mt" data-act="wipe" onClick={wipe}>Hapus data di HP ini</Btn></div>
-    </>
+      <div>
+        {!DEMO && <Card id="master" title="Master item (Supabase)" actions={<Btn cls="s sm" icon="refresh" disabled={M.status === "loading"} onClick={() => loadMaster(true)}>Muat ulang master</Btn>}>
+          <div className="mut mt flex items-start gap-2" role="status">
+            {M.status === "loading" && <i className="spin mt-0.5" aria-hidden="true" />}
+            <span>{M.status === "loading" ? "Memuat master item…"
+              : M.status === "ok" ? `${M.items.length} item · diperbarui ${fdt(M.t)}`
+              : M.status === "error" ? `Gagal memuat master: ${M.err}.${M.items.length ? ` Memakai salinan terakhir (${M.items.length} item).` : ""}`
+              : M.items.length ? `Belum tersambung ke Supabase. Memakai salinan terakhir (${M.items.length} item).` : "Belum tersambung ke Supabase. Daftar \"Barang lain\" memakai nama dari data import."}</span>
+          </div>
+        </Card>}
+        <Card title="Cadangan" desc="Simpan salinan data di HP ini, atau pulihkan dari file.">
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <Btn cls="s" icon="down" data-act="backup" onClick={backup}>Unduh cadangan</Btn>
+            <Btn cls="s" icon="refresh" onClick={resync}>Kirim ulang data</Btn>
+            <div className="sm:col-span-2"><FilePick id="rs" accept=".json" label="Pulihkan dari file cadangan" aria="Pulihkan dari file cadangan" onFile={restore} /></div>
+          </div>
+        </Card>
+        <Card cls="border-ebd!" title="Hapus data" desc="Menghapus data rak dan hasil SO yang tersimpan di HP ini.">
+          <Btn cls="dg block mt-3" icon="trash" data-act="wipe" onClick={wipe}>Hapus data di HP ini</Btn>
+        </Card>
+        {DEMO && <Note kind="in">Mode demo: perubahan hanya memengaruhi data contoh.</Note>}
+      </div>
+    </div>
   );
 }

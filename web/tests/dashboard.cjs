@@ -34,7 +34,8 @@ const floor1 = (a, b) => (b ? Math.floor((a * 1000) / b) / 10 : null);
     for (const id of ["item", "bin"]) assert.deepEqual([all[id].ok, all[id].n], sum[id], `${tag}: total semua area = jumlah per area (${id})`);
     const sudah = +/(\d+)\s*Sudah SO/.exec((await p.locator("#kpi").innerText()).replace(/\n/g, " "))?.[1]; assert.equal(all.bin.n, sudah, `${tag}: bin diukur = "Sudah SO" di kartu rak`);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${tag}: tanpa scroll horizontal`);
-    if (w >= 1024) { const a = await cards.nth(0).boundingBox(), b = await cards.nth(1).boundingBox(); assert.ok(Math.abs(a.y - b.y) < 2, `${tag}: 2 kolom di layar lebar`); }
+    /* layar lebar: tabel (satu area satu baris, indikator item dan bin berdampingan) */
+    if (w >= 1024) { const a = await cards.nth(0).locator('[data-kpi="item"]').boundingBox(), b = await cards.nth(0).locator('[data-kpi="bin"]').boundingBox(), c = await cards.nth(1).boundingBox(); assert.ok(Math.abs(a.y - b.y) < 2 && b.x > a.x, `${tag}: kolom item dan bin berdampingan`); assert.ok(c.y > a.y && c.height < 120, `${tag}: baris area ringkas (${Math.round(c.height)}px)`); }
     assert.deepEqual(errs, [], `${tag}: tanpa error konsol`);
     await p.locator("#kpi-all").scrollIntoViewIfNeeded(); await p.waitForTimeout(100); await p.screenshot({ path: resolve(web, `.test-build/dash-${tag.replace(/ Demo/, "")}.png`) }); n++; await ctx.close();
   }

@@ -1,4 +1,6 @@
-/* E2E paritas: skenario UI yang sama dijalankan di HTML asli dan di build React, lalu data & tampilan dibandingkan.
+/* E2E paritas: skenario UI yang sama dijalankan di HTML asli dan di build React, lalu DATA dibandingkan
+   (localStorage, dokumen database tiruan, isi file unduhan, salinan clipboard, cadangan) serta fakta tampilan yang tidak
+   bergantung tata letak (kode rak, persen, jumlah baris). Cara mengisi layar boleh berbeda; hasilnya harus sama.
    Library Excel diganti tiruan; host window.claude ditiru di memori. Butuh: npm run build:offline, Playwright + Chromium. */
 const { chromium } = require("playwright");
 const { readFileSync, mkdirSync } = require("node:fs");
@@ -31,11 +33,25 @@ async function scenario(browser, isNew, host) {
   };
   const sub = (t) => btn(new RegExp("^" + (isNew && t === "PIC" ? "Pengguna" : t) + "$"), "main");
   const yes = async () => { await p.locator("#dlgc button").last().click(); await wait(); };
-  const login = async (name) => { await btn(new RegExp("^" + name), "main"); };
-  const logout = () => btn("Ganti", "header");
+  /* HTML asli: ketuk nama (PIN lewat dialog). React: pilih pengguna + PIN di formulir, lalu Masuk. */
+  const login = async (name, pin) => {
+    if (!isNew) { await btn(new RegExp("^" + name), "main"); if (pin !== undefined && (await p.locator("#dlgi").count()) && (await p.locator("#dlgi").isVisible())) { await p.fill("#dlgi", pin); await yes(); } return; }
+    await p.selectOption("#lg-user", { label: name }); if (pin !== undefined && !(await p.locator("#lg-pin").isDisabled())) await p.fill("#lg-pin", pin); await p.click("#lg-go"); await wait(); await wait();
+  };
+  const logout = async () => {
+    if (!isNew) return btn("Ganti", "header");
+    await p.click('header [data-act="menu"]'); await p.click('#drawer [data-act="switch-user"]'); await wait();
+  };
+  const setMenu = (t) => (isNew ? p.locator('[aria-label="Menu pengaturan"]').getByRole("button", { name: t, exact: true }).click().then(wait) : btn(new RegExp("^" + t + "$"), "main >> .chips >> nth=0"));
   const norm = (s) => s.replace(/p_(?!wirja|dede|darto|trsmadi|saefurrohman|rosadi|encup|syaiful|kelik|saepulloh|nopian)[a-z0-9]{8,}/g, "p_NEW").replace(/"s[a-z0-9]{8,}"/g, '"sNEW"').replace(/\bs[a-z0-9]{10,}\b/g, "sNEW");
   const data = async (k) => { const d = await p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3"))); delete d.dev; d.log.forEach((e) => (e.id = "ID")); const x = { d, db: host ? await p.evaluate(() => { const o = {}; Object.entries(window.__db).forEach(([key, v]) => { const c = structuredClone(v); (c.entries || []).forEach((e) => (e.id = "ID")); o[key.replace(/^(so_log\/\d{4}-\d\d-\d\d_[^_]+(?:_[a-z]+)*)_[a-z0-9]{10,}_/, "$1_DEV_")] = c; }); return o; }) : null }; snaps[k] = JSON.parse(norm(JSON.stringify(x))); };
-  const view = async (k) => { snaps["view:" + k] = (await p.locator("main").innerText()).replace(/\s+/g, " ").replace("Ringkasan Tugas rak ", "").replace("Pengguna PIC Assignment Area & Rak ", "PIC Area & Rak ").replace("Semua Admin Supervisor PIC ", "").trim(); };
+  /* fakta tampilan: kode rak, persen, jumlah baris file, dan pesan hasil import (tidak bergantung tata letak) */
+  const view = async (k) => {
+    const t = (await p.locator("main").innerText()).replace(/\s+/g, " "), all = (re) => [...new Set(t.match(re) || [])].sort();
+    snaps["view:" + k] = { rak: all(/\b[A-Z]\d?-\d\d-[A-Z]\b/g), persen: all(/\b\d+%/g), baris: all(/\b\d+ baris\b/g), selesai: all(/\b\d+ rak selesai SO\b/g), selisih: all(/Selisih \d+ pcs/g), impor: all(/\d+ rak \(\d+ baris\) berhasil diimport/g) };
+    /* tab Selisih versi baru menambahkan total selisih per rak (info tambahan, tidak ada di app lama). Angka yang sama sudah dibandingkan lewat tab Monitor. */
+    if (k === "diff") snaps["view:" + k].selisih = [];
+  };
   const file = async (label) => { const [d] = await Promise.all([p.waitForEvent("download"), btn(label, "main")]); snaps["file:" + label] = { name: d.suggestedFilename(), rows: await p.evaluate(() => window.__x.at(-1) ?? null) }; return d; };
 
   await view("login");
@@ -59,9 +75,9 @@ async function scenario(browser, isNew, host) {
   await logout(); await login("wirja"); await view("home"); await nav("Rak"); await view("racks");
   await p.fill("#q", "elbow"); await wait(); await view("search"); await p.fill("#q", "");
   await btn(/A1-01-A/, "main"); await p.fill("#a0", "-1"); await btn("Simpan hasil rak ini", "#shc"); await p.fill("#a0", "1200"); await btn("Tambah", "#shc"); assert.equal(await p.inputValue("#a0"), "1201"); await btn("Simpan hasil rak ini", "#shc");
-  await btn("Mulai SO", "body"); await btn(/Barang lain/, "#shc"); await p.fill("#dlgi", "999"); await p.keyboard.press("Enter"); await wait(); await p.fill("#a1", "3"); await btn("Simpan hasil rak ini", "#shc"); await yes(); /* kosong = 0 */ await yes(); /* info tipe Item */
+  await btn("Mulai SO", "body"); await btn(/Barang lain/, "#shc"); if (isNew) { await btn("Ketik kode manual", "#dlgc"); } await p.fill("#dlgi", "999"); await p.keyboard.press("Enter"); await wait(); await p.fill("#a1", "3"); await btn("Simpan hasil rak ini", "#shc"); await yes(); /* kosong = 0 */ await yes(); /* info tipe Item */
   await btn(/Semua Sesuai|Rak kosong/, "#shc"); await p.keyboard.press("Escape"); await wait();
-  await btn(/^Semua$/, "main >> .chips >> nth=1"); await btn(/A1-01-A/, "main"); assert.equal(await p.inputValue("#a0"), "1201"); await btn("Batalkan SO rak ini", "#shc"); await yes(); await data("so");
+  if (isNew) await p.locator('[aria-label="Status SO"]').getByRole("button", { name: "Semua" }).click(); else await btn(/^Semua$/, "main >> .chips >> nth=1"); await btn(/A1-01-A/, "main"); assert.equal(await p.inputValue("#a0"), "1201"); await btn("Batalkan SO rak ini", "#shc"); await yes(); await data("so");
   await btn(/A1-01-A/, "main"); await btn("Kurangi", "#shc"); await btn("Simpan hasil rak ini", "#shc");
   await nav("Beranda"); await view("home-after"); await nav("Hasil"); await view("results");
   for (const l of ["Unduh Adjustment Stock", /Item 1/, /Item 2/]) await file(l);
@@ -79,7 +95,9 @@ async function scenario(browser, isNew, host) {
   await btn(/^dede/, "main"); await btn("Aktifkan kembali", "#shc"); await data("onPic");
   await p.locator("main button.rk", { hasText: /^Admin/ }).click(); await wait(); await btn("Nonaktifkan", "#shc"); await btn("Tutup", "#shc");
   /* PIN */
-  await logout(); await login("Budi"); if (!host) { await p.fill("#dlgi", "9999"); await yes(); snaps.pinWrong = await p.locator("header").innerText(); await login("Budi"); await p.fill("#dlgi", "1234"); await yes(); } await view("budi");
+  await logout();
+  if (!host) { await login("Budi", "9999"); snaps.pinWrong = await p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3")).who); await login("Budi", "1234"); } else await login("Budi");
+  snaps.pinIn = norm(await p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3")).who)); await view("budi");
   await p.reload(); await p.waitForTimeout(200); await view("reload"); await data("final");
 
   if (isNew && !host) { /* halaman baru */
@@ -87,8 +105,8 @@ async function scenario(browser, isNew, host) {
     const shot = (n) => p.screenshot({ path: resolve(web, `.test-build/${n}.png`) });
     await shot("monitor"); await btn("Tugas rak", "main"); assert.match(await p.locator("#tasks").innerText(), /Belum SO/); await btn(/^Selesai \(/, "main"); assert.match(await p.locator("#tasks").innerText(), /A1-09-B[\s\S]*Selesai[\s\S]*oleh wirja/); await btn(/^Selisih \(0\)/, "main"); assert.match(await p.locator("#tasks").innerText(), /Tidak ada rak/); await btn(/^Selesai \(/, "main"); await shot("tasks");
     await nav("Dashboard"); assert.match(await p.locator("#kpi").innerText(), /Total rak/); await shot("dashboard");
-    await nav("Pengaturan"); await sub("PIC"); await btn(/^Supervisor$/, "main"); assert.equal(await p.locator("main button.rk").count(), 1); await p.locator("main").getByLabel("Cari pengguna").fill("zzz"); assert.equal(await p.locator("main button.rk").count(), 0); await shot("users");
-    await btn(/^PIC$/, "main >> .chips >> nth=0"); await btn("+ Tambah PIC", "main"); assert.equal(await p.inputValue("#fr"), "pic"); await shot("sheet"); await btn("Tutup", "#shc");
+    await nav("Pengaturan"); await sub("PIC"); await btn(/^Supervisor$/, 'main [aria-label="Role"]'); assert.equal(await p.locator("main button.rk").count(), 1); await p.locator("main").getByLabel("Cari pengguna").fill("zzz"); assert.equal(await p.locator("main button.rk").count(), 0); await shot("users");
+    await setMenu("PIC"); await btn("+ Tambah PIC", "main"); assert.equal(await p.inputValue("#fr"), "pic"); await shot("sheet"); await btn("Tutup", "#shc");
     await sub("Assignment"); await shot("assign"); await p.selectOption("#own_B1", "p_wirja"); await wait(); await yes(); assert.equal(await p.inputValue("#own_B1"), "p_wirja");
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "tidak ada scroll horizontal");
     await p.setViewportSize({ width: 1280, height: 800 }); await nav("Dashboard"); await shot("desktop"); await p.emulateMedia({ colorScheme: "dark" }); await shot("dark");
