@@ -6,11 +6,15 @@ const { chromium } = require("playwright");
 const { readFileSync, mkdirSync } = require("node:fs");
 const assert = require("node:assert/strict");
 const { resolve } = require("node:path");
-/* Perubahan aturan yang disengaja (lihat tests/adjust.mjs): file NOL = minus stok sistem, stok 0 tidak ditulis. */
-const NOL_LAMA = "if(!x.x)n0.push(row(c,x.sku,C.ketN,0))", NOL_BARU = "if(!x.x&&+x.sys)n0.push(row(c,x.sku,C.ketN,-x.sys))";
+/* Perubahan aturan yang disengaja (lihat docs/ADJUSTMENT_LOGIC.md, diuji di tests/adjust.mjs): logika 2 tahap dengan 2 berkas,
+   berkas NOL berisi minus stok sistem. HTML asli ditambal dengan aturan yang sama agar bagian lain tetap bisa dibandingkan. */
 const web = resolve(__dirname, ".."), ASLI = readFileSync(resolve(web, "../SO_Rak_WMS (1).html"), "utf8");
-if (!ASLI.includes(NOL_LAMA)) throw new Error("baris file NOL pada HTML lama tidak ditemukan");
-const OLD = ASLI.replace(NOL_LAMA, NOL_BARU), NEW = readFileSync(resolve(web, "dist-offline/index.html"), "utf8");
+const ganti = (s, a, b) => { if (!s.includes(a)) throw new Error("bagian HTML lama tidak ditemukan: " + a.slice(0, 60)); return s.replace(a, () => b); };
+let OLD = ganti(ASLI, "d.rows.forEach(x=>{if(!x.x)n0.push(row(c,x.sku,C.ketN,0));if(x.act>0)n1.push(row(c,x.sku,C.ketA,x.act))})", "d.rows.forEach(x=>{if(x.x){if(x.act>0)st.push(row(c,x.sku,C.ketA,x.act))}else if(x.sys>0&&x.act===0)n0.push(row(c,x.sku,C.ketN,-x.sys));else if(x.act!==x.sys)st.push(row(c,x.sku,C.ketS,x.act-x.sys))})");
+/* halaman Hasil lama: dua tombol, Tahap 1 dulu */
+const dari = OLD.indexOf('${btn("st","Adjustment Stock"'), akhir = '${btn("n1","Adjustment Item 2 · Aktual",b.n1.length,"o")}';
+OLD = ganti(OLD, OLD.slice(dari, OLD.indexOf(akhir) + akhir.length), '${btn("n0","Adjustment Tahap 1",b.n0.length,"")}${btn("st","Adjustment Tahap 2",b.st.length,"o")}');
+const NEW = readFileSync(resolve(web, "dist-offline/index.html"), "utf8");
 const XLSX = "window.__x=[];window.XLSX={utils:{aoa_to_sheet:a=>{window.__x.push(a);return{}},book_new:()=>({}),book_append_sheet(){}},write:()=>new Uint8Array([1])}";
 const HOST = `(()=>{const S=window.__db={},subs=[];const snapD=p=>({exists:p in S,data:()=>structuredClone(S[p]),metadata:{fromCache:false}});
  const snapC=c=>({docs:Object.keys(S).filter(k=>k.startsWith(c+"/")).sort().map(k=>({id:k.slice(c.length+1),data:()=>structuredClone(S[k])})),metadata:{fromCache:false}});
@@ -58,7 +62,7 @@ async function scenario(browser, isNew, host) {
     /* tab Selisih versi baru menambahkan total selisih per rak (info tambahan, tidak ada di app lama). Angka yang sama sudah dibandingkan lewat tab Monitor. */
     if (k === "diff") snaps["view:" + k].selisih = [];
   };
-  const file = async (label) => { const [d] = await Promise.all([p.waitForEvent("download"), btn(label, "main")]); snaps["file:" + label] = { name: d.suggestedFilename(), rows: await p.evaluate(() => window.__x.at(-1) ?? null) }; return d; };
+  const file = async (label, key = label) => { const [d] = await Promise.all([p.waitForEvent("download"), btn(label, "main")]); snaps["file:" + key] = { name: d.suggestedFilename(), rows: await p.evaluate(() => window.__x.at(-1) ?? null) }; return d; };
 
   await view("login");
   await login("Admin"); await view("mon-empty"); await nav("Data");
@@ -81,13 +85,15 @@ async function scenario(browser, isNew, host) {
   await logout(); await login("wirja"); await view("home"); await nav("Rak"); await view("racks");
   await p.fill("#q", "elbow"); await wait(); await settle(); await view("search"); await p.fill("#q", "");
   await btn(/A1-01-A/, "main"); await p.fill("#a0", "-1"); await btn("Simpan hasil rak ini", "#shc"); await p.fill("#a0", "1200"); await btn("Tambah", "#shc"); assert.equal(await p.inputValue("#a0"), "1201"); await btn("Simpan hasil rak ini", "#shc");
-  await btn("Mulai SO", "body"); await btn(/Barang lain/, "#shc"); if (isNew) { await btn("Ketik kode manual", "#dlgc"); } await p.fill("#dlgi", "999"); await p.keyboard.press("Enter"); await wait(); await p.fill("#a1", "3"); await btn("Simpan hasil rak ini", "#shc"); await yes(); /* kosong = 0 */ await yes(); /* info tipe Item */
+  await btn("Mulai SO", "body"); await btn(/Barang lain/, "#shc"); if (isNew) { await btn("Ketik kode manual", "#dlgc"); } await p.fill("#dlgi", "999"); await p.keyboard.press("Enter"); await wait(); await p.fill("#a1", "3"); await btn("Simpan hasil rak ini", "#shc");
+  /* versi baru: barang sistem yang tidak diisi diringkas (fisik 0) dan dikonfirmasi sekali; lama: "kosong = 0" lalu info tipe Item */
+  if (isNew) { assert.match(await p.locator("#dlgc").innerText(), /1 barang WMS tidak ada di rak[\s\S]*−12/); await yes(); } else { await yes(); await yes(); }
   await btn(/Semua Sesuai|Rak kosong/, "#shc"); await p.keyboard.press("Escape"); await wait();
   if (isNew) await p.locator('[aria-label="Status SO"]').getByRole("button", { name: "Semua" }).click(); else await btn(/^Semua$/, "main >> .chips >> nth=1"); await btn(/A1-01-A/, "main"); assert.equal(await p.inputValue("#a0"), "1201"); await btn("Batalkan SO rak ini", "#shc"); await yes(); await data("so");
   await btn(/A1-01-A/, "main"); await btn("Kurangi", "#shc"); await btn("Simpan hasil rak ini", "#shc");
   await nav("Beranda"); await view("home-after"); await nav("Hasil"); await view("results");
-  for (const l of ["Unduh Adjustment Stock", /Item 1/, /Item 2/]) await file(l);
-  await btn("Salin", "main"); snaps.clip = await p.evaluate(() => window.__clip);
+  for (const k of ["Tahap 1", "Tahap 2"]) await file(new RegExp(k), k);
+  for (const k of ["n0", "st"]) { await p.locator(isNew ? `[data-copy="${k}"]` : `[data-a="copy"][data-v="${k}"]`).click(); await wait(); snaps["clip:" + k] = await p.evaluate(() => window.__clip); }
   /* supervisor */
   await logout(); await login("Supervisor"); await view("monitor"); await nav("Selisih"); await view("diff"); await nav("Riwayat"); await view("history"); await file("Unduh riwayat pekerjaan (Excel)");
   /* cadangan, hapus, pulihkan */
@@ -110,7 +116,7 @@ async function scenario(browser, isNew, host) {
     await logout(); await login("Admin"); mkdirSync(resolve(web, ".test-build"), { recursive: true });
     const shot = (n) => p.screenshot({ path: resolve(web, `.test-build/${n}.png`) });
     await shot("monitor"); await btn("Tugas rak", "main"); assert.match(await p.locator("#tasks").innerText(), /Belum SO/); await btn(/^Selesai \(/, "main"); assert.match(await p.locator("#tasks").innerText(), /A1-09-B[\s\S]*Selesai[\s\S]*oleh wirja/); await btn(/^Selisih \(0\)/, "main"); assert.match(await p.locator("#tasks").innerText(), /Tidak ada rak/); await btn(/^Selesai \(/, "main"); await shot("tasks");
-    await nav("Dashboard"); assert.match(await p.locator("#kpi").innerText(), /Total rak/); await shot("dashboard");
+    await nav("Dashboard"); assert.match(await p.locator("#kpi").innerText(), /Rak di data/); await shot("dashboard");
     await nav("Pengaturan"); await sub("PIC"); await btn(/^Supervisor$/, 'main [aria-label="Role"]'); assert.equal(await p.locator("main button.rk").count(), 1); await p.locator("main").getByLabel("Cari pengguna").fill("zzz"); assert.equal(await p.locator("main button.rk").count(), 0); await shot("users");
     await setMenu("PIC"); await btn("+ Tambah PIC", "main"); assert.equal(await p.inputValue("#fr"), "pic"); await shot("sheet"); await btn("Tutup", "#shc");
     await sub("Assignment"); await shot("assign"); await p.selectOption("#own_B1", "p_wirja"); await wait(); await yes(); assert.equal(await p.inputValue("#own_B1"), "p_wirja");

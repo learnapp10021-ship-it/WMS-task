@@ -49,24 +49,29 @@ const HOST = `(()=>{const S={},subs=[];const snapD=p=>({exists:p in S,data:()=>s
     /* ---- hitung rak ---- */
     await go("rak"); const row = p.locator("#ls button.rk").first(), code = await row.getAttribute("data-rack"); await row.click(); await wait(300);
     const kode = async () => { await p.getByRole("button", { name: /Barang lain/ }).click(); await wait(250); await dlgBtn("Ketik kode manual"); await p.locator(".dlg input").fill("99999"); await dlgBtn("Tambah"); };
-    await kode(); await expect("Barang ditambahkan", "ok", /isi jumlah/);
+    await kode(); await expect("Barang ditambahkan", "ok", /barang sistem ditandai tidak ada di rak/);
     await kode(); await expect("Item sudah ada di daftar", "wa", /99999/);
-    await p.fill("#a0", "-2"); await p.click('[data-act="saveRack"]'); await wait(); await expect("Jumlah belum benar", "er", /angka bulat/);
+    const q = p.locator('#shc input[type="number"]'); await q.first().fill("-2"); await p.click('[data-act="saveRack"]'); await wait(); await expect("Jumlah belum benar", "er", /angka bulat/);
     assert.equal(await note("Jumlah belum benar").getAttribute("role"), "alert", tag("pesan gagal diumumkan")); await shot("rak-gagal");
     /* kartu tidak menghalangi ketukan: titik di tengah kartu mengenai halaman di bawahnya */
     const b = await note("Jumlah belum benar").boundingBox();
     assert.equal(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("#toasts"), [b.x + b.width / 2, b.y + 12]), false, tag("kartu tidak menghalangi ketukan"));
     await note("Jumlah belum benar").getByRole("button", { name: "Tutup notifikasi" }).click(); await wait(); assert.equal(await note("Jumlah belum benar").count(), 0, tag("tombol tutup"));
-    const q = p.locator('#shc input[type="number"]'); for (let i = 0; i < (await q.count()); i++) await q.nth(i).fill("1");
-    await p.click('[data-act="saveRack"]'); await wait(); await dlgBtn("Mengerti"); await expect(`Rak ${code} tersimpan`, "ok", /Selisih \d+ pcs · koreksi Item/);
+    /* barang lain: kembalikan satu barang sistem, lalu tambah dan hapus barang kedua */
+    const gone = p.locator("#shc [data-gone]"), awal = await gone.count(); assert.ok(awal >= 1, tag("barang sistem diringkas"));
+    await gone.first().getByRole("button", { name: "Masih ada" }).click(); await expect("Barang dikembalikan", "in", /isi jumlah/); assert.equal(await gone.count(), awal - 1, tag("barang kembali tampil"));
+    await p.getByRole("button", { name: /Barang lain/ }).click(); await wait(250); await dlgBtn("Ketik kode manual"); await p.locator(".dlg input").fill("88888"); await dlgBtn("Tambah");
+    await p.locator("#shc [data-remove]").last().click(); await expect("Barang dihapus", "in");
+    for (let i = 0; i < (await q.count()); i++) await q.nth(i).fill("1");
+    await p.click('[data-act="saveRack"]'); await wait(); if (await p.locator(".dlg").count()) await dlgBtn("Simpan"); await expect(`Rak ${code} tersimpan`, "ok", /Selisih \d+ pcs · koreksi Item/);
     await p.locator("#ls button.rk").first().click(); await wait(300); const code2 = (await p.locator("#shc").innerText()).match(/Rak (\S+)/)[1]; await p.click('[data-act="allok"]'); await wait();
     await expect(`Rak ${code2} tersimpan`, "ok", /Semua sesuai sistem/); assert.equal(await p.locator("#toasts b", { hasText: "tersimpan" }).count(), 1, tag("notifikasi rak saling menggantikan")); await shot("rak-tersimpan");
     await p.locator('[aria-label="Status SO"]').getByRole("button", { name: "Semua" }).click(); await wait(); await p.locator(`#ls [data-rack="${code2}"]`).click(); await wait(300);
     await p.click('[data-act="undo"]'); await wait(); assert.equal(await p.locator(".dlg svg").count() > 0, true, tag("dialog berikon")); await shot("dialog"); await dlgBtn("Batalkan SO"); await expect(`SO rak ${code2} dibatalkan`, "in", /riwayat/);
     /* ---- hasil ---- */
     await go("adj"); await p.locator('[data-dl="n0"]').click(); await expect("File diunduh", "ok", /adjust_item_1_NOL/);
-    await p.locator('[data-copy="n1"]').click(); await expect("Tersalin", "ok", /Aktual\) · \d+ baris/); await shot("hasil");
-    await p.evaluate(() => (window.__noclip = true)); await p.locator('[data-copy="n1"]').click(); await expect("Salin manual", "wa", /Tekan lama/);
+    await p.locator('[data-copy="st"]').click(); await expect("Tersalin", "ok", /Tahap 2 · Stock · \d+ baris/); await shot("hasil");
+    await p.evaluate(() => (window.__noclip = true)); await p.locator('[data-copy="st"]').click(); await expect("Salin manual", "wa", /Tekan lama/);
     /* hilang sendiri: berhasil ±3 dtk, peringatan bertahan lebih lama */
     await wait(3700); assert.equal(await p.locator('#toasts [data-kind="ok"]').count(), 0, tag("notifikasi berhasil hilang sendiri")); assert.equal(await note("Salin manual").count(), 1, tag("peringatan masih tampil"));
     await wait(2300); assert.equal(await p.locator("#toasts .note").count(), 0, tag("semua hilang sendiri"));

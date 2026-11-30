@@ -23,13 +23,25 @@ export function entries(): Entry[] {
 /* rak selesai di rentang waktu; entri "batal" membatalkan hasil sejak awal siklusnya. Hasilnya read-only (di-cache). */
 export function doneIn(start: number, end: number): DoneMap {
   const list = entries(), key = start + "|" + end, hit = CD.get(key); if (hit) return hit;
+  const m = reduceDone(list, start, end);
+  CD.set(key, m); return m;
+}
+function reduceDone(list: Entry[], start: number, end: number): DoneMap {
   const m: DoneMap = {};
   for (const e of list) {
     const t = ts(e);
     if (e.a === "ok") { if (t >= start && t < end) m[e.rack] = { e, first: m[e.rack] ? m[e.rack].first : t }; }
     else if (m[e.rack] && ts(m[e.rack].e) >= (+(e.from as number) || 0)) delete m[e.rack];
   }
-  CD.set(key, m); return m;
+  return m;
+}
+/* Posisi pada akhir suatu hari, dalam siklus utama yang memuat hari itu. Catatan sesudah hari tersebut (SO ulang / pembatalan)
+   diabaikan, jadi angka tanggal lampau tidak berubah oleh pekerjaan hari berikutnya. Untuk hari ini hasilnya sama dengan curDone(). */
+export function asOf(day: number): { per: Period; done: DoneMap } {
+  const d0 = dayStart(day), per = period(primary(), d0.getTime() + 432e5), end = Math.min(per.end, addDays(d0, 1).getTime());
+  const list = entries(), key = "asof|" + per.start + "|" + end; let done = CD.get(key);
+  if (!done) CD.set(key, (done = reduceDone(list.filter((e) => ts(e) < end), per.start, end)));
+  return { per, done };
 }
 export const conf = (): Conf => D.conf;
 export const person = (id: string) => conf().people.find((p) => p.id === id);

@@ -37,7 +37,7 @@ export async function saveFile(filename: string, data: any) {
   try { await R.dl.save({ filename, data }); notify("ok", "File siap", { detail: filename, key: "file" }); } catch (e: any) { if (e && e.code !== "declined") gagalSimpan(filename); }
 }
 export async function dlAdj(k: AdjFile) { const a = build()[k]; if (!a.length) return; const who = role() === "pic" ? me()!.name : pname(S.hpic) || "semua"; return saveFile(`${NM[k]}_${who.replace(/[^\w]+/g, "")}_${today()}.xlsx`, await sheetFile(HEAD, a, "Area Rak", true)); }
-const LABEL: Record<AdjFile, string> = { st: "Adjustment Stock", n0: "Adjustment Item 1 (NOL)", n1: "Adjustment Item 2 (Aktual)" };
+const LABEL: Record<AdjFile, string> = { n0: "Tahap 1 · NOL", st: "Tahap 2 · Stock" };
 /* teks tab-separated; mengembalikan null bila sudah tersalin, atau teks untuk disalin manual */
 export async function copyAdj(k: AdjFile): Promise<string | null> {
   const a = build()[k], tx = [HEAD, ...a.map((r) => { const c = r.slice(); c[0] = today(); return c; })].map((r) => r.join("\t")).join("\n");

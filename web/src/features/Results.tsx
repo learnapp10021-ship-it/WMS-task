@@ -65,10 +65,9 @@ export function Results() {
       <ResultFilters />
       <Card title={`${b.cs + b.ci} rak selesai SO`} desc={`Sejak ${fdt(per.start)} · ${b.cs} rak koreksi Stock · ${b.ci} rak koreksi Item`} />
       <Card flush title="File adjustment">
-        {file("st", "Adjustment Stock", "Hanya selisih jumlah", b.st.length, "")}
-        <div className="it bg-sub px-3.5 py-2.5 compact:px-4"><Note cls="mb-0!">Adjustment Item: upload <b>file 1 (NOL)</b> dulu sampai selesai, baru upload <b>file 2 (AKTUAL)</b>.</Note></div>
-        {file("n0", "Adjustment Item 1 · NOL-kan", "Minus sebesar stok sistem", b.n0.length, "")}
-        {file("n1", "Adjustment Item 2 · Aktual", "Menginput jumlah aktual", b.n1.length, "")}
+        <div className="it bg-sub px-3.5 py-2.5 compact:px-4"><Note cls="mb-0!"><b>Tahap 1</b> dulu sampai selesai: keluarkan item WMS yang salah (NOL). Baru <b>Tahap 2</b>: satu berkas Stock berisi penyesuaian − / + (selisih qty dan item aktual). Tahap 1 kosong = dilewati.</Note></div>
+        {file("n0", "Adjustment Tahap 1 · Keluarkan item WMS yang salah (NOL)", "Minus sebesar stok sistem", b.n0.length, "")}
+        {file("st", "Adjustment Tahap 2 · Stock (− / +)", "Selisih jumlah dan item aktual baru", b.st.length, "")}
       </Card>
       {copy && <textarea id="cp" readOnly value={copy} aria-label="Isi untuk disalin" />}
     </>

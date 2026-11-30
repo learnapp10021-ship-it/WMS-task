@@ -1,0 +1,52 @@
+# Logika SO Adjustment: 2 tahap
+
+Sumber aturan: ketentuan bisnis (30 Nov 2026). Kode: `web/src/domain/adjust.ts` (`buildFrom`). Tes: `web/tests/adjust.mjs`.
+
+## Aturan
+**Tahap 1 – Kesesuaian item WMS.** Bila item WMS tidak sesuai dengan barang fisik, keluarkan **seluruh qty** item WMS yang salah itu. Bila item sudah sesuai, Tahap 1 dilewati.
+
+**Tahap 2 – Aktual** (dikerjakan setelah Tahap 1 selesai):
+- item aktual tidak sesuai → sesuaikan menjadi item yang benar;
+- qty aktual berbeda → sesuaikan stok berdasarkan qty aktual;
+- item dan qty sudah sesuai → tidak ada adjustment.
+
+Hanya ada 2 tahap. Tahap 1 khusus koreksi item WMS yang salah; Tahap 2 memfinalkan kesesuaian item dan qty terhadap kondisi fisik.
+
+## Pemetaan ke 2 berkas WMS (format kolom tidak berubah)
+| Situasi pada satu baris item di rak | Tahap | Berkas | Isi (kolom Qty) | Keterangan |
+|---|---|---|---|---|
+| Item ada di WMS, **tidak ada fisiknya** (sys > 0, aktual 0) | 1 | `adjust_item_1_NOL` | **minus stok WMS** (5000 → −5000) | `ketN` |
+| Item benar, **qty beda** | 2 | `adjust_stock` | aktual − sistem (− atau +) | `ketS` |
+| Item fisik **tidak ada di WMS** (lewat "Barang lain", aktual > 0) | 2 | `adjust_stock` | **+ qty aktual** | `ketA` |
+| Item dan qty sama | – | (tidak ada) | – | – |
+
+Hanya **2 berkas**: Tahap 1 (NOL) dan Tahap 2 (satu berkas Stock − / +). Berkas `adjust_item_2_AKTUAL` yang dulu ada **sudah dihapus**; isinya masuk ke `adjust_stock`.
+Rak tipe **Stock** ("Selisih saja") hanya menghasilkan `adjust_stock`; tidak berubah.
+Urutan upload: file Tahap 1 sampai selesai, baru file Tahap 2. Tahap 1 kosong = dilewati.
+
+## Contoh (semuanya ada di `tests/adjust.mjs`)
+1. WMS `DL 3` = 300, aktual `D4` = 400 → Tahap 1: `DL 3` dikeluarkan (Qty **−300**). Tahap 2 (berkas Stock): `D4` **+400**.
+2. WMS 9.000, aktual 8.000 → Tahap 1 dilewati. Tahap 2: −1.000.
+3. WMS 500, aktual 600 → Tahap 1 dilewati. Tahap 2: +100.
+4. Salah item: WMS 5000 dan 2000 tidak ada fisiknya, aktual barang lain 1.750 → Tahap 1: −5000 dan −2000. Tahap 2: +1750.
+
+## Apa yang berubah dari versi sebelumnya
+Dulu, rak tipe **Item** menolkan **semua** item WMS di rak itu (termasuk yang sudah sesuai) lalu menginput ulang seluruh item aktual lewat berkas ke-3. Sekarang item yang sudah sesuai **tidak disentuh**, selisih qty dan item aktual baru digabung dalam satu berkas Stock (− / +). Efeknya: hanya 2 berkas, berkas Tahap 1 lebih kecil, tidak ada momen stok item benar jadi 0, dan hasil akhir tetap sama dengan hitungan fisik.
+
+Catatan:
+- Kolom Qty di kedua berkas adalah **penambah/pengurang** stok WMS. Karena itu berkas Tahap 1 berisi **minus stok sistem**, bukan 0 (diubah atas permintaan bisnis, 30 Nov 2026). Format kolom tidak berubah.
+- Berkas Tahap 1 yang diunduh sebelum pembaruan ini berisi Qty 0. Unduh ulang sesudah pembaruan, dan jangan meng-upload keduanya.
+- Jumlah rak "koreksi Stock / Item" di halaman Hasil tetap dihitung per tipe rak, bukan per berkas.
+- Berkas yang diunduh sebelum pembaruan ini (logika lama, 3 berkas) dan berkas baru untuk siklus yang sama **tidak boleh sama-sama di-upload**: isinya berbeda untuk rak tipe Item.
+- Pengaturan "Keterangan item aktual baru (di file Stock)" memakai kunci `ketA` yang sama seperti sebelumnya (dulu bernama "Keterangan file 2 (Aktual)"); nilai tersimpan tidak berubah.
+
+## Bukti
+`tests/adjust.mjs`: contoh di atas + 6.000 rak acak (tipe Stock dan Item) dengan simulasi WMS (Tahap 1 → Tahap 2): stok akhir tiap item **selalu sama** dengan hitungan fisik; item sesuai tidak muncul di berkas mana pun; Tahap 1 berisi persis item WMS yang tidak ada fisiknya.
+`tests/parity.mjs` tetap membandingkan `build()` (Stock dan NOL) dengan HTML lama untuk skenario **tanpa** rak tipe Item (logika Stock tidak berubah).
+
+## Di panel isi rak (barang lain)
+- Menambah **+ Barang lain**: barang WMS yang kotaknya belum disentuh otomatis dianggap tidak ada di rak (fisik 0), diringkas dengan stok WMS sebagai acuan minus, dan cara koreksi menjadi **Item**. Barang yang sudah diisi atau dicentang tidak diubah.
+- **Masih ada** mengembalikan barang WMS (kotak kosong) dan barang itu tidak diringkas lagi. **Hapus** pada barang baru; bila tidak ada barang baru lagi, tampilan dan cara koreksi kembali seperti semula.
+- Sebelum menyimpan, muncul konfirmasi daftar barang WMS yang akan dikeluarkan.
+- Tombol **Semua Sesuai** tidak tampil selama ada barang baru.
+- Barang sistem yang dikeluarkan masuk berkas Tahap 1 dengan Qty minus stoknya. Tes: `node tests/swap-ui.cjs`.

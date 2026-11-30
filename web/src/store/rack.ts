@@ -39,13 +39,37 @@ export function openRack(c: string) {
     d.rows.filter((x) => x.x).forEach((x) => { if (!items.some((i) => i.s === x.sku)) items.push({ s: x.sku, n: x.name, q: 0, x: 1 }); });
     const used = new Set<number>(); items.forEach((i, n) => { const k = d.rows.findIndex((x, j) => x.sku === i.s && !used.has(j)); if (k >= 0) { used.add(k); val[n] = d.rows[k].act; } });
   }
-  bersihkan(); S.sheet = { kind: "rack", n: ++seq, c, items, val, type: d ? d.type! : "stock", was: !!d }; repaint();
+  /* hasil lama dengan barang lain: barang WMS yang fisiknya 0 ditampilkan ringkas lagi */
+  const swapped = items.some((i) => i.x), gone: Record<number, boolean> = {};
+  if (swapped) items.forEach((i, n) => { if (!i.x && val[n] === 0) gone[n] = true; });
+  bersihkan(); S.sheet = { kind: "rack", n: ++seq, c, items, val, type: d ? d.type! : "stock", was: !!d, gone, base: d && !swapped ? d.type! : "stock" }; repaint();
 }
 const sheet = () => (S.sheet?.kind === "rack" ? (S.sheet as RackSheet) : null);
 export function setVal(n: number, v: string | number) { const sh = sheet(); if (!sh) return; sh.val[n] = v; repaint(); }
 export function step(n: number, d: number) { const sh = sheet()!, v = String(sh.val[n] ?? ""), b = v === "" ? +sh.items[n].q || 0 : +v; setVal(n, Math.max(0, b + d)); }
 export const same = (n: number) => setVal(n, +sheet()!.items[n].q || 0);
-export function setType(t: "stock" | "item") { sheet()!.type = t; repaint(); }
+export function setType(t: "stock" | "item") { const sh = sheet()!; sh.type = sh.base = t; repaint(); }
+/* Ada barang lain di rak: barang WMS yang belum disentuh dianggap tidak ada (fisik 0) dan diringkas. Yang sudah diisi atau dikembalikan tidak diubah.
+   Mengembalikan jumlah barang berstok yang baru saja diringkas. */
+function swapIn(sh: RackSheet) {
+  let n0 = 0;
+  sh.items.forEach((i, n) => { if (!i.x && sh.gone[n] === undefined && String(sh.val[n] ?? "") === "") { sh.gone[n] = true; sh.val[n] = 0; if ((+i.q || 0) > 0) n0++; } });
+  sh.type = "item"; return n0;
+}
+export function restoreItem(n: number) {
+  const sh = sheet(); if (!sh) return; sh.gone[n] = false; delete sh.val[n]; repaint();
+  notify("in", "Barang dikembalikan", { detail: `${sh.items[n].n} · isi jumlah yang ada di rak.`, key: "item" });
+}
+/* hapus barang lain yang salah pilih; bila tidak ada lagi, barang WMS dan cara koreksi kembali seperti semula */
+export function removeItem(n: number) {
+  const sh = sheet(); if (!sh || !sh.items[n]?.x) return;
+  const shift = <T,>(o: Record<number, T>) => Object.fromEntries(Object.entries(o).filter(([k]) => +k !== n).map(([k, v]) => [+k > n ? +k - 1 : +k, v])) as Record<number, T>;
+  const name = sh.items[n].n; sh.items.splice(n, 1); sh.val = shift(sh.val); sh.gone = shift(sh.gone);
+  const balik = !sh.items.some((i) => i.x) && Object.values(sh.gone).some(Boolean);
+  if (!sh.items.some((i) => i.x)) { Object.entries(sh.gone).forEach(([k, g]) => { if (g) delete sh.val[+k]; }); sh.gone = {}; sh.type = sh.base; }
+  repaint();
+  notify("in", "Barang dihapus", { detail: balik ? `${name} · barang sistem ditampilkan lagi.` : name, key: "item" });
+}
 export function addLog(e: Partial<Entry> & Pick<Entry, "a" | "rack" | "area" | "rows">) {
   const p = me()!; const full = Object.assign({ id: D.dev + "-" + rid(), t: new Date().toISOString(), pic: p.id, name: p.name, s: 0 }, e) as Entry;
   D.log.push(full); emit(); save(true); flush(); return full;
@@ -57,6 +81,9 @@ export async function finishRack(auto: boolean) {
   const rows = sh.items.map((i, n) => { const v = String(sh.val[n] ?? ""); return { sku: i.s, name: i.n, sys: +i.q || 0, act: v === "" ? null : +v, x: i.x ? 1 : 0 }; });
   const bad = rows.findIndex((x) => x.act !== null && (!Number.isInteger(x.act) || x.act < 0)); if (bad >= 0) { notify("er", "Jumlah belum benar", { detail: "Jumlah harus angka bulat, 0 atau lebih.", key: "rack" }); document.getElementById("a" + bad)?.focus(); return; }
   if (rows.some((x) => x.act === null) && !(await ask("Ada barang yang kotaknya belum diisi. Dianggap jumlahnya 0?"))) return;
+  if (S.sheet !== sh) return;
+  const out = sh.items.filter((i, n) => sh.gone[n] && (+i.q || 0) > 0);
+  if (out.length && !(await ask(`${out.length} barang WMS tidak ada di rak dan akan dikeluarkan:\n${out.slice(0, 8).map((i) => `• ${i.n}: −${+i.q}`).join("\n")}${out.length > 8 ? `\n… dan ${out.length - 8} lainnya` : ""}\n\nSimpan?`, { ok: "Simpan" }))) return;
   if (S.sheet !== sh) return;
   const done = rows.map((x) => ({ ...x, act: x.act ?? 0 }));
   if (done.some((x) => x.x) && sh.type === "stock") { sh.type = "item"; emit(); await info("Ada barang yang berbeda dengan sistem, jadi otomatis memakai Hitung ulang dari nol (Item)."); }
@@ -92,8 +119,9 @@ export async function addItem() {
     if (!/^\d+$/.test(s) && !(await ask("Kode item bukan angka semua. Tetap dipakai?"))) return;
   }
   if (sh.items.some((i) => i.s === s)) { notify("wa", "Item sudah ada di daftar", { detail: `Kode item ${s}`, key: "item" }); return; }
-  sh.items.push({ s, n: list.find(([c]) => c === s)?.[1] || D.names[s] || "(item di luar sistem)", q: 0, x: 1 }); emit();
-  notify("ok", "Barang ditambahkan", { detail: `${sh.items[sh.items.length - 1].n} · isi jumlah yang ada di rak.`, key: "item" });
+  const name = list.find(([c]) => c === s)?.[1] || D.names[s] || "(item di luar sistem)";
+  sh.items.push({ s, n: name, q: 0, x: 1 }); const keluar = swapIn(sh); emit();
+  notify("ok", "Barang ditambahkan", { detail: keluar ? `${name} · ${keluar} barang sistem ditandai tidak ada di rak.` : `${name} · isi jumlah yang ada di rak.`, key: "item" });
 }
 export async function undoRack() {
   const sh = sheet()!; if (!(await ask("Batalkan hasil SO rak ini?\nPembatalan tetap tercatat di riwayat.", { ok: "Batalkan SO", danger: true }))) return;
