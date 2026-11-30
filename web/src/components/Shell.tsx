@@ -22,8 +22,9 @@ export const TABS: Record<Role, [IconName, string][]> = {
 export function Header() {
   const who = identity(), p = who.p, pend = D.log.filter((e) => !e.s).length;
   const local = !R.db && (R.connected || !(window as any).claude);
-  const net = DEMO ? "Demo" : !NET.online ? (pend ? `Offline · ${pend} hasil menunggu dikirim` : "Offline · data tersimpan di HP") : !R.db ? (local ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
-  const dot = !DEMO && !NET.online ? "bg-[#f79009]" : DEMO || local ? "bg-[#98a2b3]" : !R.db || pend ? "bg-[#f79009]" : "bg-[#17b26a]";
+  const s = R.sync, putus = s.on && (s.state === "offline" || s.state === "error");
+  const net = DEMO ? "Demo" : s.on && s.state === "login" ? "Belum tersambung · data hanya di HP ini" : putus && NET.online ? "Data bersama terputus · mencoba lagi" : s.on && s.state === "wait" && NET.online ? "Memuat data bersama…" : !NET.online ? (pend ? `Offline · ${pend} hasil menunggu dikirim` : "Offline · data tersimpan di HP") : !R.db ? (local ? "Mode lokal (hanya di HP ini)" : "Menghubungkan…") : pend ? `${pend} hasil belum terkirim${R.blocked ? " (akun hanya bisa lihat)" : ""}` : "Tersinkron";
+  const dot = !DEMO && (!NET.online || putus || s.state === "login" || s.state === "wait") ? "bg-[#f79009]" : DEMO || local ? "bg-[#98a2b3]" : !R.db || pend ? "bg-[#f79009]" : "bg-[#17b26a]";
   /* layar login punya hero sendiri; bilah atas hanya muncul setelah masuk atau saat menunggu/ditolak */
   const login = !p && !who.wait && !who.block;
   if (login && !DEMO) return null;

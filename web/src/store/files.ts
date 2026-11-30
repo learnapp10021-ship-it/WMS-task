@@ -20,7 +20,7 @@ export function loadXlsx(): Promise<any> {
 }
 /* panggil saat halaman yang akan mengunduh/mengimpor Excel dibuka, agar library sudah siap saat tombol diketuk */
 export function warmXlsx() { if (xlsx() || xlP) return; const f = (globalThis as any).requestIdleCallback || ((g: () => void) => setTimeout(g, 800)); f(() => { loadXlsx().catch(() => {}); }); }
-const MIME: Record<string, string> = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", json: "application/json", png: "image/png" };
+const MIME: Record<string, string> = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", json: "application/json" };
 export async function sheetFile(head: string[], rows: unknown[][], name: string) {
   const X = await loadXlsx(), ws = X.utils.aoa_to_sheet([head, ...rows]);
   ws["!cols"] = head.map(() => ({ wch: 18 }));

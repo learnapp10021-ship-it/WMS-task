@@ -42,7 +42,8 @@ export function Access() {
         <Note kind="in">Pengaturan dan riwayat perubahan hanya bisa ditulis oleh pemilik atau Editor (dijaga database). PIN, penautan akun, dan batas area PIC dijaga oleh aplikasi, jadi beri akses hanya kepada orang yang dipercaya.</Note>
       </div>
       <Card flush title="Tautkan akun ke pengguna">
-        {!R.db ? <Empty title="Belum tersambung">Penautan akun tersedia setelah aplikasi dibuka dari link yang dibagikan. Dalam mode lokal, gunakan PIN.</Empty>
+        {R.sync.on ? <Empty title="Memakai akun tim">Pada data bersama, semua perangkat masuk dengan akun tim lalu memilih pengguna. Lindungi Admin dan Supervisor dengan PIN.</Empty>
+          : !R.db ? <Empty title="Belum tersambung">Penautan akun tersedia setelah aplikasi dibuka dari link yang dibagikan. Dalam mode lokal, gunakan PIN.</Empty>
           : !ak.length ? <Empty title="Belum ada akun.">Akun muncul setelah PIC membuka link aplikasi dan punya akses tulis.</Empty>
           : ak.map(([uid, a]) => { const linked = conf().people.find((p) => p.uid === uid), name = R.profiles[uid] || "Akun tanpa nama"; return <div className="it px-3.5 py-3 compact:px-4" key={uid}><b>{name}{uid === R.uid ? " (kamu)" : ""}</b><div className="mut">Terakhir memilih: {pname(a.who) || "-"} · {a.t ? fdt(a.t) : ""}</div><select className="mt-2" data-link={uid} aria-label={`Tautkan akun ${name}`} value={linked?.id || ""} onChange={(e) => linkAccount(uid, e.target.value)}><Options list={[["", "Tidak ditautkan"], ...people.map((p): [string, string] => [p.id, `${p.name} (${ROLE[p.role]})`])]} /></select></div>; })}
       </Card>

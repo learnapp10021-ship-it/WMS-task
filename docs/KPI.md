@@ -16,13 +16,13 @@ Untuk Supervisor/Manager dan Admin. Hanya baca. Kode: `web/src/domain/kpi.ts`, `
 
 Contoh: area M, 10 rak sesuai item dan 13 tidak, dari 23 rak → 10 ÷ 23 = 43,4%.
 
-## Laporan harian untuk atasan
-Kartu **Laporan harian** di bagian atas Dashboard (kode: `web/src/domain/report.ts`, `web/src/lib/reportImage.ts`, `web/src/store/report.ts`):
-- **Bagikan gambar**: PNG lebar 1080 berisi persentase semua area dan per area. Di HP membuka lembar bagikan (mis. WhatsApp); bila tidak didukung, gambar diunduh.
-- **Salin teks**: teks siap tempel di WhatsApp, termasuk daftar rak yang itemnya tidak sesuai (maksimal 8 per area).
-- Isi mengikuti tanggal yang dipilih; angka dan rumus sama dengan Dashboard. "Per Bin" = Stock per Bin.
-- Laporan mencantumkan bila angka masih sementara, bila datanya hanya dari perangkat ini, atau data contoh (demo).
-- Tidak terkirim otomatis: pengguna mengetuk tombol lalu memilih penerima.
+## Manager/SPV melihat data realtime
+Aktifkan **data bersama** (`supabase/README.md`, bagian "Data bersama"): semua perangkat membaca data yang sama dan Dashboard diperbarui otomatis
+(diperiksa tiap ±4 detik selama halaman terbuka). Tanpa itu, di situs biasa data hanya ada di perangkat masing-masing.
+
+## Laporan harian (teks)
+Kartu **Laporan harian** di Dashboard → **Salin teks**: ringkasan siap tempel di WhatsApp (persentase semua area dan per area, rak item tidak sesuai,
+maksimal 8 per area), mengikuti tanggal yang dipilih. Teks mencantumkan bila angka masih sementara, data hanya dari perangkat ini, belum terbaru, atau demo.
 
 ## Posisi per tanggal
 Angka tanggal D = hasil dalam periode siklus utama yang memuat D, memakai catatan sampai akhir hari D. SO ulang atau pembatalan sesudahnya tidak mengubah angka hari D. Daftar rak dan jumlah master memakai kondisi **sekarang**.

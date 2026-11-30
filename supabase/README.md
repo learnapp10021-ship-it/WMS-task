@@ -26,3 +26,29 @@ Buka tab **Data** di aplikasi: bagian "Master item (Supabase)" menampilkan jumla
 - Aplikasi memuat master saat dibuka dan menyimpan salinannya di perangkat, jadi daftar tetap muncul saat offline.
 - Kalau Supabase belum diisi atau gagal, daftar memakai nama dari data import (seperti sebelumnya).
 - Item baru: tambahkan di Table Editor (Insert row) atau import CSV berisi item baru saja. Kode yang sudah ada akan ditolak (kunci unik).
+
+## Data bersama: Manager/SPV melihat hasil SO realtime (opsional)
+
+Tanpa bagian ini, hasil SO hanya tersimpan di perangkat masing-masing.
+
+1. **SQL Editor** → New query → tempel isi `sync.sql` → **ganti email di baris paling bawah** → Run.
+2. **Authentication → Users → Add user**: email yang sama, kata sandi kuat, centang **Auto Confirm User**. Ini "akun tim".
+3. Sebaiknya matikan pendaftaran umum: **Authentication → Sign In / Providers → Allow new users to sign up** = off.
+4. Isi `supabase-config.json` (lihat langkah 5 di atas) dan tambahkan `"sync": true`:
+
+```json
+{ "url": "https://xxxx.supabase.co", "anonKey": "kunci-anon-atau-publishable", "table": "items_master", "sync": true }
+```
+
+   Isian di branch `gh-pages` tertimpa saat situs diterbitkan ulang; simpan juga di `web/public/supabase-config.json`, atau (Vercel) pakai
+   `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SYNC=1`.
+5. Urutan menyambungkan perangkat: **perangkat Admin lebih dulu** (yang berisi pengaturan dan data rak yang benar), masuk sebagai Admin,
+   baru perangkat PIC, SPV, dan Manager. Setiap perangkat cukup sekali memasukkan email dan kata sandi tim.
+
+### Yang perlu diketahui
+- Saat perangkat tersambung, hasil SO yang sudah ada di perangkat itu ikut dikirim (termasuk percobaan di luar mode demo).
+- Pengaturan bersama mengikuti yang tersimpan di database: pengaturan lokal perangkat lain akan diganti.
+- Perubahan terlihat dalam hitungan detik selama halaman terbuka. Tanpa internet, PIC tetap bisa bekerja; data terkirim saat tersambung.
+- Semua pemegang akun tim bisa membaca dan menulis seluruh data. PIN dan batas area PIC dijaga aplikasi, bukan database. Beri kata sandi
+  hanya kepada tim; ganti kata sandi bila ada yang keluar. Tidak ada izin hapus lewat aplikasi.
+- Mematikan: hapus `"sync": true`. Data di database tetap ada.

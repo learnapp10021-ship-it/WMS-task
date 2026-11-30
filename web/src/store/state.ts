@@ -25,6 +25,8 @@ export const R = {
   db: null as any, user: null as any, dl: null as any, connected: false, ready: false, cfgSeen: false, uid: "", owner: false, editor: false,
   log: {} as Record<string, Entry[]>, legacy: [] as Entry[], hist: [] as Hist[], akun: {} as Record<string, { who: string; t: string }>,
   profiles: {} as Record<string, string>, cfgRemote: false, blocked: false,
+  /* database bersama (store/cloud.ts). on=false: tidak diaktifkan, aplikasi berjalan seperti biasa */
+  sync: { on: false, state: "" as "" | "wait" | "ok" | "offline" | "error" | "login", err: "", last: 0 },
 };
 export type Sheet =
   | { kind: "rack"; n: number; c: string; items: Item[]; val: Record<number, string | number>; type: CorrType; was: boolean;

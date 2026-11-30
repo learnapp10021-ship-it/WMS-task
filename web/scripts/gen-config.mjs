@@ -3,6 +3,7 @@
      URL : SUPABASE_URL | NEXT_PUBLIC_SUPABASE_URL | VITE_SUPABASE_URL                (integrasi Vercel × Supabase mengisi NEXT_PUBLIC_*)
      KEY : SUPABASE_ANON_KEY | NEXT_PUBLIC_SUPABASE_ANON_KEY | VITE_SUPABASE_ANON_KEY | SUPABASE_PUBLISHABLE_KEY | NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
      TABEL (opsional): SUPABASE_TABLE (default items_master)
+     DATA BERSAMA (opsional): SUPABASE_SYNC=1 mengaktifkan sinkronisasi hasil SO (jalankan supabase/sync.sql lebih dulu)
    Tanpa variabel sama sekali: tidak melakukan apa-apa (dist memakai public/supabase-config.json bawaan).
    KEAMANAN: build GAGAL bila kunci terlihat seperti service_role / secret. Kunci itu tidak boleh sampai ke browser.
    Pakai: node scripts/gen-config.mjs [folder-keluaran]  (default: dist) */
@@ -33,5 +34,5 @@ if (key.startsWith("eyJ")) {
   if (role && role !== "anon" && role !== "authenticated") fail(`Peran kunci tidak dikenali (${role}). Pakai kunci 'anon public'.`);
 }
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, "supabase-config.json"), JSON.stringify({ url, anonKey: key, table }, null, 2) + "\n");
+writeFileSync(join(out, "supabase-config.json"), JSON.stringify({ url, anonKey: key, table, ...(/^(1|true)$/i.test(pick("SUPABASE_SYNC") || "") ? { sync: true } : {}) }, null, 2) + "\n");
 console.log(`gen-config: supabase-config.json dibuat (${new URL(url).host}, tabel ${table}, kunci ${key.startsWith("eyJ") ? "anon JWT" : "publishable"}).`);

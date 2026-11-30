@@ -1,4 +1,4 @@
-/* Sinkronisasi dengan host (window.claude). Struktur dokumen remote tidak boleh berubah. */
+/* Sinkronisasi dengan penyimpanan bersama: host (window.claude) atau Supabase (store/cloud.ts). Struktur dokumen remote tidak boleh berubah. */
 import type { Entry } from "../lib/types.ts";
 import { clone, today, ymd } from "../lib/util.ts";
 import { fixEntry, legacyEntry, normalize, validEntry } from "../domain/config.ts";
@@ -6,6 +6,7 @@ import { alerts, me } from "../domain/derive.ts";
 import { D, R, S, emit, save } from "./state.ts";
 import { notify } from "./ui.ts";
 import { NET, backoff } from "../lib/net.ts";
+import { initCloud, refreshCloud } from "./cloud.ts";
 
 export function notifyCheck() {
   const p = me(); if (!p || (R.db && !R.cfgRemote && !R.ready)) return;
@@ -22,7 +23,7 @@ export function chunks<T>(list: T[], size = 140000) { const out: T[][] = [[]]; l
 let flushing = false, again = false, belum = false, fTry = 0, fTimer: ReturnType<typeof setTimeout> | 0 = 0;
 /* gagal kirim (jaringan/server): coba lagi dengan jeda bertahap 1s→60s. Ditolak izin (invalid_argument) tidak diulang. Online kembali = langsung coba. */
 function retryFlush() { if (fTimer) return; fTimer = setTimeout(() => { fTimer = 0; flush(); }, backoff(fTry++)); }
-export function syncNow() { fTry = 0; if (fTimer) { clearTimeout(fTimer); fTimer = 0; } flush(); retryUploads(); }
+export function syncNow() { refreshCloud(); fTry = 0; if (fTimer) { clearTimeout(fTimer); fTimer = 0; } flush(); retryUploads(); }
 /* riwayat hanya ditambah: baca dokumen yang ada, gabungkan, baru simpan */
 export async function flush(): Promise<void> {
   if (!R.db || !R.cfgSeen || !NET.online) return; if (flushing) { again = true; return; } flushing = true; let failed = false;
@@ -86,18 +87,27 @@ export function onRacks(snap: any) {
 }
 let akunSig = "";
 export async function writeAccount() {
+  /* database bersama yang masih kosong: pengaturan (pengguna, area, jadwal) diisi dari perangkat Admin, bukan dari perangkat PIC */
+  if (R.db && R.sync.on && R.cfgSeen && !R.cfgRemote && me()?.role === "admin") { try { await R.db.doc("so_cfg/main").set(clone(D.conf)); R.cfgRemote = true; } catch { /* dicoba lagi saat masuk berikutnya */ } }
   if (!R.db || !R.uid || !R.cfgSeen) return; const who = me()?.id || "", sig = R.uid + "|" + who + "|" + today(); if (sig === akunSig) return; akunSig = sig;
   try { await R.db.doc("so_akun/" + R.uid).set({ who, t: new Date().toISOString() }); } catch { /* abaikan */ }
 }
 export async function connect() {
   const c = (window as any).claude;
-  if (!c || !c.use) { R.connected = R.ready = true; emit(); notifyCheck(); return; }
+  if (!c || !c.use) {
+    R.connected = R.ready = true; emit(); notifyCheck();
+    /* tanpa host: database bersama Supabase bila diaktifkan. Akses diatur login tim + PIN, jadi Admin tetap bisa dipilih (editor). */
+    await initCloud((db) => { R.db = db; R.editor = true; R.ready = false; listen(db); }); return;
+  }
   const get = (n: string): Promise<any> => Promise.resolve().then(() => c.use(n)).catch(() => null);
   get("downloads").then((x) => (R.dl = x));
   const [db, user] = await Promise.all([get("db"), get("user")]);
   if (user) { R.user = user; try { [R.uid, R.owner, R.editor] = await Promise.all([user.id(), user.isOwner(), user.canEdit()]); R.uid = R.uid || ""; } catch { /* abaikan */ } }
   R.db = db; R.connected = true;
   if (!db) { R.ready = true; emit(); notifyCheck(); return; }
+  listen(db);
+}
+function listen(db: any) {
   const ready = () => { if (!R.ready) { R.ready = true; setTimeout(notifyCheck, 1500); } };
   setTimeout(() => { if (!R.ready) { ready(); emit(); } }, 10000);
   const fail = () => { ready(); emit(); };
@@ -110,6 +120,6 @@ export async function connect() {
   db.collection("so_done").onSnapshot((s: any) => { R.legacy = s.docs.map((d: any) => fixEntry(legacyEntry(d.id, d.data()))).filter(validEntry); emit(); }, () => {});
   db.collection("so_racks").onSnapshot(onRacks, () => {});
   db.collection("so_hist").orderBy("t", "desc").limit(500).onSnapshot((s: any) => { R.hist = s.docs.map((d: any) => d.data()); emit(); }, () => {});
-  if (R.editor) db.collection("so_akun").onSnapshot((s: any) => { const o: typeof R.akun = {}; s.docs.forEach((d: any) => (o[d.id] = d.data())); R.akun = o; emit(); }, () => {});
+  if (R.editor && R.user) db.collection("so_akun").onSnapshot((s: any) => { const o: typeof R.akun = {}; s.docs.forEach((d: any) => (o[d.id] = d.data())); R.akun = o; emit(); }, () => {});
   emit();
 }

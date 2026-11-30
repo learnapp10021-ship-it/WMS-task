@@ -1,0 +1,145 @@
+/* Data bersama (Supabase) dari ujung ke ujung: HP Admin, PIC, dan Manager yang terpisah. Butuh build:offline + Playwright.
+   Bawaan: server tiruan di memori. Dengan PGREST_URL + JWT_SECRET: permintaan data diteruskan ke PostgREST + PostgreSQL asli
+   yang sudah menjalankan supabase/sync.sql (anggota: tim@contoh.com). */
+const { chromium } = require("playwright");
+const { readFileSync, mkdirSync } = require("node:fs"), assert = require("node:assert/strict"), { resolve } = require("node:path"), crypto = require("node:crypto");
+const web = resolve(__dirname, ".."), HTML = readFileSync(resolve(web, "dist-offline/index.html"), "utf8");
+const REAL = process.env.PGREST_URL || "", SECRET = process.env.JWT_SECRET || "rahasia-tiruan-untuk-tes-minimal-32-karakter";
+const SB = "https://proj.supabase.co", PASS = "sandi-tim-123";
+const CFG = { url: SB, anonKey: "kunci-anon-tiruan", table: "items_master", sync: true };
+
+/* ---- server tiruan ---- */
+const b64 = (x) => Buffer.from(typeof x === "string" ? x : JSON.stringify(x)).toString("base64url");
+const jwt = (c) => { const h = `${b64({ alg: "HS256", typ: "JWT" })}.${b64(c)}`; return `${h}.${crypto.createHmac("sha256", SECRET).update(h).digest("base64url")}`; };
+const claims = (t) => { try { return JSON.parse(Buffer.from(String(t).split(".")[1], "base64url")); } catch { return null; } };
+const USERS = new Set(["tim@contoh.com", "luar@contoh.com"]), MEMBERS = new Set(["tim@contoh.com"]), refresh = new Map(), docs = new Map();
+let expiresIn = 3600, refreshed = 0, stamp = Date.now();
+function auth(grant, body) {
+  let email = "";
+  if (grant === "password") { if (!USERS.has(body.email) || body.password !== PASS) return [400, { error: "invalid_grant" }]; email = body.email; }
+  else { email = refresh.get(body.refresh_token); if (!email) return [400, { error: "invalid_grant" }]; refresh.delete(body.refresh_token); refreshed++; }
+  const r = crypto.randomBytes(12).toString("hex"); refresh.set(r, email);
+  return [200, { access_token: jwt({ role: "authenticated", email, sub: email, exp: Math.floor(Date.now() / 1000) + expiresIn }), refresh_token: r, expires_in: expiresIn, user: { email } }];
+}
+function fakeRest(method, url, token, body) {
+  const c = claims(token); if (!c || c.exp * 1000 < Date.now()) return [401, {}];
+  const member = MEMBERS.has(c.email), q = url.searchParams;
+  if (url.pathname.endsWith("/so_members")) return [200, member ? [{ email: c.email }] : []];
+  if (method === "POST") { if (!member) return [403, {}]; return [201, JSON.parse(body).map(({ path, data }) => { stamp = Math.max(Date.now(), stamp + 1); const updated_at = new Date(stamp).toISOString().replace("Z", "+00:00"); docs.set(path, { path, data, updated_at }); return { updated_at }; })]; }
+  if (!member) return [200, []];
+  let l = [...docs.values()].sort((a, b) => a.updated_at.localeCompare(b.updated_at) || a.path.localeCompare(b.path));
+  const eq = q.get("path"), gte = q.get("updated_at");
+  if (eq?.startsWith("eq.")) l = l.filter((d) => d.path === eq.slice(3));
+  if (eq?.startsWith("in.")) { const set = new Set([...eq.matchAll(/"([^"]+)"/g)].map((m) => m[1])); l = l.filter((d) => set.has(d.path)); }
+  if (gte) l = l.filter((d) => Date.parse(d.updated_at) >= Date.parse(gte.slice(4)));
+  const cols = q.get("select").split(",");
+  return [200, l.slice(0, +(q.get("limit") || 1000)).map((d) => Object.fromEntries(cols.map((k) => [k, d[k]])))];
+}
+async function supabase(route, dev) {
+  const r = route.request(), url = new URL(r.url()), cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  if (dev.off) return route.abort("internetdisconnected");
+  if (r.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+  const send = (status, x) => route.fulfill({ status, headers: cors, contentType: "application/json", body: typeof x === "string" ? x : JSON.stringify(x) });
+  if (url.pathname === "/auth/v1/token") return send(...auth(url.searchParams.get("grant_type"), r.postDataJSON()));
+  if (url.pathname === "/rest/v1/items_master") return send(200, []);
+  const h = r.headers(), token = (h.authorization || "").replace(/^Bearer /, "");
+  assert.equal(h.apikey, CFG.anonKey, "apikey ikut terkirim");
+  if (!REAL) return send(...fakeRest(r.method(), url, token, r.postData()));
+  const res = await fetch(REAL + url.pathname.replace("/rest/v1", "") + url.search, { method: r.method(), headers: Object.fromEntries(["authorization", "content-type", "prefer", "accept"].filter((k) => h[k]).map((k) => [k, h[k]])), body: r.postData() || undefined });
+  const text = await res.text(); if (!res.ok && res.status !== 401) console.log("PostgREST", res.status, r.method(), url.search.slice(0, 120), text.slice(0, 200));
+  return send(res.status, text);
+}
+/* isi database yang terlihat oleh anggota */
+async function serverDocs() {
+  if (!REAL) return [...docs.values()];
+  const r = await fetch(`${REAL}/so_docs?select=path,data`, { headers: { authorization: "Bearer " + jwt({ role: "authenticated", email: "tim@contoh.com", exp: Math.floor(Date.now() / 1000) + 300 }) } });
+  return r.json();
+}
+const until = async (f, label, ms = 20000) => { const end = Date.now() + ms; for (;;) { let v; try { v = await f(); } catch { v = false; } if (v) return v; if (Date.now() > end) throw new Error("tidak terjadi: " + label); await new Promise((r) => setTimeout(r, 250)); } };
+
+const person = (id, name, role) => ({ id, name, role, active: true, pin: "", uid: "" });
+const item = (s, n, q) => ({ s, n, q });
+const SEED = { conf: { areas: [{ code: "G", master: 0, pic: "p_e", active: true, moves: [] }], people: [person("admin", "Admin", "admin"), person("spv", "Manager", "supervisor"), person("p_e", "Encup", "pic")], racks: {}, sched: [] },
+  rackUpd: { G: 5 }, log: [], names: {}, racks: Object.fromEntries(["G-08", "G-09", "G-10"].map((c) => [c, { area: "G", status: "Active", items: [item("111", "KRAN", 10)] }])) };
+
+(async () => {
+  mkdirSync(resolve(web, ".test-build"), { recursive: true });
+  const browser = await chromium.launch(), errs = [], devices = [];
+  async function device(name, { seed, w = 390, cfg = CFG } = {}) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 844 }, hasTouch: w < 800, timezoneId: "Asia/Jakarta" }), p = await ctx.newPage(), dev = { name, ctx, p, off: false };
+    p.setDefaultTimeout(8000); p.on("pageerror", (e) => errs.push(`${name}: ${e.message}`));
+    await ctx.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => (window.__clip = t) } }));
+    if (seed) await ctx.addInitScript((s) => { if (!localStorage.getItem("so_rak_v3")) localStorage.setItem("so_rak_v3", JSON.stringify(s)); }, seed);
+    await ctx.route("**/*", (r) => { const u = r.request().url(); if (u.startsWith(SB)) return supabase(r, dev); if (u === "https://app.test/") return r.fulfill({ contentType: "text/html", body: HTML }); if (u === "https://app.test/supabase-config.json") return r.fulfill({ contentType: "application/json", body: JSON.stringify(cfg) }); return r.abort(); });
+    await p.goto("https://app.test/"); devices.push(dev); return dev;
+  }
+  const connect = async (p, email = "tim@contoh.com", pass = PASS) => { await p.fill("#cl-email", email); await p.fill("#cl-pass", pass); await p.click("#cl-go"); };
+  const login = async (p, who) => { await until(async () => (await p.locator("#lg-user option", { hasText: who }).count()) > 0, `pilihan ${who} muncul`); await p.selectOption("#lg-user", { label: who }); await p.click("#lg-go"); await p.waitForSelector("#nav"); };
+  const tab = (p, t) => p.locator(`#nav [data-tab="${t}"]:visible`).first().click();
+  const so = async (p, code) => { await tab(p, "rak"); await p.locator('[aria-label="Status SO"] button:has-text("Semua")').click(); await p.locator(`[data-rack="${code}"]`).click(); await p.waitForSelector("#shc"); await p.waitForTimeout(300); await p.click('[data-act="allok"]'); await p.waitForTimeout(200); };
+  const total = async (p) => (await p.locator("#kpi-sum tbody tr").last().innerText()).replace(/\s+/g, " ");
+  const logged = async () => (await serverDocs()).filter((d) => d.path.startsWith("so_log/")).flatMap((d) => d.data.entries.map((e) => e.rack)).sort();
+
+  /* tanpa "sync": true aplikasi seperti sebelumnya */
+  const lokal = await device("lokal", { cfg: { ...CFG, sync: undefined } }); await lokal.p.waitForTimeout(500);
+  assert.equal(await lokal.p.locator("#cloud-login").count(), 0); assert.match(await lokal.p.locator("body").innerText(), /Mode lokal/); await lokal.ctx.close();
+
+  /* Admin menyambungkan: sandi salah dan akun luar ditolak */
+  const admin = await device("admin", { seed: SEED, w: 320 }), A = admin.p; await A.waitForSelector("#cloud-login");
+  assert.equal(await A.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "tidak bergulir ke samping");
+  await A.screenshot({ path: resolve(web, ".test-build/cloud-sambung.png") });
+  await connect(A, "tim@contoh.com", "salah"); await until(async () => /salah/.test(await A.locator("#cl-err").innerText()), "pesan sandi salah");
+  await connect(A, "luar@contoh.com"); await until(async () => /belum didaftarkan/.test(await A.locator("#cl-err").innerText()), "akun bukan anggota ditolak");
+  assert.equal(await A.evaluate(() => localStorage.getItem("so_sync_v1")), null, "akun luar tidak disimpan");
+  await connect(A); await A.waitForSelector("#cloud-login", { state: "detached" });
+  await login(A, "Admin"); await until(async () => { const p = (await serverDocs()).map((d) => d.path); return p.includes("so_cfg/main") && p.includes("so_racks/G_0"); }, "pengaturan dan data rak terkirim dari Admin");
+
+  /* HP Manager dan PIC baru (belum punya data apa pun) */
+  const mgr = await device("manager"), M = mgr.p; await connect(M); await login(M, "Manager"); await tab(M, "dash");
+  await M.waitForSelector('#live[data-state="ok"]'); await until(async () => /0\/3/.test(await total(M)), "manager menerima data rak");
+  const pic = await device("pic"), P = pic.p; await connect(P); await login(P, "Encup");
+  await until(async () => /G/.test(await P.locator("body").innerText()), "area PIC tampil");
+  let t0 = Date.now(); await so(P, "G-08");
+  await until(async () => /1\/3 33\.3% 33\.3%/.test(await total(M)), "Dashboard manager berubah tanpa muat ulang"); const jeda = Date.now() - t0;
+  assert.ok(jeda < 12000, `terlalu lambat: ${jeda} ms`); assert.equal(await M.locator("#kpi-local").count(), 0);
+  await M.screenshot({ path: resolve(web, ".test-build/cloud-manager.png") });
+
+  /* PIC tanpa internet: tetap bisa SO, terkirim begitu online */
+  pic.off = true; await pic.ctx.setOffline(true); await so(P, "G-09"); await P.waitForTimeout(1500);
+  assert.deepEqual(await logged(), ["G-08"]); assert.match(await P.locator("#ab").innerText(), /Offline · 1 hasil menunggu/);
+  pic.off = false; await pic.ctx.setOffline(false);
+  await until(async () => (await logged()).length === 2, "antrean PIC terkirim", 30000); await until(async () => /2\/3/.test(await total(M)), "manager menerima hasil yang tertunda");
+  assert.deepEqual(await logged(), ["G-08", "G-09"], "tidak ada kiriman ganda");
+
+  /* Manager kehilangan sambungan: diberi tahu, laporan menandai data belum terbaru */
+  mgr.off = true; await M.waitForSelector('#live[data-state="offline"]', { timeout: 20000 }); assert.match(await M.locator("#live").innerText(), /belum diperbarui[\s\S]*terakhir diterima pukul/i);
+  await M.click('[data-act="report-copy"]'); assert.match(await M.evaluate(() => window.__clip), /Data bersama belum terbaru/);
+  await so(P, "G-10"); mgr.off = false; await M.waitForSelector('#live[data-state="ok"]', { timeout: 70000 }); await until(async () => /3\/3 100% 100%/.test(await total(M)), "manager menyusul");
+  await M.click('[data-act="report-copy"]'); const teks = await M.evaluate(() => window.__clip); assert.match(teks, /Rak dicek: 3 dari 3/); assert.doesNotMatch(teks, /perangkat ini|belum terbaru/);
+
+  /* dibuka ulang: tetap tersambung. Sesi habis diperbarui sendiri; sesi dicabut = diminta masuk lagi */
+  expiresIn = 61; await M.evaluate(() => localStorage.removeItem("so_sync_v1")); await M.reload(); await M.waitForSelector("#cloud-login"); await connect(M);
+  await until(() => refreshed > 0, "token diperbarui otomatis");
+  await M.reload(); await M.waitForSelector("#nav"); await tab(M, "dash"); await until(async () => /3\/3/.test(await total(M)), "tetap tersambung setelah dibuka ulang"); assert.equal(await M.locator("#cloud-login").count(), 0);
+  refresh.clear(); await M.waitForSelector("#cloud-login", { timeout: 30000 }); assert.match(await M.locator("#ab").innerText(), /Belum tersambung/);
+  expiresIn = 3600; await connect(M); await M.waitForSelector("#cloud-login", { state: "detached" }); await M.waitForSelector('#live[data-state="ok"]');
+
+  /* putuskan perangkat */
+  await P.getByRole("button", { name: "Ganti" }).first().click().catch(async () => { await P.locator('[data-act="menu"]').click(); await P.getByRole("button", { name: /Ganti/ }).first().click(); });
+  await P.click('[data-act="cloud-out"]'); await P.waitForSelector("#cloud-login"); assert.equal(await P.evaluate(() => localStorage.getItem("so_sync_v1")), null);
+
+  /* aturan akses database (hanya dengan PostgreSQL asli) */
+  if (REAL) {
+    const token = (email) => "Bearer " + jwt({ role: "authenticated", email, exp: Math.floor(Date.now() / 1000) + 300 });
+    const call = async (path, init = {}) => { const r = await fetch(REAL + path, init); return [r.status, await r.text()]; };
+    const body = JSON.stringify([{ path: "so_log/uji_1", data: { entries: [] } }]), post = (a) => ({ method: "POST", headers: { "content-type": "application/json", ...(a ? { authorization: a } : {}) }, body });
+    assert.equal((await call("/so_docs?select=path"))[0], 401, "anon tidak bisa membaca"); assert.equal((await call("/so_docs", post()))[0], 401, "anon tidak bisa menulis"); assert.equal((await call("/so_members?select=email"))[0], 401);
+    assert.deepEqual(await call("/so_docs?select=path", { headers: { authorization: token("luar@contoh.com") } }), [200, "[]"], "bukan anggota: kosong"); assert.equal((await call("/so_docs", post(token("luar@contoh.com"))))[0], 403, "bukan anggota tidak bisa menulis");
+    assert.equal((await call("/so_docs?path=eq.so_cfg/main", { method: "DELETE", headers: { authorization: token("tim@contoh.com") } }))[0], 403, "tidak ada izin hapus");
+    assert.equal((await call("/so_members", { ...post(token("luar@contoh.com")), body: '{"email":"luar@contoh.com"}' }))[0], 403, "tidak bisa mendaftarkan diri");
+    assert.equal((await call("/so_docs", { ...post(token("tim@contoh.com")), body: '[{"path":"lain/x","data":{}}]' }))[0], 400, "path di luar aplikasi ditolak");
+    console.log("  aturan akses PostgreSQL: lulus");
+  }
+  assert.deepEqual(errs, []);
+  await browser.close(); console.log(`Tes data bersama LULUS (${REAL ? "PostgreSQL + PostgREST asli" : "server tiruan"}; Dashboard manager berubah ${(jeda / 1000).toFixed(1)} dtk setelah PIC menyimpan)`);
+})().catch((e) => { console.error(e); process.exit(1); });

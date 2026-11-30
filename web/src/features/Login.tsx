@@ -6,6 +6,8 @@ import { DEMO, R } from "../store/state.ts";
 import { loginWith } from "../store/rack.ts";
 import { exitDemo, startDemo } from "../store/demo.ts";
 import { Btn, Note } from "../components/ui.tsx";
+import { CloudLogin } from "./Cloud.tsx";
+import { cloudEmail, signOutCloud } from "../store/cloud.ts";
 import { Icon, Logo } from "../components/icons.tsx";
 
 const GROUPS: [Role, string][] = [["pic", "PIC"], ["supervisor", "Supervisor"], ["admin", "Admin"]];
@@ -29,6 +31,8 @@ export function Login() {
         <Logo className="size-11" />
         <div><h1 className="text-xl!">SO Rak WMS</h1><div className="mut">Stock opname per rak</div></div>
       </div>
+
+      {!DEMO && R.sync.on && R.sync.state === "login" && <CloudLogin />}
 
       <div className="cd p-5! sm:p-6!">
         <h2 className="m-0! text-base!">Masuk</h2>
@@ -59,7 +63,8 @@ export function Login() {
         {!DEMO && <button type="button" data-act="demo" className="btn s block mt-2" onClick={startDemo}>Coba mode demo</button>}
         {DEMO && <Btn cls="s block mt-2" data-act="exit-demo" onClick={exitDemo}>Keluar dari mode demo</Btn>}
       </div>
-      <div className="mut text-center">{DEMO ? "Data demo tersimpan di perangkat ini, terpisah dari data asli." : R.db ? "Tersambung ke penyimpanan bersama." : "Mode lokal · data tersimpan di perangkat ini."}</div>
+      <div className="mut text-center">{DEMO ? "Data demo tersimpan di perangkat ini, terpisah dari data asli." : R.db && R.sync.state !== "login" ? "Tersambung ke penyimpanan bersama." : R.sync.on ? "Belum tersambung · data tersimpan di perangkat ini." : "Mode lokal · data tersimpan di perangkat ini."}</div>
+      {!DEMO && R.sync.on && R.sync.state !== "login" && <div className="mut text-center"><span className="break-all">{cloudEmail()}</span><button type="button" data-act="cloud-out" className="ml-1 min-h-11 cursor-pointer px-2 font-semibold text-pri compact:min-h-6" onClick={signOutCloud}>Putuskan</button></div>}
     </div>
   );
 }

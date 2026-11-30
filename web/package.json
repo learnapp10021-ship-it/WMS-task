@@ -18,6 +18,7 @@
     "bench": "node tests/bench.mjs",
     "test:config": "node tests/genconfig.mjs",
     "test:supabase": "node tests/master.cjs",
+    "test:cloud": "node tests/cloud.cjs",
     "test:template": "node tests/template.cjs",
     "test:version": "node tests/version.cjs"
   },

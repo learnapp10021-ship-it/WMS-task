@@ -22,13 +22,14 @@ export interface Report {
   rows: (AreaRow & { pic: string })[]; all: Kpi; fresh: number; notes: string[];
 }
 /* date: "YYYY-MM-DD"; now: jam saat laporan dibuat; local: data hanya dari perangkat ini; demo: data contoh */
-export function buildReport(date: string, now: number, o: { local?: boolean; demo?: boolean } = {}): Report {
+export function buildReport(date: string, now: number, o: { local?: boolean; stale?: boolean; demo?: boolean } = {}): Report {
   const day = dateVal(date), { per, done } = asOf(day), s = primary();
   const rows = areaRows(done).map((a) => ({ ...a, pic: owner(a.code)?.name || "Tanpa PIC" })), all = sumKpi(rows.map((a) => a.k));
   const clock = new Date(now).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }), wait = Math.max(0, all.total - all.done);
   const notes = [`Persentase = rak sesuai ÷ total rak area. Target ${KPI_TARGET}%.`];
   if (wait) notes.push(`Angka sementara: ${wait} rak belum dicek (ikut dihitung sebagai pembagi).`);
   if (o.local) notes.push("Data hanya dari perangkat ini; hasil SO dari HP lain belum ikut.");
+  if (o.stale) notes.push("Data bersama belum terbaru (koneksi belum tersambung penuh).");
   if (o.demo) notes.push("DATA CONTOH (demo), bukan hasil SO asli.");
   return {
     day: date, date: new Date(day).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),

@@ -5,7 +5,7 @@ import { addDays, dayStart, fdt, today, ymd, dateVal } from "../lib/util.ts";
 import { asOf, conf, owner, pname, primary } from "../domain/derive.ts";
 import { KPI_TARGET, KPI_WARN, itemOk, sumKpi, verdict, type Kpi, type Tone } from "../domain/kpi.ts";
 import { areaRows, buildReport, fmtPct as fmt, periodRange } from "../domain/report.ts";
-import { copyReport, shareReport } from "../store/report.ts";
+import { copyReport } from "../store/report.ts";
 import { DEMO, R } from "../store/state.ts";
 import { Btn, Card, FilterBar, FilterSelect, Note, Seg } from "../components/ui.tsx";
 
@@ -77,11 +77,10 @@ function Daily({ day }: { day: number }) {
 /* tombol bagikan: laporan dibuat saat diketuk, mengikuti tanggal yang sedang dipilih */
 function Share({ date, empty }: { date: string; empty: boolean }) {
   const [manual, setManual] = useState({ date: "", text: "" });
-  const make = () => buildReport(date, Date.now(), { local: !R.db && !DEMO, demo: !!DEMO });
+  const make = () => buildReport(date, Date.now(), { local: !R.db && !DEMO, stale: !!R.db && R.sync.on && R.sync.state !== "ok", demo: !!DEMO });
   return (
-    <Card id="kpi-share" title="Laporan harian" desc="Untuk dikirim ke atasan. Isinya mengikuti tanggal yang dipilih di atas.">
+    <Card id="kpi-share" title="Laporan harian" desc="Teks untuk ditempel di WhatsApp atau email. Isinya mengikuti tanggal yang dipilih di atas.">
       <div className="mt-3 flex flex-wrap gap-2">
-        <Btn cls="w-full sm:w-auto" icon="down" disabled={empty} data-act="report-image" onClick={() => shareReport(make())}>Bagikan gambar</Btn>
         <Btn cls="s w-full sm:w-auto" icon="copy" disabled={empty} data-act="report-copy" onClick={async () => { const tx = await copyReport(make()); setManual({ date, text: tx || "" }); if (tx !== null) setTimeout(() => (document.getElementById("rp") as HTMLTextAreaElement | null)?.select(), 0); }}>Salin teks</Btn>
       </div>
       {manual.date === date && manual.text && <textarea id="rp" className="mt-3" readOnly value={manual.text} aria-label="Teks laporan untuk disalin" />}
