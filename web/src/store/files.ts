@@ -2,8 +2,9 @@
 import { HEAD, NM, build, type AdjFile } from "../domain/adjust.ts";
 import { dq, entries, me, pname, role } from "../domain/derive.ts";
 import { today } from "../lib/util.ts";
-import { D, R, S } from "./state.ts";
-import { toast } from "./ui.ts";
+import { isOutdated } from "../lib/version.ts";
+import { D, R, S, emit } from "./state.ts";
+import { UI, ask, toast } from "./ui.ts";
 
 export const xlsx = (): any => (globalThis as any).XLSX;
 export const XLSX_MSG = "Library Excel belum termuat. Periksa koneksi internet, lalu coba lagi.";
@@ -34,9 +35,17 @@ export async function saveFile(filename: string, data: any) {
   if (!R.dl) { try { browserSave(filename, data); } catch (e) { console.error(e); toast("Gagal menyimpan file"); } return; }
   try { await R.dl.save({ filename, data }); toast("File siap"); } catch (e: any) { if (e && e.code !== "declined") toast("Gagal menyimpan file"); }
 }
-export async function dlAdj(k: AdjFile) { const a = build()[k]; if (!a.length) return; const who = role() === "pic" ? me()!.name : pname(S.hpic) || "semua"; return saveFile(`${NM[k]}_${who.replace(/[^\w]+/g, "")}_${today()}.xlsx`, await sheetFile(HEAD, a, "Area Rak", true)); }
+/* Berkas adjustment hanya boleh dibuat dari versi aplikasi terbaru: logikanya bisa berubah (mis. Qty file NOL). Gagal cek (offline) = lanjut. */
+async function freshOrReload(): Promise<boolean> {
+  if (!(await isOutdated())) return true;
+  UI.stale = true; emit();
+  if (await ask("Ada versi baru aplikasi. Berkas adjustment dari versi lama bisa salah, jadi tidak dibuat. Muat ulang sekarang?", { ok: "Muat ulang" })) location.reload();
+  return false;
+}
+export async function dlAdj(k: AdjFile) { if (!(await freshOrReload())) return; const a = build()[k]; if (!a.length) return; const who = role() === "pic" ? me()!.name : pname(S.hpic) || "semua"; return saveFile(`${NM[k]}_${who.replace(/[^\w]+/g, "")}_${today()}.xlsx`, await sheetFile(HEAD, a, "Area Rak", true)); }
 /* teks tab-separated; mengembalikan null bila sudah tersalin, atau teks untuk disalin manual */
 export async function copyAdj(k: AdjFile): Promise<string | null> {
+  if (!(await freshOrReload())) return null;
   const a = build()[k], tx = [HEAD, ...a.map((r) => { const c = r.slice(); c[0] = today(); return c; })].map((r) => r.join("\t")).join("\n");
   try { await navigator.clipboard.writeText(tx); toast("Tersalin"); return null; } catch { toast("Tekan lama lalu Salin"); return tx; }
 }

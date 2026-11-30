@@ -55,8 +55,8 @@ npm run bench                                     # benchmark data besar
 `tests/e2e.cjs` (perbandingan dengan HTML lama) sudah usang sebelum pekerjaan ini (alur "Barang lain" berubah) dan belum diperbarui.
 
 ## Deploy
-`gh-pages`: salin **seluruh** isi `web/dist/` (termasuk `sw.js`), pertahankan `supabase-config.json` dan `.nojekyll`. Vercel + Supabase: lihat `docs/DEPLOY_VERCEL_SUPABASE.md` (`vercel.json` di root repo mengatur header cache).
-Naikkan `VERSION` di `public/sw.js` bila logika SW berubah.
+`gh-pages`: salin **seluruh** isi `web/dist/` (termasuk `sw.js` dan `version.json`), pertahankan `supabase-config.json` dan `.nojekyll`. Vercel + Supabase: lihat `docs/DEPLOY_VERCEL_SUPABASE.md` (`vercel.json` di root repo mengatur header cache).
+Naikkan `VERSION` di `public/sw.js` bila logika SW berubah (sekarang `v2`: navigasi selalu divalidasi ke server dengan `cache: "no-cache"`, karena GitHub Pages memberi `max-age=600`). Salin juga `version.json` (lihat docs/ADJUSTMENT_LOGIC.md, bagian Pengaman versi).
 
 ## Belum dikerjakan / batasan
 - `save()` masih menulis seluruh `D` (satu kunci). Memecah rak ke kunci terpisah mempercepat tulis tetapi mengubah format penyimpanan.

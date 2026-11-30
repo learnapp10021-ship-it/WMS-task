@@ -38,6 +38,13 @@ Catatan:
 - Berkas yang diunduh sebelum pembaruan ini (logika lama, 3 berkas) dan berkas baru untuk siklus yang sama **tidak boleh sama-sama di-upload**: isinya berbeda untuk rak tipe Item.
 - Pengaturan "Keterangan item aktual baru (di file Stock)" memakai kunci `ketA` yang sama seperti sebelumnya (dulu bernama "Keterangan file 2 (Aktual)"); nilai tersimpan tidak berubah.
 
+## Pengaman versi (berkas tidak boleh dibuat dari aplikasi lama)
+Kasus nyata: berkas NOL masih berisi Qty 0 padahal logika sudah diperbaiki, karena browser masih menjalankan versi lama (tab terbuka lama / cache `index.html` GitHub Pages `max-age=600`).
+- Build menanam `__BUILD_ID__` dan menerbitkan `version.json` (`{"id": "..."}`, selalu diambil `no-store`).
+- Aplikasi mengecek saat dibuka, saat tab aktif lagi, saat online kembali, dan tiap 10 menit. Bila id beda: pita **"Versi baru aplikasi tersedia · Muat ulang"**.
+- **Unduh dan Salin berkas adjustment diblokir** sampai dimuat ulang (dialog menjelaskan alasannya). Cek gagal / offline / `version.json` tidak ada = tidak menghambat kerja lapangan.
+- Deploy **wajib menyertakan `version.json`** (ikut di `dist/`). Tes: `npm run test:version`.
+
 ## Bukti
 `tests/adjust.mjs`: contoh di atas + 6.000 rak acak (tipe Stock dan Item) dengan simulasi WMS (Tahap 1 → Tahap 2): stok akhir tiap item **selalu sama** dengan hitungan fisik; item sesuai tidak muncul di berkas mana pun; Tahap 1 berisi persis item WMS yang tidak ada fisiknya.
 `tests/parity.mjs` tetap membandingkan `build()` (Stock dan NOL) dengan HTML lama untuk skenario **tanpa** rak tipe Item (logika Stock tidak berubah).

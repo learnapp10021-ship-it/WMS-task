@@ -18,7 +18,8 @@
     "bench": "node tests/bench.mjs",
     "test:config": "node tests/genconfig.mjs",
     "test:supabase": "node tests/master.cjs",
-    "test:template": "node tests/template.cjs"
+    "test:template": "node tests/template.cjs",
+    "test:version": "node tests/version.cjs"
   },
   "dependencies": {
     "react": "^19.2.0",
