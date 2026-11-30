@@ -21,17 +21,20 @@ const SEED = { conf: { areas: [{ code: "G", master: 0, pic: "p_e", active: true,
     const open = async (c) => { await tab("rak"); await p.locator('[aria-label="Status SO"] button:has-text("Semua")').click(); await p.locator(`[data-rack="${c}"]`).click(); await p.waitForSelector("#shc"); };
     const add = async (code) => { await p.getByRole("button", { name: /Barang lain/ }).click(); await p.locator(`[data-pick="${code}"]`).click(); await p.waitForTimeout(120); };
     const inputs = () => p.locator("#shc input[type=number]").evaluateAll((l) => l.map((e) => [e.id, e.value]));
-    const gone = () => p.locator("#shc [data-gone]").count(), allok = p.locator('[data-act="allok"]'), chips = p.locator("#shc .chip");
+    const gone = () => p.locator("#shc [data-gone]").count(), allok = p.locator('[data-act="allok"]'), chips = p.locator('#shc [aria-label="Cara koreksi"] button');
     const log = () => p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3")).log);
 
     /* tombol diperkecil tetapi masih mudah diketuk */
     await open("G-08"); const box = await allok.boundingBox(); assert.ok(box.height >= 44 && box.height <= 50, `tinggi tombol ${box.height}`);
+    /* ringkas tetapi tetap mudah diketuk; Simpan selalu terlihat, juga pada rak dengan banyak barang */
+    const layout = () => p.evaluate(() => { const s = document.querySelector("#shc"), r = document.querySelector('[data-act="saveRack"]').getBoundingClientRect(); return { save: r.top >= 0 && r.bottom <= innerHeight + 0.5, small: [...s.querySelectorAll("button,input")].filter((e) => e.getBoundingClientRect().height < 43.5 && !e.closest(".seg")).map((e) => e.textContent), x: s.scrollWidth > s.clientWidth }; });
+    assert.deepEqual(await layout(), { save: true, small: [], x: false });
     await p.screenshot({ path: resolve(web, `.test-build/swap-${sz}-1.png`) });
     /* barang lain: item & qty WMS tersembunyi, stok WMS jadi acuan */
     await add(NEW);
     assert.deepEqual(await inputs(), [["a1", ""]], "hanya kotak barang baru"); assert.equal(await gone(), 1);
-    assert.match(await p.locator("#gone").innerText(), /D 2" SC[\s\S]*Stok WMS 942 → −942/);
-    assert.equal(await allok.count(), 0); assert.equal(await chips.count(), 0); assert.match(await p.locator("#shc").innerText(), /otomatis Hitung ulang \(Item\)/);
+    assert.match(await p.locator("#gone").innerText(), /D 2" SC[\s\S]*WMS 942 → −942/);
+    assert.equal(await allok.count(), 0); assert.equal(await chips.count(), 0); assert.match(await p.locator("#shc").innerText(), /Koreksi otomatis Item/);
     await p.fill("#a1", "25"); await p.screenshot({ path: resolve(web, `.test-build/swap-${sz}-2.png`) });
     /* konfirmasi sebelum mengeluarkan stok; Batal = tidak tersimpan */
     await p.click('[data-act="saveRack"]'); assert.match(await p.locator("#dlgc").innerText(), /1 barang WMS tidak ada di rak[\s\S]*−942/);
@@ -46,11 +49,12 @@ const SEED = { conf: { areas: [{ code: "G", master: 0, pic: "p_e", active: true,
     /* dibuka lagi: tetap ringkas; hapus barang baru = kembali seperti semula */
     await open("G-08"); assert.deepEqual(await inputs(), [["a1", "25"]]); assert.equal(await gone(), 1);
     await p.click("#shc [data-remove]"); assert.deepEqual(await inputs(), [["a0", ""]]); assert.equal(await gone(), 0); assert.equal(await allok.count(), 1);
-    assert.equal(await p.locator("#shc .chip.on").innerText(), "Selisih saja (Stock)");
+    assert.equal(await p.locator('#shc [aria-label="Cara koreksi"] [aria-pressed="true"]').innerText(), "Selisih (Stock)");
     await p.getByRole("button", { name: "Tutup" }).click();
     /* dua barang: yang sudah diisi tidak disembunyikan; "Masih ada" tidak disembunyikan lagi */
     await open("G-09"); await p.locator('#shc [aria-label="Samakan dengan sistem"]').first().click(); await add(NEW);
     assert.deepEqual(await inputs(), [["a0", "10"], ["a2", ""]]); assert.equal(await gone(), 1);
+    assert.deepEqual(await layout(), { save: true, small: [], x: false });
     await p.locator("#gone button").click(); assert.deepEqual(await inputs(), [["a0", "10"], ["a1", ""], ["a2", ""]]); assert.equal(await gone(), 0);
     await p.fill("#a2", "3"); await add("555"); assert.equal(await gone(), 0, "yang dikembalikan tetap tampil"); await p.fill("#a3", "7");
     /* hapus barang baru pertama: isian barang baru kedua bergeser dengan benar */
