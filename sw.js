@@ -1,9 +1,9 @@
 /* Service Worker SO Rak WMS: HANYA menyimpan kode aplikasi (cangkang), tidak pernah data.
    - /assets/* (nama berhash, tidak pernah berubah isinya): cache-first.
-   - halaman (index.html): network-first (maks. NAV_TIMEOUT), cadangan dari cache bila offline/lambat. Versi baru selalu menang saat online.
+   - halaman (index.html): network-first (maks. NAV_TIMEOUT) DAN selalu divalidasi ke server (cache: "no-cache"), karena GitHub Pages memberi max-age=600 sehingga HTTP cache bisa menyajikan versi lama hingga 10 menit. Cadangan dari cache hanya bila offline/lambat.
    - TIDAK disentuh: permintaan lintas-origin (Supabase, CDN), supabase-config.json, dan semua non-GET. Stok, master, dan transaksi tidak pernah dilayani dari sini.
    Naikkan VERSION bila logika SW berubah. Lihat docs/PERFORMANCE.md. */
-const VERSION = "v1", CACHE = "so-rak-shell-" + VERSION, MAX_ASSETS = 80, NAV_TIMEOUT = 4000;
+const VERSION = "v2", CACHE = "so-rak-shell-" + VERSION, MAX_ASSETS = 80, NAV_TIMEOUT = 4000;
 const scope = self.registration.scope, INDEX = scope + "index.html";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
@@ -18,7 +18,7 @@ async function assetFirst(req) {
 async function pageFirst(req) {
   const c = await caches.open(CACHE);
   try {
-    const res = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), NAV_TIMEOUT))]);
+    const res = await Promise.race([fetch(req, { cache: "no-cache" }), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), NAV_TIMEOUT))]);
     if (res.ok && res.type === "basic") c.put(INDEX, res.clone()).catch(() => {});
     return res;
   } catch (err) { const hit = await c.match(INDEX); if (hit) return hit; throw err; }
