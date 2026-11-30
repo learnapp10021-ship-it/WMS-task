@@ -17,7 +17,8 @@
     "test:perf": "node tests/perf.cjs",
     "bench": "node tests/bench.mjs",
     "test:config": "node tests/genconfig.mjs",
-    "test:supabase": "node tests/master.cjs"
+    "test:supabase": "node tests/master.cjs",
+    "test:template": "node tests/template.cjs"
   },
   "dependencies": {
     "react": "^19.2.0",

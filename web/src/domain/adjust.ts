@@ -1,4 +1,5 @@
-/* Dua berkas adjustment untuk logika 2 tahap. Format kolom adalah kontrak dengan WMS: jangan diubah. */
+/* Dua berkas adjustment untuk logika 2 tahap. Format kolom adalah kontrak dengan WMS: jangan diubah.
+   Qty SELALU penambah/pengurang stok WMS (delta): file NOL = minus stok sistem; file Stock = aktual − sistem, atau + qty aktual untuk item baru. */
 import { conf, doneList } from "./derive.ts";
 
 export const HEAD = ["Tanggal","Site","Location","Rak","Kode Item","Keterangan","Qty","Kode Kategori"];
@@ -7,7 +8,7 @@ export type AdjFile = keyof typeof NM;
 export const adjRak = (c: string) => c.replace(/-([A-Za-z])$/, "$1");
 export type Cell = string | number;
 /* LOGIKA 2 TAHAP (lihat docs/ADJUSTMENT_LOGIC.md). Hanya 2 berkas WMS:
-   Tahap 1  : adjust_item_1_NOL = item WMS yang SALAH (ada di sistem, tidak ada fisiknya) dikeluarkan seluruh qty-nya.
+   Tahap 1  : adjust_item_1_NOL = item WMS yang SALAH (ada di sistem, tidak ada fisiknya) dikeluarkan seluruh qty-nya (Qty = −stok sistem).
    Tahap 2  : adjust_stock      = satu berkas penyesuaian stok (− / +) berdasarkan fisik:
                 - item benar, qty beda        → (aktual − sistem), Keterangan ketS
                 - item aktual tidak ada di WMS → + qty aktual,     Keterangan ketA
@@ -24,7 +25,7 @@ export function buildFrom(list: [string, AdjEntry][], C: ReturnType<typeof conf>
       ci++;
       d.rows.forEach((x) => {
         if (x.x) { if (x.act > 0) st.push(row(c, x.sku, C.ketA, x.act)); } /* Tahap 2: item aktual yang tidak ada di WMS → + qty aktual */
-        else if (x.sys > 0 && x.act === 0) n0.push(row(c, x.sku, C.ketN, 0)); /* Tahap 1: item WMS salah → keluarkan seluruh qty */
+        else if (x.sys > 0 && x.act === 0) n0.push(row(c, x.sku, C.ketN, -x.sys)); /* Tahap 1: item WMS salah → keluarkan seluruh qty (minus stok sistem) */
         else if (x.act !== x.sys) st.push(row(c, x.sku, C.ketS, x.act - x.sys)); /* Tahap 2: item benar, qty beda → sesuaikan selisih */
       });
     }

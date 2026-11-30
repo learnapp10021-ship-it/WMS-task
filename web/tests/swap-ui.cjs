@@ -42,10 +42,10 @@ const SEED = { conf: { areas: [{ code: "G", master: 0, pic: "p_e", active: true,
     await p.click('[data-act="saveRack"]'); await p.click('[data-dlg="yes"]'); await p.waitForTimeout(200);
     assert.equal(await p.locator("#sh").count(), 0, "tersimpan tanpa dialog tambahan");
     let e = (await log()).at(-1); assert.equal(e.type, "item"); assert.deepEqual(e.rows.map((r) => [r.sku, r.sys, r.act, r.x]), [["10172005060058", 942, 0, 0], [NEW, 0, 25, 1]]);
-    /* berkas: Tahap 1 mengeluarkan barang WMS (format lama: Qty 0), Tahap 2 + barang baru */
+    /* berkas: Tahap 1 mengeluarkan barang WMS (Qty = minus stok sistem), Tahap 2 + barang baru */
     await tab("adj"); await p.waitForSelector("[data-dl]");
     const body = async (k) => { await p.locator(`[data-copy="${k}"]`).click(); await p.waitForTimeout(250); return (await p.evaluate(() => navigator.clipboard.readText())).trim().split("\n").slice(1).map((l) => { const r = l.split("\t"); return `${r[4]}|${r[6]}`; }); };
-    assert.deepEqual(await body("n0"), ["10172005060058|0"]); assert.deepEqual(await body("st"), [`${NEW}|25`]);
+    assert.deepEqual(await body("n0"), ["10172005060058|-942"]); assert.deepEqual(await body("st"), [`${NEW}|25`]);
     /* dibuka lagi: tetap ringkas; hapus barang baru = kembali seperti semula */
     await open("G-08"); assert.deepEqual(await inputs(), [["a1", "25"]]); assert.equal(await gone(), 1);
     await p.click("#shc [data-remove]"); assert.deepEqual(await inputs(), [["a0", ""]]); assert.equal(await gone(), 0); assert.equal(await allok.count(), 1);

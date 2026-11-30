@@ -15,7 +15,7 @@ Hanya ada 2 tahap. Tahap 1 khusus koreksi item WMS yang salah; Tahap 2 memfinalk
 ## Pemetaan ke 2 berkas WMS (format kolom tidak berubah)
 | Situasi pada satu baris item di rak | Tahap | Berkas | Isi (kolom Qty) | Keterangan |
 |---|---|---|---|---|
-| Item ada di WMS, **tidak ada fisiknya** (sys > 0, aktual 0) | 1 | `adjust_item_1_NOL` | 0 = NOL-kan (seluruh qty keluar, setara −qty WMS) | `ketN` |
+| Item ada di WMS, **tidak ada fisiknya** (sys > 0, aktual 0) | 1 | `adjust_item_1_NOL` | **−stok sistem** (mis. 300 → −300) | `ketN` |
 | Item benar, **qty beda** | 2 | `adjust_stock` | aktual − sistem (− atau +) | `ketS` |
 | Item fisik **tidak ada di WMS** (lewat "Barang lain", aktual > 0) | 2 | `adjust_stock` | **+ qty aktual** | `ketA` |
 | Item dan qty sama | – | (tidak ada) | – | – |
@@ -25,7 +25,7 @@ Rak tipe **Stock** ("Selisih saja") hanya menghasilkan `adjust_stock`; tidak ber
 Urutan upload: file Tahap 1 sampai selesai, baru file Tahap 2. Tahap 1 kosong = dilewati.
 
 ## Contoh (semuanya ada di `tests/adjust.mjs`)
-1. WMS `DL 3` = 300, aktual `D4` = 400 → Tahap 1: `DL 3` dikeluarkan (Qty 0). Tahap 2 (berkas Stock): `D4` **+400**.
+1. WMS `DL 3` = 300, aktual `D4` = 400 → Tahap 1: `DL 3` **−300**. Tahap 2 (berkas Stock): `D4` **+400**.
 2. WMS 9.000, aktual 8.000 → Tahap 1 dilewati. Tahap 2: −1.000.
 3. WMS 500, aktual 600 → Tahap 1 dilewati. Tahap 2: +100.
 
@@ -33,7 +33,7 @@ Urutan upload: file Tahap 1 sampai selesai, baru file Tahap 2. Tahap 1 kosong = 
 Dulu, rak tipe **Item** menolkan **semua** item WMS di rak itu (termasuk yang sudah sesuai) lalu menginput ulang seluruh item aktual lewat berkas ke-3. Sekarang item yang sudah sesuai **tidak disentuh**, selisih qty dan item aktual baru digabung dalam satu berkas Stock (− / +). Efeknya: hanya 2 berkas, berkas Tahap 1 lebih kecil, tidak ada momen stok item benar jadi 0, dan hasil akhir tetap sama dengan hitungan fisik.
 
 Catatan:
-- Kolom Qty berkas Tahap 1 tetap **0** (NOL-kan), sesuai format WMS yang sudah ada. Efeknya sama dengan "−qty WMS" pada aturan.
+- **Qty selalu penambah/pengurang stok WMS** (delta), di kedua berkas. File Tahap 1 berisi minus stok sistem (bukan 0); item dengan stok sistem 0 tidak ditulis.
 - Jumlah rak "koreksi Stock / Item" di halaman Hasil tetap dihitung per tipe rak, bukan per berkas.
 - Berkas yang diunduh sebelum pembaruan ini (logika lama, 3 berkas) dan berkas baru untuk siklus yang sama **tidak boleh sama-sama di-upload**: isinya berbeda untuk rak tipe Item.
 - Pengaturan "Keterangan item aktual baru (di file Stock)" memakai kunci `ketA` yang sama seperti sebelumnya (dulu bernama "Keterangan file 2 (Aktual)"); nilai tersimpan tidak berubah.
@@ -47,4 +47,4 @@ Catatan:
 - **Masih ada** mengembalikan barang WMS (kotak kosong) dan barang itu tidak diringkas lagi. **Hapus** pada barang baru; bila tidak ada barang baru lagi, tampilan dan cara koreksi kembali seperti semula.
 - Sebelum menyimpan, muncul konfirmasi daftar barang WMS yang akan dikeluarkan.
 - Tombol **Semua Sesuai** tidak tampil selama ada barang baru.
-- Isi berkas tidak berubah: Tahap 1 tetap Qty 0. Tes: `node tests/swap-ui.cjs`.
+- Isi berkas mengikuti aturan di atas: Tahap 1 = minus stok sistem barang WMS yang dikeluarkan. Tes: `node tests/swap-ui.cjs`.

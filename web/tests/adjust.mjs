@@ -18,7 +18,7 @@ const flat = (rs) => J(rs.map((r) => [r[RAK], String(r[SKU]), r[QTY]]));
 
 /* Contoh 1 – item berbeda: WMS DL 3 = 300, aktual D4 = 400 */
 let b = build([["A1-01-A", { type: "item", rows: [R("DL3", 300, 0), R("D4", 0, 400, 1)] }]]);
-assert.deepEqual(flat(b.n0), [["A1-01A", "DL3", 0]], "Ex1 Tahap 1: DL 3 dikeluarkan (Qty 0 = NOL-kan, setara −300)");
+assert.deepEqual(flat(b.n0), [["A1-01A", "DL3", -300]], "Ex1 Tahap 1: DL 3 sebanyak −300");
 assert.deepEqual(flat(b.st), [["A1-01A", "D4", 400]], "Ex1 Tahap 2: item D4 menjadi 400 (+400 di berkas Stock)");
 assert.equal(b.n1, undefined, "tidak ada berkas ke-3");
 /* Contoh 2 – qty berbeda: 9.000 → 8.000 */
@@ -31,7 +31,7 @@ assert.equal(b.n0.length, 0, "Ex3 Tahap 1 dilewati"); assert.deepEqual(flat(b.st
 for (const type of ["stock", "item"]) { b = build([["A1-01-A", { type, rows: [R("1", 10, 10), R("2", 5, 5)] }]]); assert.equal(b.st.length + b.n0.length, 0, `sesuai (${type}) = tanpa adjustment`); }
 /* Rak Item campuran: item sesuai tidak disentuh; qty beda hanya selisihnya; Tahap 1 hanya item WMS yang salah */
 b = build([["A1-02-B", { type: "item", rows: [R("OK", 10, 10), R("BEDA", 20, 25), R("SALAH", 7, 0), R("NOL0", 0, 0), R("BARU", 0, 12, 1), R("BARU0", 0, 0, 1)] }]]);
-assert.deepEqual(flat(b.n0), [["A1-02B", "SALAH", 0]], "Tahap 1: hanya item WMS yang salah (tanpa OK/BEDA/NOL0)");
+assert.deepEqual(flat(b.n0), [["A1-02B", "SALAH", -7]], "Tahap 1: hanya item WMS yang salah, Qty = −stok sistem (tanpa OK/BEDA/NOL0)");
 assert.deepEqual(flat(b.st), [["A1-02B", "BEDA", 5], ["A1-02B", "BARU", 12]], "Tahap 2 (satu berkas Stock): selisih BEDA (+5) dan item aktual baru BARU (+12), tanpa OK/NOL0/BARU0");
 assert.deepEqual([b.cs, b.ci], [0, 1], "hitungan rak per tipe tidak berubah");
 /* Format kontrak WMS tidak berubah: 8 kolom, urutan HEAD, kode rak A1-02-B → A1-02B */
@@ -46,7 +46,7 @@ for (let i = 0; i < 6000; i++) {
   for (let j = 0; j < n; j++) { const isX = type === "item" && rnd(4) === 0; rows.push(R(`S${j}`, isX ? 0 : rnd(4) ? 1 + rnd(9) : 0, rnd(4) ? rnd(9) : 0, isX ? 1 : 0)); }
   const b = build([[code, { type, rows }]]), rak = A.adjRak(code), wms = Object.fromEntries(rows.map((r) => [r.sku, r.sys]));
   const set = (rs, f) => rs.forEach((r) => { assert.equal(r[RAK], rak); const k = String(r[SKU]); assert.ok(k in wms, "sku dikenal"); wms[k] = f(wms[k], r[QTY]); });
-  set(b.n0, () => 0); /* Tahap 1: NOL-kan */
+  set(b.n0, (cur, q) => { assert.ok(q < 0 && q === -cur, "Tahap 1: Qty = −stok sistem"); return cur + q; }); /* Tahap 1: delta minus → 0 */
   const afterT1 = { ...wms };
   set(b.st, (cur, q) => cur + q); /* Tahap 2: satu berkas Stock − / + (item aktual baru mulai dari 0) */
   for (const r of rows) assert.equal(wms[r.sku], r.act, `stok akhir ${r.sku} == fisik (${type} ${JSON.stringify(rows)})`);
