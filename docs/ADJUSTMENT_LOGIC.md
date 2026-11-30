@@ -27,7 +27,8 @@ Urutan upload: file Tahap 1 sampai selesai, baru file Tahap 2. Tahap 1 kosong = 
 ## Format berkas Excel (template upload WMS)
 Kedua berkas `.xlsx` ditulis oleh `web/src/lib/xlsxAdj.ts`, mengikuti contoh `adjust_item_*.xlsx` dari WMS:
 - satu sheet **"Area Rak"**; 8 kolom: Tanggal, Site, Location, Rak, Kode Item, Keterangan, Qty, Kode Kategori;
-- Tanggal = tanggal Excel berformat `yyyy-mm-dd`; Site, Kode Item, Qty, Kode Kategori = angka; Kode Item berformat angka bulat;
+- Tanggal = tanggal Excel (angka serial) yang tampil `dd/mm/yyyy`, mis. `30/11/2026` (permintaan 30 Nov 2026; contoh WMS memakai
+  `yyyy-mm-dd`); tombol **Salin** menulis tanggal teks dengan bentuk yang sama; Site, Kode Item, Qty, Kode Kategori = angka; Kode Item berformat angka bulat;
 - teks disimpan di `sharedStrings` seperti berkas dari Excel; rata tengah pada header dan kolom A–E serta H; font Calibri 11;
 - tidak memerlukan SheetJS/CDN, jadi tetap bisa diunduh saat library gagal dimuat.
 Tes: `npm run test:template` (butuh paket `xlsx@0.18.5` untuk membaca ulang; atur `XLSX_DIR`).

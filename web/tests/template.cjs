@@ -33,7 +33,7 @@ const serToday = () => { const d = new Date(); return Math.floor(Date.UTC(d.getF
     const C = (r, c) => ws[X.utils.encode_cell({ r, c })];
     expect.forEach((e, i) => {
       const r = i + 1, [rak, sku, ket, qty] = e;
-      assert.equal(C(r, 0).t, "n", `${k} r${r}: Tanggal = angka serial`); assert.equal(C(r, 0).v, serToday(), `${k} r${r}: Tanggal = hari ini`); assert.equal(C(r, 0).z, "yyyy\\-mm\\-dd;@", `${k} r${r}: format tanggal yyyy-mm-dd`);
+      assert.equal(C(r, 0).t, "n", `${k} r${r}: Tanggal = angka serial`); assert.equal(C(r, 0).v, serToday(), `${k} r${r}: Tanggal = hari ini`); assert.equal(C(r, 0).z, "dd\\/mm\\/yyyy;@", `${k} r${r}: format tanggal dd/mm/yyyy`); assert.equal(C(r, 0).w, new Date().toLocaleDateString("en-GB"), `${k} r${r}: tampil hari/bulan/tahun`);
       assert.equal(C(r, 1).t, "n"); assert.equal(C(r, 1).v, 10021, `${k} r${r}: Site angka (bawaan 10021)`); assert.equal(C(r, 2).t, "s"); assert.equal(C(r, 2).v, "C-PIPA", `${k} r${r}: Location (bawaan C-PIPA)`);
       assert.equal(C(r, 3).v, rak, `${k} r${r}: Rak tanpa tanda - sebelum huruf terakhir`); assert.equal(C(r, 3).t, "s");
       assert.equal(C(r, 4).v, sku, `${k} r${r}: Kode Item`); if (typeof sku === "number") { assert.equal(C(r, 4).t, "n"); assert.equal(C(r, 4).z, "0", `${k} r${r}: kode angka tanpa notasi ilmiah`); } else assert.equal(C(r, 4).t, "s");
@@ -46,7 +46,7 @@ const serToday = () => { const d = new Date(); return Math.floor(Date.UTC(d.getF
     assert.ok(!/t="str"|t="inlineStr"|<f>|ignoredErrors/.test(sheet), `${k}: teks hanya lewat sharedStrings`);
     const gaya = [...sheet.matchAll(/<c r="([A-H])(\d+)"(?: s="(\d+)")?/g)].map((m) => `${m[2] === "1" ? "H1:" : ""}${m[1]}${m[3] || 0}`);
     assert.deepEqual([...new Set(gaya)].sort(), [..."ABCDEFGH"].map((c) => `H1:${c}1`).concat(["A3", "B1", "C1", "D1", "E2", "F0", "G0", "H1"]).sort(), `${k}: gaya sel`);
-    assert.match(xml["xl/styles.xml"], /formatCode="yyyy\\-mm\\-dd;@"/); assert.equal((xml["xl/styles.xml"].match(/horizontal="center"/g) || []).length, 3);
+    assert.match(xml["xl/styles.xml"], /formatCode="dd\\\/mm\\\/yyyy;@"/); assert.match(xml["xl/styles.xml"], /<fonts count="1"><font><sz val="11"\/><color rgb="FF000000"\/><name val="Calibri"\/>/); assert.equal((xml["xl/styles.xml"].match(/horizontal="center"/g) || []).length, 3);
     assert.deepEqual(baca.rows(buf), X.utils.sheet_to_json(ws, { header: 1, raw: true }), `${k}: isi terbaca sama`);
     console.log(`  ✓ ${name}: sheet "Area Rak", 8 kolom, ${expect.length} baris, tipe & format sel sesuai`);
   }

@@ -1,5 +1,5 @@
 /* Penulis berkas .xlsx adjustment, mengikuti template upload WMS (adjust_item_*.xlsx):
-   satu sheet "Area Rak", teks di sharedStrings, Tanggal berformat yyyy-mm-dd, Kode Item berformat angka bulat, rata tengah
+   satu sheet "Area Rak", teks di sharedStrings, Tanggal berformat dd/mm/yyyy, Kode Item berformat angka bulat, rata tengah
    pada kolom yang di template juga rata tengah. Tanpa pustaka luar, jadi tetap bisa diunduh saat CDN tidak termuat. */
 import type { Cell } from "../domain/adjust.ts";
 
@@ -16,7 +16,7 @@ const ROOT_RELS = `${XML}<Relationships xmlns="http://schemas.openxmlformats.org
 const WORKBOOK = `${XML}<workbook xmlns="${NS}" xmlns:r="${REL}"><bookViews><workbookView/></bookViews><sheets><sheet name="${SHEET}" sheetId="1" r:id="rId1"/></sheets></workbook>`;
 const BOOK_RELS = `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/><Relationship Id="rId3" Type="${REL}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`;
 const xf = (fmt: number, extra = "") => `<xf numFmtId="${fmt}" fontId="0" fillId="0" borderId="0" xfId="0"${extra} applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`;
-const STYLES = `${XML}<styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd;@"/></numFmts><fonts count="1"><font><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(0)}${xf(1, ' applyNumberFormat="1"')}${xf(164, ' applyNumberFormat="1"')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+const STYLES = `${XML}<styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\/mm\\/yyyy;@"/></numFmts><fonts count="1"><font><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(0)}${xf(1, ' applyNumberFormat="1"')}${xf(164, ' applyNumberFormat="1"')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 
 /* karakter yang tidak sah di XML dibuang agar berkas tidak rusak */
 const esc = (s: string) => s.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F￾￿]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

@@ -14,6 +14,8 @@ let OLD = ganti(ASLI, "d.rows.forEach(x=>{if(!x.x)n0.push(row(c,x.sku,C.ketN,0))
 /* halaman Hasil lama: dua tombol, Tahap 1 dulu */
 const dari = OLD.indexOf('${btn("st","Adjustment Stock"'), akhir = '${btn("n1","Adjustment Item 2 · Aktual",b.n1.length,"o")}';
 OLD = ganti(OLD, OLD.slice(dari, OLD.indexOf(akhir) + akhir.length), '${btn("n0","Adjustment Tahap 1",b.n0.length,"")}${btn("st","Adjustment Tahap 2",b.st.length,"o")}');
+/* tombol Salin: Tanggal ditulis dd/mm/yyyy */
+OLD = ganti(OLD, "r[0]=today();return r", 'r[0]=today().split("-").reverse().join("/");return r');
 const NEW = readFileSync(resolve(web, "dist-offline/index.html"), "utf8");
 const baca = require("./baca-xlsx.cjs");
 const XLSX = "window.__x=[];window.XLSX={utils:{aoa_to_sheet:a=>{window.__x.push(a);return{}},book_new:()=>({}),book_append_sheet(){}},write:()=>new Uint8Array([1])}";

@@ -24,6 +24,7 @@ const SEED = { conf: { areas: [{ code: "A1", master: 0, pic: "p_a", active: true
   assert.ok((await p.locator('[data-dl]').evaluateAll((e) => e.map((x) => x.getAttribute("data-dl")))).join() === "n0,st", "tepat 2 kartu: Tahap 1 lalu Tahap 2");
   const body = async (k) => { await p.locator(`[data-copy="${k}"]`).click(); await p.waitForTimeout(300); const t = (await p.locator("#cp").count()) ? await p.inputValue("#cp") : await p.evaluate(() => navigator.clipboard.readText()); return t.trim().split("\n").slice(1).map((l) => l.split("\t")); /* baris 1 = header kolom */ };
   const n0 = await body("n0"), st = await body("st");
+  const tgl = new Date().toLocaleDateString("en-GB"); assert.ok([...n0, ...st].every((r) => r[0] === tgl), "Tanggal pada salinan berformat dd/mm/yyyy");
   const flat = (rs) => rs.map((r) => [r[3], r[4], r[6]].join("|")).sort();
   assert.deepEqual(flat(n0), ["A1-02B|SALAH|-7"], "isi berkas Tahap 1 (minus stok WMS)");
   assert.deepEqual(flat(st), ["A1-02B|BARU|12", "A1-02B|BEDA|5", "A1-03A|9001|-1000"], "isi berkas Tahap 2 (Stock − / +)");
