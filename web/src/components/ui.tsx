@@ -39,7 +39,7 @@ export function Alerts({ list }: { list: Alert[] }) {
     <section className="cd flush" aria-label="Peringatan">
       <div className="flex items-center gap-2 px-3.5 py-2.5 compact:px-4"><h2 className="cd-t m-0!">Peringatan</h2><span className={`tg ${list.some((a) => a.lvl) ? "od" : "w"}`}>{list.length}</span></div>
       <ul className="m-0! list-none! p-0!">{list.slice(0, 3).map(one)}</ul>
-      {list.length > 3 && <details className="border-t border-bd"><summary className="px-3.5 py-2.5 text-[13px] text-pri compact:px-4">{list.length - 3} peringatan lain</summary><ul className="m-0! list-none! p-0!">{list.slice(3).map(one)}</ul></details>}
+      {list.length > 3 && <details className="border-t border-bd"><summary className="min-h-11 px-3.5 py-3 text-[13px] text-pri compact:min-h-0 compact:px-4 compact:py-2.5">{list.length - 3} peringatan lain</summary><ul className="m-0! list-none! p-0!">{list.slice(3).map(one)}</ul></details>}
     </section>
   );
 }

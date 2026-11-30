@@ -132,6 +132,14 @@
   .vr>.tr,.vr>.pick{border-bottom-width:1px} .vr[data-last]>.tr,.vr[data-last]>.pick{border-bottom-width:0}
   .tbl .mo{display:inline}
   @container (min-width:640px){.tbl .mo{display:none}}
+  /* KPI per area di wadah sedang (tablet tegak): nama dan jumlah rak di atas, dua indikator berdampingan di bawahnya */
+  @container (min-width:640px) and (max-width:839.98px){
+    .area-tbl .th{display:none}
+    .area-tbl .tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .area-tbl .tr>.end{order:1;justify-self:end;text-align:right}
+    .area-tbl .tr>.sub{order:2}
+    .area-tbl .mo{display:inline}
+  }
 
   /* baris yang bisa diketuk di luar tabel (mis. daftar pilihan item) */
   .rk{@apply w-full cursor-pointer text-left}
@@ -145,9 +153,10 @@
 
   /* ---- toolbar filter: tinggi kontrol seragam ---- */
   .fb{@apply mb-3 flex flex-wrap items-center gap-2}
-  .seg{@apply flex h-11 min-w-0 basis-full gap-0.5 rounded-lg bg-track p-0.5 md:basis-auto compact:h-9}
-  .seg button{@apply min-w-0 flex-auto cursor-pointer truncate rounded-md px-1.5 text-[13px] max-[380px]:px-1 max-[380px]:text-xs font-semibold text-mut transition-colors hover:text-tx md:flex-none md:px-3.5}
-  .seg button[aria-pressed=true]{@apply bg-cd text-tx shadow-[0_1px_2px_rgb(16_24_40/.12)]}
+  .seg{@apply flex h-11 min-w-0 basis-full rounded-lg bg-track md:basis-auto compact:h-9 compact:gap-0.5 compact:p-0.5}
+  /* sentuh: tombol setinggi wadah (44px); jarak 2px dibuat dari bingkai transparan supaya tetap bisa diketuk */
+  .seg button{@apply min-w-0 flex-auto cursor-pointer truncate rounded-lg border-2 border-transparent bg-clip-padding px-1 text-[13px] compact:rounded-md compact:border-0 compact:px-1.5 max-[380px]:px-0.5 max-[380px]:text-xs font-semibold text-mut transition-colors hover:text-tx md:flex-none md:px-3 md:compact:px-3.5}
+  .seg button[aria-pressed=true]{@apply bg-cd text-tx shadow-[inset_0_0_0_1px_rgb(16_24_40/.1)] compact:shadow-[0_1px_2px_rgb(16_24_40/.12)]}
   .fchips{@apply flex basis-full flex-nowrap gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden} .fchips .chip{@apply max-w-[min(100%,18rem)] flex-none truncate}
   .fs{@apply h-11 min-h-0! min-w-0 flex-[1_1_8.75rem] py-0! md:flex-[0_0_11rem] compact:h-9}
   .fs[data-on=true]{@apply border-pri bg-pbg font-medium text-pri}

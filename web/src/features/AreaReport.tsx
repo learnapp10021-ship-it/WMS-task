@@ -50,7 +50,7 @@ function Issues({ k, done }: { k: Kpi; done: DoneMap }) {
   const group = (title: string, codes: string[]) => codes.length > 0 && <><div className="mt-3 text-[13px] font-semibold">{title} ({codes.length} rak)</div>{codes.map((c) => <RackIssue key={c} c={c} e={done[c].e} />)}</>;
   return (
     <details className={open ? "basis-full" : ""} onToggle={(ev: any) => setOpen((ev.target as HTMLDetailsElement).open)}>
-      <summary className="py-2 text-[13px] text-pri compact:py-0.5">Lihat rak bermasalah ({k.diff.length})</summary>
+      <summary className="min-h-11 py-3 text-[13px] text-pri compact:min-h-0 compact:py-0.5">Lihat rak bermasalah ({k.diff.length})</summary>
       {open && <><div className="mut mt">Baris item sesuai: {k.lineOk} dari {k.lines}</div>{group("Item tidak sesuai", k.itemDiff)}{group("Item sesuai, qty beda", qtyOnly)}</>}
     </details>
   );
@@ -74,17 +74,18 @@ function Daily({ day }: { day: number }) {
   );
 }
 
-/* tombol bagikan: laporan dibuat saat diketuk, mengikuti tanggal yang sedang dipilih */
+/* salin laporan: teks dibuat saat diketuk, mengikuti tanggal yang sedang dipilih */
 function Share({ date, empty }: { date: string; empty: boolean }) {
   const [manual, setManual] = useState({ date: "", text: "" });
   const make = () => buildReport(date, Date.now(), { local: !R.db && !DEMO, stale: !!R.db && R.sync.on && R.sync.state !== "ok", demo: !!DEMO });
   return (
-    <Card id="kpi-share" title="Laporan harian" desc="Teks untuk ditempel di WhatsApp atau email. Isinya mengikuti tanggal yang dipilih di atas.">
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Btn cls="s w-full sm:w-auto" icon="copy" disabled={empty} data-act="report-copy" onClick={async () => { const tx = await copyReport(make()); setManual({ date, text: tx || "" }); if (tx !== null) setTimeout(() => (document.getElementById("rp") as HTMLTextAreaElement | null)?.select(), 0); }}>Salin teks</Btn>
+    <div id="kpi-share" className="mt-3 border-t border-bd pt-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <Btn cls="s w-full sm:order-2 sm:w-auto sm:flex-none" icon="copy" disabled={empty} data-act="report-copy" onClick={async () => { const tx = await copyReport(make()); setManual({ date, text: tx || "" }); if (tx !== null) setTimeout(() => (document.getElementById("rp") as HTMLTextAreaElement | null)?.select(), 0); }}>Salin teks laporan</Btn>
+        <span className="cd-d">Laporan harian untuk WhatsApp atau email, sesuai tanggal yang dipilih.</span>
       </div>
       {manual.date === date && manual.text && <textarea id="rp" className="mt-3" readOnly value={manual.text} aria-label="Teks laporan untuk disalin" />}
-    </Card>
+    </div>
   );
 }
 
@@ -102,9 +103,12 @@ export function AreaReport() {
         <input type="date" id="kpi-date" className="fs" aria-label="Posisi per tanggal" max={now} value={date} onChange={(e) => set(e.target.value && e.target.value < now ? e.target.value : now)} />
       </FilterBar>
       <div className="mb-3"><b>Posisi {longDay(day)}</b><div className="mut">Periode {s.name}: {periodRange(per)}. Persentase = rak sesuai ÷ total rak area.</div></div>
-      {prev && Object.keys(prev.done).length > 0 && <Note kind="in">Belum ada rak dicek pada periode ini.<br /><Btn cls="s sm mt-2" data-act="kpi-prev" onClick={() => set(ymd(lastDay))}>Lihat hasil akhir periode lalu</Btn></Note>}
+      {prev && Object.keys(prev.done).length > 0 && <Note kind="in">Belum ada rak dicek pada periode ini.<br /><Btn cls="s sm mt-2 min-h-11! compact:min-h-8!" data-act="kpi-prev" onClick={() => set(ymd(lastDay))}>Lihat hasil akhir periode lalu</Btn></Note>}
 
-      <Share date={date} empty={!all.total} />
+      <Card id="kpi-all" title="Semua area" actions={<span className="mut num">{all.done}/{all.total} rak SO</span>}>
+        <div className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2"><Metric id="item" label="Kesesuaian Item" ok={all.itemOk} k={all} /><Metric id="bin" label="Stock per Bin" ok={all.binOk} k={all} /></div>
+        <Share date={date} empty={!all.total} />
+      </Card>
 
       <Card flush id="kpi-sum" title="Ringkasan per area" desc={<><b>Item</b> = kesesuaian item. <b>Bin</b> = item dan qty sama persis. Target {KPI_TARGET}%, di bawah {KPI_WARN}% perlu tindakan.</>}>
         <table className="kt">
@@ -115,16 +119,13 @@ export function AreaReport() {
       </Card>
 
       <h2>Detail per area</h2>
-      <Card id="kpi-all" title="Semua area" actions={<span className="mut num">{all.done}/{all.total} rak SO</span>}>
-        <div className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2"><Metric id="item" label="Kesesuaian Item" ok={all.itemOk} k={all} /><Metric id="bin" label="Stock per Bin" ok={all.binOk} k={all} /></div>
-      </Card>
-      <section className="cd flush tbl" style={{ "--cols": "minmax(0,1.1fr) 104px minmax(0,1.5fr) minmax(0,1.5fr)" } as any} aria-label="KPI per area">
+      <section className="cd flush tbl area-tbl" style={{ "--cols": "minmax(0,1.1fr) 104px minmax(0,1.5fr) minmax(0,1.5fr)" } as any} aria-label="KPI per area">
         <div className="th" aria-hidden="true"><span>Area & PIC</span><span>Rak dicek</span><span>Kesesuaian Item</span><span>Stock per Bin</span></div>
         <div id="kpi-area">{rows.map((a) => {
           const warn = a.master > 0 && a.k.racks !== a.master;
           return (
             <div className="tr items-start!" key={a.code} data-area={a.code}>
-              <div><b className="clip">Area {a.code}</b><span className="mut clip">{owner(a.code)?.name || "Tanpa PIC"}</span></div>
+              <div><b className="block">Area {a.code}</b><span className="mut block break-words">{owner(a.code)?.name || "Tanpa PIC"}</span></div>
               <span className="end mut num">{a.k.total ? `${a.k.done}/${a.k.total} rak SO` : "belum ada data"}</span>
               <Metric inRow id="item" label="Kesesuaian Item" ok={a.k.itemOk} k={a.k} /><Metric inRow id="bin" label="Stock per Bin" ok={a.k.binOk} k={a.k} />
               {(warn || a.k.diff.length > 0) && <div className="order-3 col-span-full flex flex-wrap items-center gap-x-4">

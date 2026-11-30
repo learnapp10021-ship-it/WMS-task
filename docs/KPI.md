@@ -21,7 +21,7 @@ Aktifkan **data bersama** (`supabase/README.md`, bagian "Data bersama"): semua p
 (diperiksa tiap ±4 detik selama halaman terbuka). Tanpa itu, di situs biasa data hanya ada di perangkat masing-masing.
 
 ## Laporan harian (teks)
-Kartu **Laporan harian** di Dashboard → **Salin teks**: ringkasan siap tempel di WhatsApp (persentase semua area dan per area, rak item tidak sesuai,
+Dashboard → kartu **Semua area** (paling atas) → **Salin teks laporan**: ringkasan siap tempel di WhatsApp (persentase semua area dan per area, rak item tidak sesuai,
 maksimal 8 per area), mengikuti tanggal yang dipilih. Teks mencantumkan bila angka masih sementara, data hanya dari perangkat ini, belum terbaru, atau demo.
 
 ## Posisi per tanggal

@@ -67,7 +67,7 @@ export function Header() {
             <div className="flex flex-none items-center gap-2.5">
               <span className="av" aria-hidden="true">{ini(p.name)}</span>
               <div className="hidden min-w-0 leading-tight sm:block"><b className="block max-w-40 truncate text-[13px]">{p.name}</b><span className="block text-xs text-mut">{ROLE[p.role]}</span></div>
-              {!who.locked && <button type="button" className="btn s sm ml-1 hidden! sm:inline-flex!" onClick={() => run(logout)}>Ganti</button>}
+              {!who.locked && <button type="button" className="btn s sm ml-1 hidden! min-h-11! sm:inline-flex! compact:min-h-8!" onClick={() => run(logout)}>Ganti</button>}
             </div>
           )}
         </div>
@@ -78,7 +78,7 @@ export function Header() {
 const MAXBAR = 4; /* bilah bawah di HP maksimal 4 tab utama (sisa ruang untuk tab baru); semua menu ada di drawer lewat tombol ☰ di bilah atas */
 function RailBtn({ label, icon, onClick, expanded }: { label: string; icon: IconName; onClick: () => void; expanded: boolean }) {
   return (
-    <button type="button" aria-label={label} aria-expanded={expanded} aria-controls="nav-items" data-act="nav-toggle" onClick={onClick} className="grid size-9 flex-none cursor-pointer place-items-center rounded-lg text-mut transition-colors hover:bg-bg hover:text-tx">
+    <button type="button" aria-label={label} aria-expanded={expanded} aria-controls="nav-items" data-act="nav-toggle" onClick={onClick} className="grid size-11 flex-none cursor-pointer place-items-center rounded-lg text-mut transition-colors hover:bg-bg hover:text-tx compact:size-9">
       <Icon name={icon} className="size-5" />
     </button>
   );
@@ -114,7 +114,7 @@ export function Nav({ role, badge }: { role: Role; badge: number }) {
               <div key={k} className="contents">
                 {startsGroup(role, k) && <hr aria-hidden="true" className="mx-2 my-1.5 hidden border-bd md:block" />}
                 <button type="button" data-tab={k} aria-label={l} aria-current={on ? "page" : undefined} title={l}
-                  className={`relative min-w-0 cursor-pointer select-none items-center justify-center font-medium transition-colors ${hide ? "hidden md:flex" : "flex"} min-h-14 flex-1 flex-col gap-0.5 px-1 text-[11px] md:flex-none md:rounded-lg ${open ? "md:min-h-10 md:w-full md:flex-row md:justify-start md:gap-3 md:px-3 md:text-sm" : "md:min-h-13 md:w-full md:px-0.5 md:py-1.5 md:text-[10.5px]"} ${on ? "font-semibold text-pri md:bg-pbg" : "text-mut md:hover:bg-bg md:hover:text-tx"}`}
+                  className={`relative min-w-0 cursor-pointer select-none items-center justify-center font-medium transition-colors ${hide ? "hidden md:flex" : "flex"} min-h-14 flex-1 flex-col gap-0.5 px-1 text-[11px] md:flex-none md:rounded-lg ${open ? "md:min-h-11 md:w-full md:compact:min-h-10 md:flex-row md:justify-start md:gap-3 md:px-3 md:text-sm" : "md:min-h-13 md:w-full md:px-0.5 md:py-1.5 md:text-[11px]"} ${on ? "font-semibold text-pri md:bg-pbg" : "text-mut md:hover:bg-bg md:hover:text-tx"}`}
                   onClick={() => go(k)}>
                   <span className="relative grid flex-none place-items-center">
                     <Icon name={k} className="size-5" />

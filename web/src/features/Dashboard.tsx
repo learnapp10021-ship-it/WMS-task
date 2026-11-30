@@ -23,7 +23,7 @@ export function Dashboard({ al }: { al: Alert[] }) {
           <Table cols="minmax(130px,1.5fr) 64px minmax(110px,1fr) minmax(150px,1.5fr) 104px" head={["Deadline", ["Progres", "right"], "Rak target", "Batas", "Status"]}>
             {conf().sched.filter((s) => s.active).map((s) => { const x = summary(s); return (
               <div className="tr" key={s.id}>
-                <b className="truncate">{s.name}</b>
+                <b className="break-words">{s.name}</b>
                 <b className="dk right num">{x.pc}%</b>
                 <div className="sub"><span className="mut num"><span className="mo">{x.pc}% · </span>{x.A}/{x.T} rak target</span><Bar a={x.A} b={x.T} cls="my-1!" /></div>
                 <span className="sub mut">batas {fdt(x.per.due)}{x.T > 0 && ` · ${remain(x.all)}`}</span>
@@ -38,7 +38,7 @@ export function Dashboard({ al }: { al: Alert[] }) {
         <Table cols="minmax(0,1.4fr) minmax(0,2fr) 130px" head={["Area & PIC", "Progres", ["Rak", "right"]]}>
           {areas.map((a) => { const x = racks.filter(([, r]) => r.area === a.code), n = x.filter(([c]) => done[c]).length, m = areaObj(a.code)!.master; return (
             <div className="tr" key={a.code}>
-              <div><b className="clip">Area {a.code}</b><span className="mut clip">{owner(a.code)?.name || "Tanpa PIC"}</span></div>
+              <div><b className="block">Area {a.code}</b><span className="mut block break-words">{owner(a.code)?.name || "Tanpa PIC"}</span></div>
               <div className="sub"><Bar a={n} b={x.length} cls="my-1!" />{x.length > 0 && m > 0 && x.length !== m && <span className="block text-xs text-wa">master {m} rak</span>}</div>
               <span className="end right mut num">{x.length ? `${n}/${x.length} rak` : "belum ada data"}</span>
             </div>
