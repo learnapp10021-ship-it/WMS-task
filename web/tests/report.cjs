@@ -33,6 +33,13 @@ const SEED = { conf: { people: [P("admin", "Admin", "admin"), P("spv", "Manager"
     await p.clock.setFixedTime(NOW);
     await p.route("**/*", (r) => r.request().url() === "https://app.test/" ? r.fulfill({ contentType: "text/html", body: HTML }) : r.abort());
     await p.addInitScript((s) => { if (!localStorage.getItem("so_rak_v3")) localStorage.setItem("so_rak_v3", JSON.stringify(s)); }, SEED);
+    /* tiruan clipboard dan lembar bagikan HP; bawaan: tanpa lembar bagikan */
+    await p.addInitScript(() => {
+      window.__share = null; window.__shared = [];
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { if (window.__noclip) throw new Error("x"); window.__clip = t; } } });
+      Object.defineProperty(navigator, "canShare", { value: (d) => !!window.__share && !!d.files });
+      Object.defineProperty(navigator, "share", { value: async (d) => { if (window.__share !== "ok") throw Object.assign(new Error("x"), { name: window.__share }); const f = d.files[0]; window.__shared.push([f.name, f.type, f.size]); } });
+    });
     await p.goto("https://app.test/"); await p.selectOption("#lg-user", { label: "Manager" }); await p.click("#lg-go"); await p.waitForTimeout(150);
     await p.click('#nav [data-tab="dash"]:visible, #nav [data-tab="dash"]'); await p.waitForSelector("#kpi-sum");
     const row = async (k) => (await p.locator(`#kpi-sum [data-row="${k}"] td`).allInnerTexts()).map((x) => x.trim());
@@ -54,6 +61,21 @@ const SEED = { conf: { people: [P("admin", "Admin", "admin"), P("spv", "Manager"
     assert.match(await p.locator('#kpi-area [data-area="M"] [data-warn]').innerText(), /Data rak 23, master 15/);
     assert.equal(await p.locator('#kpi-area [data-area="E"] [data-warn]').count(), 0);
     await shot("jumat");
+    /* laporan untuk atasan: teks yang disalin = angka di Dashboard, mengikuti tanggal yang dipilih */
+    await p.click('[data-act="report-copy"]'); const teks = await p.evaluate(() => window.__clip);
+    for (const re of [/^\*Laporan Harian SO Rak\*\nJumat, 27 November 2026\nPosisi akhir hari · SO Mingguan: 23 Nov – 29 Nov\n/, /Kesesuaian Item WMS: \*44%\* \(sesuai 55 · tidak sesuai 62 · belum dicek 8\)/, /Stock per Bin: \*0%\* \(sesuai 0 · tidak sesuai 117 · belum dicek 8\)/,
+      /Rak dicek: 117 dari 125 \(dicek hari itu: 58\)/, /\nM – Andi: 43\.4% \| 0% \| 23\/23\n/, /\nN – Andi: – \| – \| 0\/8\n/, /\*RAK ITEM TIDAK SESUAI\* \(62\)\nE: E-22-A, E-23-A, .*, E-29-A, \+15 rak lagi\n/, /Angka sementara: 8 rak belum dicek/, /Data hanya dari perangkat ini/]) assert.match(teks, re);
+    assert.equal(await p.locator("#rp").count(), 0);
+    await p.evaluate(() => (window.__noclip = true)); await p.click('[data-act="report-copy"]'); assert.equal(await p.inputValue("#rp"), teks, "salin gagal: teks ditampilkan"); await p.evaluate(() => (window.__noclip = false));
+    /* gambar: tanpa lembar bagikan → diunduh sebagai PNG */
+    const unduh = async () => { const [d] = await Promise.all([p.waitForEvent("download"), p.click('[data-act="report-image"]')]); assert.equal(d.suggestedFilename(), "laporan_so_2026-11-27.png"); const buf = readFileSync(await d.path()); assert.equal(buf.toString("latin1", 1, 4), "PNG"); assert.equal(buf.readUInt32BE(16), 1080, "lebar gambar"); await d.saveAs(resolve(web, `.test-build/laporan-${sz}.png`)); };
+    await unduh();
+    /* ada lembar bagikan (HP): gambar dibagikan; dibatalkan = tidak diunduh; gagal = diunduh */
+    let unduhan = 0; p.on("download", () => unduhan++);
+    await p.evaluate(() => (window.__share = "ok")); await p.click('[data-act="report-image"]'); await p.waitForTimeout(200);
+    const [[nama, tipe, ukuran]] = await p.evaluate(() => window.__shared); assert.deepEqual([nama, tipe, ukuran > 20000, unduhan], ["laporan_so_2026-11-27.png", "image/png", true, 0]);
+    await p.evaluate(() => (window.__share = "AbortError")); await p.click('[data-act="report-image"]'); await p.waitForTimeout(300); assert.equal(unduhan, 0, "dibatalkan pengguna");
+    await p.evaluate(() => (window.__share = "NotAllowedError")); await unduh(); await p.evaluate(() => (window.__share = null));
     /* tabel harian */
     const day = async (d) => (await p.locator(`#kpi-daily [data-day="${d}"] td`).allInnerTexts()).slice(1).map((x) => x.trim());
     assert.deepEqual(await day("2026-11-26"), ["59 rak", "22.4%", "0%"]);
@@ -73,5 +95,11 @@ const SEED = { conf: { people: [P("admin", "Admin", "admin"), P("spv", "Manager"
     assert.equal(await p.locator("#kpi-local").isVisible(), true, "peringatan mode lokal");
     assert.deepEqual(errs, [], `${sz}: tanpa error konsol`); n++; await ctx.close();
   }
+  /* belum ada data rak: tidak ada laporan kosong yang bisa dikirim */
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(); p.setDefaultTimeout(6000);
+  await p.route("**/*", (r) => r.request().url() === "https://app.test/" ? r.fulfill({ contentType: "text/html", body: HTML }) : r.abort());
+  await p.addInitScript((s) => localStorage.setItem("so_rak_v3", JSON.stringify(s)), { ...SEED, racks: {}, log: [], conf: { ...SEED.conf, areas: SEED.conf.areas.map((a) => ({ ...a, master: 0 })) } });
+  await p.goto("https://app.test/"); await p.selectOption("#lg-user", { label: "Manager" }); await p.click("#lg-go"); await p.waitForTimeout(150); await p.click('#nav [data-tab="dash"]:visible'); await p.waitForSelector("#kpi-share");
+  assert.deepEqual(await p.locator("#kpi-share button").evaluateAll((l) => l.map((b) => b.disabled)), [true, true]); await ctx.close();
   await browser.close(); console.log(`Tes laporan manager LULUS (${n} ukuran layar)`);
 })().catch((e) => { console.error(e.message); process.exit(1); });

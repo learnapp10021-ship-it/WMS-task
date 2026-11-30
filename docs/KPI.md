@@ -16,6 +16,14 @@ Untuk Supervisor/Manager dan Admin. Hanya baca. Kode: `web/src/domain/kpi.ts`, `
 
 Contoh: area M, 10 rak sesuai item dan 13 tidak, dari 23 rak → 10 ÷ 23 = 43,4%.
 
+## Laporan harian untuk atasan
+Kartu **Laporan harian** di bagian atas Dashboard (kode: `web/src/domain/report.ts`, `web/src/lib/reportImage.ts`, `web/src/store/report.ts`):
+- **Bagikan gambar**: PNG lebar 1080 berisi persentase semua area dan per area. Di HP membuka lembar bagikan (mis. WhatsApp); bila tidak didukung, gambar diunduh.
+- **Salin teks**: teks siap tempel di WhatsApp, termasuk daftar rak yang itemnya tidak sesuai (maksimal 8 per area).
+- Isi mengikuti tanggal yang dipilih; angka dan rumus sama dengan Dashboard. "Per Bin" = Stock per Bin.
+- Laporan mencantumkan bila angka masih sementara, bila datanya hanya dari perangkat ini, atau data contoh (demo).
+- Tidak terkirim otomatis: pengguna mengetuk tombol lalu memilih penerima.
+
 ## Posisi per tanggal
 Angka tanggal D = hasil dalam periode siklus utama yang memuat D, memakai catatan sampai akhir hari D. SO ulang atau pembatalan sesudahnya tidak mengubah angka hari D. Daftar rak dan jumlah master memakai kondisi **sekarang**.
 Siklus mingguan mulai dari nol di awal periode; tombol "Lihat hasil akhir periode lalu" muncul bila periode berjalan belum ada hasil.

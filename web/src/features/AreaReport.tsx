@@ -1,23 +1,17 @@
 /* Laporan hasil SO per area untuk Supervisor/Manager (bagian atas Dashboard). Hanya baca. Rumus: lihat docs/KPI.md. */
 import { useState } from "react";
 import type { DoneMap, Entry, Row } from "../lib/types.ts";
-import { addDays, dayStart, fdt, fdy, today, ymd, dateVal } from "../lib/util.ts";
-import { allRacks, asOf, conf, owner, pname, primary } from "../domain/derive.ts";
-import { KPI_TARGET, KPI_WARN, areaKpi, itemOk, sumKpi, verdict, type Kpi, type Tone } from "../domain/kpi.ts";
+import { addDays, dayStart, fdt, today, ymd, dateVal } from "../lib/util.ts";
+import { asOf, conf, owner, pname, primary } from "../domain/derive.ts";
+import { KPI_TARGET, KPI_WARN, itemOk, sumKpi, verdict, type Kpi, type Tone } from "../domain/kpi.ts";
+import { areaRows, buildReport, fmtPct as fmt, periodRange } from "../domain/report.ts";
+import { copyReport, shareReport } from "../store/report.ts";
 import { DEMO, R } from "../store/state.ts";
 import { Btn, Card, FilterBar, FilterSelect, Note, Seg } from "../components/ui.tsx";
 
 const TEXT: Record<Tone, string> = { ok: "text-ok", wa: "text-wa", er: "text-er", none: "text-tx" };
 const LABEL: Record<Tone, string> = { ok: "Sesuai target", wa: "Waspada", er: "Perlu tindakan", none: "" };
-const fmt = (p: number | null) => (p == null ? "–" : `${p.toFixed(1).replace(/\.0$/, "")}%`);
 const longDay = (t: number) => new Date(t).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" });
-
-type AreaRow = { code: string; master: number; codes: string[]; k: Kpi };
-function areaRows(done: DoneMap): AreaRow[] {
-  const by = new Map<string, string[]>();
-  Object.entries(allRacks()).forEach(([c, r]) => { const l = by.get(r.area); if (l) l.push(c); else by.set(r.area, [c]); });
-  return conf().areas.filter((a) => a.active).map((a) => { const codes = by.get(a.code) || []; return { code: a.code, master: a.master, codes, k: areaKpi(codes, done, a.master) }; });
-}
 
 const Pc = ({ ok, k }: { ok: number; k: Kpi }) => { const v = verdict(ok, k.done, k.total); return <b className={`tabular-nums ${TEXT[v.tone]}`}>{fmt(v.p)}</b>; };
 
@@ -80,12 +74,26 @@ function Daily({ day }: { day: number }) {
   );
 }
 
+/* tombol bagikan: laporan dibuat saat diketuk, mengikuti tanggal yang sedang dipilih */
+function Share({ date, empty }: { date: string; empty: boolean }) {
+  const [manual, setManual] = useState({ date: "", text: "" });
+  const make = () => buildReport(date, Date.now(), { local: !R.db && !DEMO, demo: !!DEMO });
+  return (
+    <Card id="kpi-share" title="Laporan harian" desc="Untuk dikirim ke atasan. Isinya mengikuti tanggal yang dipilih di atas.">
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Btn cls="w-full sm:w-auto" icon="down" disabled={empty} data-act="report-image" onClick={() => shareReport(make())}>Bagikan gambar</Btn>
+        <Btn cls="s w-full sm:w-auto" icon="copy" disabled={empty} data-act="report-copy" onClick={async () => { const tx = await copyReport(make()); setManual({ date, text: tx || "" }); if (tx !== null) setTimeout(() => (document.getElementById("rp") as HTMLTextAreaElement | null)?.select(), 0); }}>Salin teks</Btn>
+      </div>
+      {manual.date === date && manual.text && <textarea id="rp" className="mt-3" readOnly value={manual.text} aria-label="Teks laporan untuk disalin" />}
+    </Card>
+  );
+}
+
 export function AreaReport() {
   const [pick, setPick] = useState(""); /* "" = hari ini (ikut berganti hari bila aplikasi dibiarkan terbuka) */
   const now = today(), yesterday = ymd(addDays(dayStart(Date.now()), -1)), date = pick || now, day = dateVal(date);
   const { per, done } = asOf(day), rows = areaRows(done), all = sumKpi(rows.map((a) => a.k)), s = primary();
   const lastDay = addDays(dayStart(per.start), -1), prev = !all.done && s.freq !== "sekali" ? asOf(lastDay.getTime()) : null;
-  const range = per.end === Infinity ? `sejak ${fdy(per.start)}` : per.end - per.start <= 864e5 * 1.5 ? fdy(per.start) : `${fdy(per.start)} – ${fdy(addDays(new Date(per.end), -1).getTime())}`;
   const set = (v: string) => setPick(v === now ? "" : v);
   return (
     <section aria-label="Hasil per area">
@@ -94,8 +102,10 @@ export function AreaReport() {
         <Seg label="Tanggal cepat" value={date} onChange={set} options={[[now, "Hari ini"], [yesterday, "Kemarin"]]} />
         <input type="date" id="kpi-date" className="fs" aria-label="Posisi per tanggal" max={now} value={date} onChange={(e) => set(e.target.value && e.target.value < now ? e.target.value : now)} />
       </FilterBar>
-      <div className="mb-3"><b>Posisi {longDay(day)}</b><div className="mut">Periode {s.name}: {range}. Persentase = rak sesuai ÷ total rak area.</div></div>
+      <div className="mb-3"><b>Posisi {longDay(day)}</b><div className="mut">Periode {s.name}: {periodRange(per)}. Persentase = rak sesuai ÷ total rak area.</div></div>
       {prev && Object.keys(prev.done).length > 0 && <Note kind="in">Belum ada rak dicek pada periode ini.<br /><Btn cls="s sm mt-2" data-act="kpi-prev" onClick={() => set(ymd(lastDay))}>Lihat hasil akhir periode lalu</Btn></Note>}
+
+      <Share date={date} empty={!all.total} />
 
       <Card flush id="kpi-sum" title="Ringkasan per area" desc={<><b>Item</b> = kesesuaian item. <b>Bin</b> = item dan qty sama persis. Target {KPI_TARGET}%, di bawah {KPI_WARN}% perlu tindakan.</>}>
         <table className="kt">
