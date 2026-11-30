@@ -4,10 +4,12 @@ import { fdy, dateVal, hashPin, rid } from "../lib/util.ts";
 import { ADJL, HARI, ROLE, baseSched } from "../domain/config.ts";
 import { activePics, allRacks, areasOf, conf, me, owner, person, pname, primary } from "../domain/derive.ts";
 import { R, S, emit, repaint } from "./state.ts";
-import { ask, info, toast } from "./ui.ts";
+import { ask, info, notify } from "./ui.ts";
 import { commit, moveArea, nm } from "./commit.ts";
 import { closeSheet } from "./rack.ts";
 
+/* isian formulir belum lengkap atau tidak sah */
+const salah = (m: string) => notify("er", "Belum bisa disimpan", { detail: m, key: "form" });
 export const editPic = (id: string, role?: Role) => { S.sheet = { kind: "pic", id, role }; repaint(); };
 export const editArea = (code: string) => { S.sheet = { kind: "area", code }; repaint(); };
 export const editRack = (code: string) => { S.sheet = { kind: "rackcfg", code }; repaint(); };
@@ -16,8 +18,8 @@ export const editDue = (id: string) => { S.sheet = { kind: "due", id }; repaint(
 export interface PicForm { name: string; role: Role; pin: string; clear: boolean; areas: string[] }
 export async function savePic(id: string, f: PicForm) {
   const name = f.name.trim(), rl = f.role, pin = f.pin.trim();
-  if (!name) { toast("Nama wajib diisi"); return; }
-  if (pin && !/^\d{4,8}$/.test(pin)) { toast("PIN harus 4–8 angka"); return; }
+  if (!name) { salah("Nama wajib diisi"); return; }
+  if (pin && !/^\d{4,8}$/.test(pin)) { salah("PIN harus 4–8 angka"); return; }
   const hash = pin ? await hashPin(pin) : "";
   const ok = await commit("PIC", (c) => {
     if (c.people.some((p) => p.id !== id && p.name.toLowerCase() === name.toLowerCase())) throw new Error("Nama sudah dipakai pengguna lain.");
@@ -35,7 +37,7 @@ export async function savePic(id: string, f: PicForm) {
 }
 export async function offPic(id: string) {
   const p = person(id), ar = areasOf(id); if (!p) return;
-  if (me()!.id === id) { toast("Tidak bisa menonaktifkan akun yang sedang dipakai"); return; }
+  if (me()!.id === id) { notify("er", "Tidak bisa dinonaktifkan", { detail: "Akun ini sedang dipakai.", key: "form" }); return; }
   let to = "";
   if (ar.length) { const v = await ask(`Nonaktifkan ${p.name}?\nArea ${ar.join(", ")} dipindahkan ke:`, { select: [["","Tanpa PIC (atur nanti)"], ...activePics().filter((x) => x.id !== id).map((x): [string, string] => [x.id, x.name])], ok: "Nonaktifkan", danger: true }); if (v === null) return; to = v; }
   else if (!(await ask(`Nonaktifkan ${p.name}? Riwayat kerjanya tetap tersimpan.`, { ok: "Nonaktifkan", danger: true }))) return;
@@ -55,7 +57,7 @@ export async function reassign(code: string, to: string) {
 export interface AreaForm { code: string; master: string; pic: string; active: boolean }
 export async function saveArea(old: string, f: AreaForm) {
   const code = old || f.code.trim().toUpperCase(), master = Math.max(0, Math.floor(+f.master || 0)), to = f.pic, active = f.active;
-  if (!/^[A-Z0-9]{1,8}$/.test(code)) { toast("Kode area 1–8 huruf/angka, tanpa spasi"); return; }
+  if (!/^[A-Z0-9]{1,8}$/.test(code)) { salah("Kode area 1–8 huruf/angka, tanpa spasi"); return; }
   const ok = await commit("Area", (c) => { let a = c.areas.find((x) => x.code === code); const log: string[] = [];
     if (!old) { if (a) throw new Error("Kode area sudah ada."); a = { code, master, pic: "", active, moves: [] }; c.areas.push(a); log.push(`Tambah area ${code}`); }
     else { a = a!; if (a.master !== master) { log.push(`Master area ${code}: ${a.master} → ${master}`); a.master = master; } if (a.active !== active) { log.push(`Area ${code} ${active ? "diaktifkan" : "dinonaktifkan"}`); a.active = active; } }
@@ -66,8 +68,8 @@ export async function saveArea(old: string, f: AreaForm) {
 export interface RackForm { code: string; area: string; on: boolean }
 export async function saveRackCfg(old: string, f: RackForm) {
   const code = old || f.code.trim().toUpperCase(), { area, on } = f;
-  if (!/^[A-Z0-9][A-Z0-9._-]{0,39}$/.test(code)) { toast("Kode rak hanya huruf, angka, titik, strip"); return; }
-  if (!area) { toast("Pilih area"); return; }
+  if (!/^[A-Z0-9][A-Z0-9._-]{0,39}$/.test(code)) { salah("Kode rak hanya huruf, angka, titik, strip"); return; }
+  if (!area) { salah("Pilih area"); return; }
   const ok = await commit("Rak", (c) => { const o = c.racks[code], cur = o?.area || allRacks()[code]?.area;
     if (!old) { if (o || allRacks()[code]) throw new Error("Kode rak sudah ada."); c.racks[code] = { area, off: !on, add: true }; return `Tambah rak ${code} di area ${area}`; }
     const log: string[] = []; if (cur !== area) log.push(`Rak ${code}: area ${cur || "-"} → ${area}`); if (!!o?.off !== !on) log.push(`Rak ${code} ${on ? "diaktifkan" : "dinonaktifkan"}`);
@@ -84,7 +86,7 @@ export async function saveDue(id: string, v: DueForm) {
   const isP = !!id && id === primary().id, mk = isP || v.makePrimary;
   const f = { name: v.name.trim(), freq: v.freq, weekStart: +v.weekStart, weekday: +v.weekday, monthDay: +v.monthDay, startDate: v.startDate, dueDate: v.dueDate, time: v.time, target: { mode: v.mode, val: Math.floor(+v.val) }, warn: +v.warn, who: mk ? [] : [...v.who], active: mk || v.active };
   const err = !f.name ? "Nama wajib diisi" : !f.time ? "Jam batas wajib diisi" : !(f.monthDay >= 1 && f.monthDay <= 31) ? "Tanggal batas 1–31" : !(f.target.val >= 1) || (f.target.mode === "persen" && f.target.val > 100) ? "Target tidak valid (persen 1–100)" : !(f.warn >= 0) ? "Jam peringatan tidak valid" : f.freq === "sekali" && !f.dueDate ? "Tanggal batas wajib diisi" : f.freq === "sekali" && f.startDate && f.startDate > f.dueDate ? "Tanggal mulai melewati tanggal batas" : "";
-  if (err) { toast(err); return; }
+  if (err) { salah(err); return; }
   const ok = await commit("Deadline", (c) => { let s = c.sched.find((x) => x.id === id); const log: string[] = [];
     if (!s) { s = baseSched(Object.assign({}, f, { since: Date.now() })); c.sched.push(s); log.push(`Tambah ${f.name}: ${schedDesc(s)}`); }
     else { const before = schedDesc(s), sig = (x: Sched) => JSON.stringify([x.freq, x.weekStart, x.weekday, x.monthDay, x.startDate, x.dueDate, x.time, x.target, x.who, x.active]), a = sig(s), oldName = s.name, oldWarn = s.warn;

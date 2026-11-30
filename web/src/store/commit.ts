@@ -4,27 +4,32 @@ import { clone } from "../lib/util.ts";
 import { normalize } from "../domain/config.ts";
 import { conf, me, role } from "../domain/derive.ts";
 import { D, R, emit, save } from "./state.ts";
-import { info, toast } from "./ui.ts";
+import { info, notify } from "./ui.ts";
 
+const JUDUL: Record<string, string> = { PIC: "Pengguna", Area: "Area", Rak: "Rak", Deadline: "Deadline", Akses: "Akses", File: "Isi file", Cadangan: "Pengaturan" };
 let chain: Promise<unknown> = Promise.resolve();
 /* mutate(konfigTerbaru) mengubah salinan dan mengembalikan teks histori; throw = dibatalkan */
 export function commit(sec: string, mutate: (c: Conf) => string): Promise<boolean> {
   const run = async () => {
-    if (role() !== "admin") { toast("Hanya Admin yang bisa mengubah pengaturan"); return false; }
+    if (role() !== "admin") { notify("er", "Tidak punya izin", { detail: "Hanya Admin yang bisa mengubah pengaturan.", key: "commit" }); return false; }
     const by = me()!.name;
     try {
       let base = conf();
       if (R.db) { const snap = await R.db.doc("so_cfg/main").get(); if (snap.exists) base = normalize(clone(snap.data())); }
       const next = clone(base); next.sched.forEach((s) => { if (!s.since) s.since = D.installed; });
-      const text = mutate(next); if (!text) { toast("Tidak ada perubahan"); return true; }
+      const text = mutate(next); if (!text) { notify("in", "Tidak ada perubahan", { key: "commit" }); return true; }
       if (!next.people.some((p) => p.active && p.role === "admin")) throw new Error("Harus ada minimal satu Admin aktif.");
       /* area milik orang nonaktif / bukan PIC dilepas dan dicatat */
       next.areas.forEach((a) => { const p = next.people.find((x) => x.id === a.pic); if (a.pic && (!p || !p.active || p.role !== "pic")) moveArea(a, ""); });
       next.rev = base.rev + 1;
       const h: Hist = { t: new Date().toISOString(), by, sec, text };
-      if (R.db) { await R.db.doc("so_cfg/main").set(next); R.cfgRemote = true; try { await R.db.collection("so_hist").add(h); } catch { D.hist.unshift(h); toast("Tersimpan, tetapi histori belum terkirim"); } }
+      let tanpaHistori = false;
+      if (R.db) { await R.db.doc("so_cfg/main").set(next); R.cfgRemote = true; try { await R.db.collection("so_hist").add(h); } catch { D.hist.unshift(h); tanpaHistori = true; } }
       else { D.hist.unshift(h); if (D.hist.length > 500) D.hist.length = 500; }
-      D.conf = next; emit(); save(true); toast("Perubahan tersimpan"); return true;
+      D.conf = next; emit(); save(true);
+      if (tanpaHistori) notify("wa", "Tersimpan, tetapi histori belum terkirim", { detail: text, key: "commit" });
+      else notify("ok", `${JUDUL[sec] || "Perubahan"} tersimpan`, { detail: text, key: "commit" });
+      return true;
     } catch (e: any) { await info(e && e.code ? (e.code === "invalid_argument" ? "Perubahan ditolak. Akun ini harus pemilik atau Editor aplikasi." : "Gagal menyimpan. Periksa koneksi lalu coba lagi.") : e.message); return false; }
   };
   const r = chain.then(run, run); chain = r; return r;

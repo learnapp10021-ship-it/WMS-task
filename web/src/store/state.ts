@@ -34,7 +34,7 @@ const NAVK = "so_nav", wide = () => typeof matchMedia === "function" && matchMed
 export const isWide = wide;
 function navInit() { if (!wide()) return false; try { const v = localStorage.getItem(NAVK); if (v !== null) return v === "1"; } catch { /* abaikan */ } return true; }
 export const S = {
-  tab: "", area: "", q: "", pend: true, msg: "", auto: false, sheet: null as Sheet | null, sched: "", per: 0, set: "user",
+  tab: "", area: "", q: "", pend: true, msg: "", msgKind: "in" as "ok" | "er" | "wa" | "in", auto: false, sheet: null as Sheet | null, sched: "", per: 0, set: "user",
   hpic: "", rq: "", paste: "", seen: null as Set<string> | null, nav: navInit(),
 };
 export function setNav(v: boolean) { S.nav = v; if (wide()) try { localStorage.setItem(NAVK, v ? "1" : "0"); } catch { /* abaikan */ } repaint(); }

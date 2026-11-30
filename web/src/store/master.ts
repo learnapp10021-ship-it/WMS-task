@@ -2,6 +2,7 @@
    Konfigurasi dibaca saat jalan dari ./supabase-config.json (tanpa build ulang): { "url": "...", "anonKey": "...", "table": "items_master" }.
    Salinan terakhir disimpan di localStorage agar daftar tetap tersedia saat offline. */
 import { emit } from "./state.ts";
+import { notify } from "./ui.ts";
 import { HttpError, fetchRetry } from "../lib/net.ts";
 
 const MK = "so_master_v1", PAGE = 1000, MAX_PAGES = 200, FRESH = 30 * 60 * 1000, PARALLEL = 4;
@@ -64,5 +65,14 @@ export async function loadMaster(force = true) {
     try { localStorage.setItem(MK, JSON.stringify({ t: M.t, items: M.items })); } catch { /* penyimpanan penuh: tetap dipakai di memori */ }
   } catch (e: any) {
     M.status = "error"; M.err = e && e.message ? String(e.message) : "gagal terhubung";
-  } finally { busy = false; emit(); }
+  } finally {
+    busy = false; emit();
+    /* hanya saat diminta lewat tombol; pemuatan otomatis tetap diam */
+    if (force) {
+      const st = M.status as MasterStatus;
+      if (st === "ok") notify("ok", "Master item diperbarui", { detail: `${M.items.length} item`, key: "master" });
+      else if (st === "error") notify("er", "Gagal memuat master", { detail: M.err, key: "master" });
+      else notify("wa", "Belum tersambung ke Supabase", { key: "master" });
+    }
+  }
 }

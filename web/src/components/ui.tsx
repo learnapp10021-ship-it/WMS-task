@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Alert, Eval } from "../lib/types.ts";
 import { ST } from "../domain/config.ts";
-import { UI, toast } from "../store/ui.ts";
+import { UI, notify } from "../store/ui.ts";
 import { Icon, type IconName } from "./icons.tsx";
 
 /* Kunci aksi: cegah ketuk ganda selama aksi async berjalan */
 let working = false;
 export async function run(f: () => unknown) {
   if (working) return; working = true;
-  try { await f(); } catch (e: any) { console.error(e); toast(e && e.xlsx ? e.message : "Terjadi kesalahan. Coba lagi."); } finally { working = false; }
+  try { await f(); } catch (e: any) { console.error(e); notify("er", e && e.xlsx ? "Excel belum siap" : "Terjadi kesalahan", { detail: e && e.xlsx ? e.message : "Coba lagi.", key: "run" }); } finally { working = false; }
 }
 export function Btn({ onClick, cls = "", icon, children, ...p }: { onClick: () => unknown; cls?: string; icon?: IconName; children?: ReactNode; [k: string]: any }) {
   const [busy, setBusy] = useState(false), alive = useRef(true);

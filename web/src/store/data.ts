@@ -5,24 +5,31 @@ import { ADJL, fixEntry, legacyEntry, normalize, validEntry } from "../domain/co
 import { areaObj, conf, entries, me, role, visibleAreas } from "../domain/derive.ts";
 import { qtyNum, txt } from "../domain/parse.ts";
 import { D, R, S, emit, save } from "./state.ts";
-import { ask, info, toast } from "./ui.ts";
+import { ask, info, notify } from "./ui.ts";
+import { NET } from "../lib/net.ts";
 import { XLSX_MSG, histList, loadXlsx, saveFile } from "./files.ts";
 import { commit } from "./commit.ts";
-import { flush, uploadArea } from "./sync.ts";
+import { flush, flushWait, uploadArea, uploadPending } from "./sync.ts";
 
 function areaOf(c: string) { const l = conf().areas.map((a) => a.code).sort((a, b) => b.length - a.length).find((a) => c.startsWith(a + "-")); return l || "?"; }
 export function fileIn(f?: File) {
-  if (!f) return; S.msg = "Memproses file…"; emit(); const rd = new FileReader();
+  if (!f) return; S.msg = "Memproses file…"; S.msgKind = "in"; emit(); notify("load", "Memproses file…", { detail: f.name, key: "import" }); const rd = new FileReader();
+  const gagal = (m: string) => { S.msg = m; S.msgKind = "er"; emit(); notify("er", "Import gagal", { detail: m, key: "import" }); };
+  rd.onerror = () => gagal("File tidak bisa dibaca.");
   if (/\.xlsx?$/i.test(f.name)) {
     loadXlsx().then((X) => {
-      rd.onload = (e) => { try { const w = X.read(e.target!.result, { type: "array" }); proc(X.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1, defval: "" })); } catch { S.msg = "File tidak bisa dibaca."; emit(); } };
+      rd.onload = (e) => { try { const w = X.read(e.target!.result, { type: "array" }); proc(X.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1, defval: "" })); } catch { gagal("File tidak bisa dibaca."); } };
       rd.readAsArrayBuffer(f);
-    }, () => { S.msg = XLSX_MSG + " Atau tempel data / pakai file CSV."; emit(); });
-  } else { rd.onload = (e) => proc(txt(e.target!.result)); rd.readAsText(f); }
+    }, () => gagal(XLSX_MSG + " Atau tempel data / pakai file CSV."));
+  } else { rd.onload = (e) => { try { proc(txt(e.target!.result)); } catch { gagal("File tidak bisa dibaca."); } }; rd.readAsText(f); }
 }
-export function paste() { if (S.paste.trim()) proc(txt(S.paste)); else { toast("Tempel data dari Excel dulu, atau pilih file."); document.getElementById("pt")?.focus(); } }
+export function paste() { if (S.paste.trim()) proc(txt(S.paste)); else { notify("wa", "Belum ada data", { detail: "Tempel data dari Excel dulu, atau pilih file.", key: "import" }); document.getElementById("pt")?.focus(); } }
 export function proc(rows: unknown[][]) {
-  const done = (m: string) => { S.msg = m; S.paste = ""; emit(); };
+  /* tanpa ringkasan = gagal; isi pesan lengkap tetap tampil di bawah tombol Proses data */
+  const done = (m: string, ok?: { ringkas: string; lewat: boolean }) => {
+    S.msg = m; S.msgKind = !ok ? "er" : ok.lewat ? "wa" : "ok"; S.paste = ""; emit();
+    notify(S.msgKind, !ok ? "Import gagal" : ok.lewat ? "Import selesai, sebagian dilewati" : "Import berhasil", { detail: ok ? ok.ringkas : m.replace(/\*\*/g, ""), key: "import" });
+  };
   const hi = rows.findIndex((r) => r.some((c) => /^rak$/i.test(String(c).trim())));
   if (hi < 0) return done("Kolom **Rak** tidak ditemukan. Pastikan file Informasi Rak lengkap dengan baris judul.");
   const h = rows[hi].map((x) => String(x).toLowerCase().trim()), f = (re: RegExp) => h.findIndex((x) => re.test(x));
@@ -41,7 +48,8 @@ export function proc(rows: unknown[][]) {
   Object.keys(D.racks).forEach((c) => { if (ar.includes(D.racks[c].area)) delete D.racks[c]; }); Object.assign(D.racks, X);
   const now = Date.now(); ar.forEach((a) => (D.rackUpd[a] = now)); save(true); ar.forEach(uploadArea);
   const sm = ar.map((a) => { const m = areaObj(a)!.master, c = Object.values(X).filter((r) => r.area === a).length; return !m || c === m ? `${a}: ${c} rak` : `${a}: ${c} rak dari ${m} (master)`; }).join("\n");
-  done(`${Object.keys(X).length} rak (${n} baris) berhasil diimport.\n${sm}${unknown ? `\n${unknown} baris dilewati karena areanya belum terdaftar.` : ""}${skip ? `\n${skip} baris dilewati karena di luar area tugasmu.` : ""}`);
+  done(`${Object.keys(X).length} rak (${n} baris) berhasil diimport.\n${sm}${unknown ? `\n${unknown} baris dilewati karena areanya belum terdaftar.` : ""}${skip ? `\n${skip} baris dilewati karena di luar area tugasmu.` : ""}`,
+    { ringkas: `${Object.keys(X).length} rak (${n} baris)${unknown + skip ? ` · ${unknown + skip} baris dilewati` : ""}`, lewat: unknown + skip > 0 });
 }
 export function backup() { return saveFile(`cadangan_so_rak_${today()}.json`, JSON.stringify({ v: 3, racks: D.racks, rackUpd: D.rackUpd, names: D.names, log: entries(), conf: conf(), hist: histList() })); }
 export function restore(f?: File) {
@@ -51,14 +59,17 @@ export function restore(f?: File) {
     let list: any[] = x.log || Object.entries<any>(x.done).map(([c, d]) => legacyEntry(c, d));
     if (role() === "pic") list = list.filter((q) => q && q.pic === me()!.id);
     const have = new Set(entries().map((q) => q.id));
+    const sebelum = D.log.length;
     list.filter(validEntry).map(fixEntry).filter((q: Entry) => !have.has(q.id)).forEach((q: Entry) => D.log.push(Object.assign({}, q, { s: 0 })));
+    const tambah = D.log.length - sebelum;
     const okR = Object.entries<any>(x.racks).filter(([c, r]) => c !== "__proto__" && r && Array.isArray(r.items)), vis = new Set(visibleAreas()), allow = new Set<string>(okR.map(([, r]) => r.area).filter((a) => vis.has(a)));
     Object.keys(D.racks).forEach((c) => { if (allow.has(D.racks[c].area)) delete D.racks[c]; });
     okR.forEach(([c, r]) => { if (allow.has(r.area)) { D.racks[c] = r; D.rackUpd[r.area] = Date.now(); } });
     Object.assign(D.names, x.names || {}); emit(); save(true); [...allow].forEach(uploadArea); flush();
     if (x.conf && role() === "admin" && (await ask("Pulihkan juga pengaturan PIC, area, dan deadline dari cadangan?"))) await commit("Cadangan", (c) => { const r = c.rev; Object.assign(c, normalize(x.conf), { rev: r }); return "Pengaturan dipulihkan dari file cadangan"; });
     if (!x.conf && x.cfg && role() === "admin") await commit("Cadangan", (c) => (Object.keys(ADJL) as AdjKey[]).filter((k) => x.cfg[k] !== undefined && String(x.cfg[k]) !== String(c.adj[k])).map((k) => { const t = `${ADJL[k]}: ${c.adj[k]} → ${x.cfg[k]}`; c.adj[k] = String(x.cfg[k]); return t; }).join("; "));
-    S.msg = "Cadangan dipulihkan."; emit();
+    S.msg = "Cadangan dipulihkan."; S.msgKind = "ok"; emit();
+    notify("ok", "Cadangan dipulihkan", { detail: `${okR.filter(([, r]) => allow.has(r.area)).length} rak · ${tambah} hasil SO ditambahkan`, key: "restore" });
   };
   rd.readAsText(f);
 }
@@ -66,9 +77,22 @@ export async function wipe() {
   const pend = D.log.filter((e) => !e.s).length;
   if (!(await ask(`Hapus data rak dan hasil SO di HP ini?${R.db ? `\nData yang sudah terkirim tetap ada dan akan dimuat ulang.${pend ? `\n${pend} hasil BELUM terkirim akan hilang.` : ""}` : "\nData tidak bisa dikembalikan tanpa file cadangan."}`, { ok: "Hapus", danger: true }))) return;
   D.racks = {}; D.rackUpd = {}; D.log = []; D.dev = rid(); S.msg = ""; emit(); save(true);
-  if (R.db) location.reload();
+  if (R.db) location.reload(); else notify("ok", "Data di HP ini dihapus", { key: "wipe" });
 }
 export function resync() {
   if (!R.db) { info("Belum tersambung. Buka aplikasi dari link yang dibagikan."); return; }
-  D.log.forEach((e) => (e.s = 0)); flush(); [...new Set(Object.values(D.racks).map((r) => r.area))].filter((a) => visibleAreas().includes(a)).forEach(uploadArea); toast("Mengirim data…");
+  D.log.forEach((e) => (e.s = 0));
+  const areas = [...new Set(Object.values(D.racks).map((r) => r.area))].filter((a) => visibleAreas().includes(a));
+  if (!NET.online) { flush(); areas.forEach(uploadArea); notify("wa", "Sedang offline", { detail: "Data dikirim otomatis saat online.", key: "sync" }); return; }
+  notify("load", "Mengirim data…", { key: "sync" });
+  /* laporan berjalan di latar agar tombol lain tidak ikut terkunci bila jaringan lambat */
+  void laporKirim(areas, Promise.all([flushWait(), ...areas.map(uploadArea)]));
+}
+async function laporKirim(areas: string[], kirim: Promise<unknown>) {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([kirim.catch(() => {}), new Promise((r) => (t = setTimeout(r, 25000)))]); clearTimeout(t);
+  const sisa = D.log.filter((e) => !e.s).length, rak = areas.filter(uploadPending);
+  if (R.blocked) notify("er", "Pengiriman ditolak", { detail: "Akun ini harus pemilik atau Editor aplikasi.", key: "sync" });
+  else if (sisa || rak.length) notify("wa", "Sebagian data belum terkirim", { detail: [sisa ? `${sisa} hasil SO` : "", rak.length ? `data rak area ${rak.join(", ")}` : ""].filter(Boolean).join(" dan ") + ". Dicoba lagi otomatis.", key: "sync" });
+  else notify("ok", "Semua data terkirim", { key: "sync" });
 }

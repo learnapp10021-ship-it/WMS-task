@@ -4,7 +4,7 @@ import { S, getVersion, isWide, repaint, subscribe } from "./store/state.ts";
 import { startSO } from "./store/rack.ts";
 import { UI } from "./store/ui.ts";
 import { Btn } from "./components/ui.tsx";
-import { Dialog, Header, Nav, SheetHost, TABS, Toast, useKeys } from "./components/Shell.tsx";
+import { Dialog, Header, Nav, SheetHost, TABS, Toasts, useKeys } from "./components/Shell.tsx";
 import { Login } from "./features/Login.tsx";
 import { Home } from "./features/Home.tsx";
 import { Racks } from "./features/Racks.tsx";
@@ -86,7 +86,7 @@ export function App() {
       {fab && <Btn cls="o lg fixed! right-4 bottom-[calc(72px+env(safe-area-inset-bottom,0px))] z-4 rounded-full! px-5 shadow-(--sh3)! md:bottom-5" id="fab" icon="check" onClick={startSO}>Mulai SO</Btn>}
       <SheetHost />
       <Dialog />
-      <Toast />
+      <Toasts />
     </>
   );
 }

@@ -4,19 +4,22 @@ import { clone, today, ymd } from "../lib/util.ts";
 import { fixEntry, legacyEntry, normalize, validEntry } from "../domain/config.ts";
 import { alerts, me } from "../domain/derive.ts";
 import { D, R, S, emit, save } from "./state.ts";
-import { toast } from "./ui.ts";
+import { notify } from "./ui.ts";
 import { NET, backoff } from "../lib/net.ts";
 
 export function notifyCheck() {
   const p = me(); if (!p || (R.db && !R.cfgRemote && !R.ready)) return;
   const l = alerts(p.role === "pic" ? p.id : ""), keys = l.map((a) => a.k), fresh = keys.filter((k) => !S.seen || !S.seen.has(k));
-  if (fresh.length) { const first = l.find((a) => a.k === fresh[0])!; toast(fresh.length > 1 ? `${fresh.length} peringatan deadline. Cek Beranda/Monitor.` : first.text); try { if ((navigator as any).userActivation?.hasBeenActive !== false) navigator.vibrate(80); } catch { /* tidak didukung */ } }
+  if (fresh.length) {
+    const baru = l.filter((a) => fresh.includes(a.k)), utama = baru.find((a) => a.lvl) || baru[0];
+    notify(utama.lvl ? "er" : "wa", baru.length > 1 ? `${baru.length} peringatan deadline` : "Peringatan deadline", { detail: utama.text, key: "deadline", tab: p.role === "pic" ? ["home", "Lihat di Beranda"] : ["mon", "Lihat di Monitor"] });
+    try { if ((navigator as any).userActivation?.hasBeenActive !== false) navigator.vibrate(80); } catch { /* tidak didukung */ } }
   S.seen = new Set([...(S.seen || []), ...keys]);
 }
 
 const clean = (e: Entry) => { const o = Object.assign({}, e); delete o.s; return o; };
 export function chunks<T>(list: T[], size = 140000) { const out: T[][] = [[]]; let n = 0; list.forEach((x) => { const l = JSON.stringify(x).length * 2; if (n + l > size && out[out.length - 1].length) { out.push([]); n = 0; } out[out.length - 1].push(x); n += l; }); return out; }
-let flushing = false, again = false, fTry = 0, fTimer: ReturnType<typeof setTimeout> | 0 = 0;
+let flushing = false, again = false, belum = false, fTry = 0, fTimer: ReturnType<typeof setTimeout> | 0 = 0;
 /* gagal kirim (jaringan/server): coba lagi dengan jeda bertahap 1s→60s. Ditolak izin (invalid_argument) tidak diulang. Online kembali = langsung coba. */
 function retryFlush() { if (fTimer) return; fTimer = setTimeout(() => { fTimer = 0; flush(); }, backoff(fTry++)); }
 export function syncNow() { fTry = 0; if (fTimer) { clearTimeout(fTimer); fTimer = 0; } flush(); retryUploads(); }
@@ -37,9 +40,15 @@ export async function flush(): Promise<void> {
       R.blocked = false; save();
     }
     fTry = 0;
-  } catch (e: any) { if (e && e.code === "invalid_argument") R.blocked = true; else failed = true; }
-  flushing = false; emit(); if (failed) retryFlush(); if (again) { again = false; flush(); }
+  } catch (e: any) { if (e && e.code === "invalid_argument") { tolak(); R.blocked = true; } else failed = true; }
+  flushing = false; emit();
+  if (failed) { if (!belum) { belum = true; notify("wa", "Hasil SO belum terkirim", { detail: "Tersimpan di HP, dicoba lagi otomatis.", key: "flush" }); } retryFlush(); }
+  else if (belum && !R.blocked) { belum = false; notify("ok", "Hasil SO terkirim", { key: "flush" }); } if (again) { again = false; flush(); }
 }
+const tolak = () => { if (!R.blocked) notify("er", "Pengiriman ditolak", { detail: "Akun ini harus pemilik atau Editor aplikasi.", key: "flush" }); };
+/* menunggu pengiriman yang sedang berjalan sampai selesai (untuk laporan "Kirim ulang data") */
+export async function flushWait() { await flush(); for (let i = 0; flushing && i < 200; i++) await new Promise((r) => setTimeout(r, 100)); }
+export const uploadPending = (a: string) => upFail.has(a);
 const upQ: Record<string, Promise<void>> = {}, upFail = new Map<string, number>(), upT: Record<string, ReturnType<typeof setTimeout>> = {};
 function retryUploads() { [...upFail.keys()].forEach((a) => { clearTimeout(upT[a]); delete upT[a]; uploadArea(a); }); }
 export function uploadArea(a: string): Promise<void> {
@@ -49,10 +58,11 @@ export function uploadArea(a: string): Promise<void> {
     try {
       const upd = D.rackUpd[a] || 1, list = Object.entries(D.racks).filter(([, r]) => r.area === a); D.rackUpd[a] = upd;
       const parts = chunks(list); for (let i = 0; i < parts.length; i++) await R.db.doc(`so_racks/${a}_${i}`).set({ area: a, i, n: parts.length, upd, racks: Object.fromEntries(parts[i]) });
+      if (upFail.get(a)) notify("ok", `Data rak area ${a} terkirim`, { key: "up-" + a });
       upFail.delete(a);
     } catch (e: any) {
-      if (e && e.code === "invalid_argument") R.blocked = true;
-      else { const n = (upFail.get(a) || 0) + 1; upFail.set(a, n); if (n === 1) toast(`Data rak area ${a} belum terkirim, dicoba lagi otomatis`); if (n <= 6 && !upT[a]) upT[a] = setTimeout(() => { delete upT[a]; uploadArea(a); }, backoff(n)); }
+      if (e && e.code === "invalid_argument") { tolak(); R.blocked = true; }
+      else { const n = (upFail.get(a) || 0) + 1; upFail.set(a, n); if (n === 1) notify("wa", `Data rak area ${a} belum terkirim`, { detail: "Dicoba lagi otomatis.", key: "up-" + a }); if (n <= 6 && !upT[a]) upT[a] = setTimeout(() => { delete upT[a]; uploadArea(a); }, backoff(n)); }
     }
   };
   return (upQ[a] = (upQ[a] || Promise.resolve()).then(run));

@@ -2,7 +2,7 @@
 import type { Conf, Item, Person } from "../lib/types.ts";
 import { defaultConf } from "../domain/config.ts";
 import { D, dirty, emit, save, setMode, S } from "./state.ts";
-import { ask, toast } from "./ui.ts";
+import { ask, notify } from "./ui.ts";
 
 const CATALOG: [string, string][] = [
   ["10001", "Pipa PVC 3 inch"], ["10002", "Pipa PVC 4 inch"], ["10003", "Lem Pipa 100 g"], ["10004", "Kran Air 1/2 inch"], ["10005", "Keran Bola 3/4 inch"],
@@ -47,5 +47,5 @@ export const startDemo = () => setMode(true);
 export const exitDemo = () => setMode(false);
 export async function resetDemo() {
   if (!(await ask("Reset demo? Data contoh dikembalikan seperti awal.", { ok: "Reset" }))) return;
-  buildDemo(); S.tab = ""; S.msg = ""; S.sheet = null; emit(); toast("Demo direset");
+  buildDemo(); S.tab = ""; S.msg = ""; S.sheet = null; emit(); notify("ok", "Demo direset", { detail: "Data contoh dikembalikan seperti awal.", key: "demo" });
 }

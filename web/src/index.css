@@ -90,6 +90,19 @@
   .al{@apply mb-3 flex items-start gap-2.5 rounded-lg border border-wbd bg-wbg px-3 py-2.5 text-[13px] leading-snug text-wa}
   .al>svg{@apply mt-px size-4 flex-none}
   .al.er{@apply border-ebd bg-ebg text-er} .al.in{@apply border-pbd bg-pbg text-tx2} .al.in>svg{@apply text-pri}
+  .al.ok{@apply border-okbd bg-okbg text-tx2} .al.ok>svg{@apply text-ok}
+
+  /* ---- notifikasi ---- */
+  .note{@apply flex items-start gap-3 rounded-xl border border-bd bg-cd px-3 py-2.5 text-sm text-tx shadow-(--sh3);animation:note .18s ease-out}
+  .note-i{@apply grid size-8 flex-none place-items-center rounded-lg bg-pbg text-pri}
+  .note.ok .note-i{@apply bg-okbg text-ok} .note.wa .note-i{@apply bg-wbg text-wa} .note.er .note-i{@apply bg-ebg text-er}
+  .note.wa{@apply border-wbd} .note.er{@apply border-ebd}
+  .note b{@apply block leading-snug}
+  .note-d{@apply line-clamp-3 text-[13px] leading-snug whitespace-pre-line text-mut}
+  .note-a{@apply pointer-events-auto mt-1 min-h-7!}
+  .note-x{@apply pointer-events-auto -mr-1 grid size-8 flex-none cursor-pointer place-items-center rounded-md text-mut hover:bg-sub hover:text-tx}
+  /* HP: paling banyak 2 kartu sekaligus, dan 1 saat panel/dialog terbuka supaya isinya tetap terbaca; sisanya menyusul */
+  @media (max-width:639.98px){#toasts>.note:nth-child(n+3){display:none} html.lock #toasts>.note:nth-child(n+2){display:none}}
 
   /* ---- tabel responsif: baris bertumpuk di ruang sempit, kolom sejajar bila wadahnya >= 640px ---- */
   .tbl{container-type:inline-size}
@@ -182,6 +195,7 @@
 }
 
 @keyframes fade{from{opacity:0}}
+@keyframes note{from{transform:translateY(-8px);opacity:0}}
 @keyframes appear{from{opacity:0;width:0;margin-right:-8px}}
 @keyframes spin{to{transform:rotate(1turn)}}
 @keyframes up{from{transform:translateY(24px);opacity:.6}}

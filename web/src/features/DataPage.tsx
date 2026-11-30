@@ -44,7 +44,7 @@ export function DataPage() {
           <DropZone id="f" accept=".csv,.txt,.xlsx,.xls" aria="File Informasi Rak" onFile={fileIn} />
           <label htmlFor="pt">Atau tempel dari Excel (termasuk baris judul)</label><textarea id="pt" spellCheck={false} value={S.paste} onChange={(e) => { S.paste = e.target.value; repaint(); }} />
           <Btn cls="block mt" data-act="paste" onClick={paste}>Proses data</Btn>
-          {S.msg && <div id="msg" role="status" className="al in mt mb-0!">{busy ? <i className="spin mt-px text-pri" aria-hidden="true" /> : <Icon name="info" />}<div className="min-w-0 flex-1">{rich(S.msg)}</div></div>}
+          {S.msg && <div id="msg" role="status" className={`al ${busy ? "in" : S.msgKind === "wa" ? "" : S.msgKind} mt mb-0!`}>{busy ? <i className="spin mt-px text-pri" aria-hidden="true" /> : <Icon name={S.msgKind === "ok" ? "check" : S.msgKind === "er" ? "alert" : S.msgKind === "wa" ? "sel" : "info"} />}<div className="min-w-0 flex-1">{rich(S.msg)}</div></div>}
           <div className="mut mt">Area yang ada di file diperbarui, area lain tidak berubah. {role() === "admin" ? "Data rak dikirim ke semua pengguna." : "Hanya area tugasmu yang diproses."} Riwayat SO tetap tersimpan.</div>
         </Card>
       </div>

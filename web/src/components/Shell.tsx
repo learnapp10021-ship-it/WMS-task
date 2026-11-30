@@ -7,7 +7,7 @@ import { D, DEMO, R, S, isWide, repaint, setNav } from "../store/state.ts";
 import { ini } from "../lib/util.ts";
 import { exitDemo, resetDemo } from "../store/demo.ts";
 import { closeSheet, logout } from "../store/rack.ts";
-import { UI } from "../store/ui.ts";
+import { UI, dismiss, type NKind } from "../store/ui.ts";
 import { NET } from "../lib/net.ts";
 import { Btn, SearchBox, run, useModal } from "./ui.tsx";
 import { Icon, Logo, type IconName } from "./icons.tsx";
@@ -212,7 +212,10 @@ function DialogBody() {
     <div id="dlg" className="ov dlg">
       <div ref={ref} tabIndex={-1} className="pn" id="dlgc" role="alertdialog" aria-modal="true" aria-label="Konfirmasi">
         <div className="min-h-0 overflow-y-auto p-4 md:p-5">
-          <div className={`text-sm leading-relaxed whitespace-pre-line ${o.pick || o.input || o.select ? "mb-3 font-semibold" : ""}`}>{d.msg}</div>
+          <div className="flex items-start gap-3">
+            {!(o.pick || o.input || o.select) && <span className={`grid size-9 flex-none place-items-center rounded-lg ${o.danger ? "bg-ebg text-er" : "bg-pbg text-pri"}`} aria-hidden="true"><Icon name={o.danger ? "alert" : "info"} className="size-4.5" /></span>}
+            <div className={`min-w-0 flex-1 text-sm leading-relaxed whitespace-pre-line ${o.pick || o.input || o.select ? "mb-3 font-semibold" : "pt-1.5"}`}>{d.msg}</div>
+          </div>
           {o.pick && <PickList list={o.pick} onPick={(c) => d.done(c)} />}
           {o.input && <input id="dlgi" autoFocus type={o.input} {...(o.input === "password" ? { inputMode: "numeric" as const, autoComplete: "off" } : {})} aria-label="Isian" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); yes(); } }} />}
           {o.select && <select id="dlgi" autoFocus aria-label="Pilihan" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); yes(); } }}>{o.select.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
@@ -226,7 +229,26 @@ function DialogBody() {
   );
 }
 export const Dialog = () => (UI.dlg ? <DialogBody key={UI.dlg.n} /> : null);
-export const Toast = () => (UI.toast ? <div id="toast" role="status" className="pointer-events-none fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-1/2 z-99 w-max max-w-[92%] -translate-x-1/2 animate-[pop_.15s_ease-out] rounded-lg bg-tx px-4 py-2.5 text-center text-sm font-medium text-onp shadow-(--sh3)">{UI.toast}</div> : null);
+const NICON: Record<Exclude<NKind, "load">, IconName> = { ok: "check", er: "alert", wa: "sel", in: "info" };
+/* Tumpukan notifikasi. Kartu tidak menghalangi ketukan ke halaman di bawahnya; hanya tombol "Lihat" dan "Tutup" yang bisa ditekan. */
+export function Toasts() {
+  const busy = !!(S.sheet || UI.dlg);
+  return (
+    <div id="toasts" role="region" aria-label="Notifikasi" aria-live="polite" className="pointer-events-none fixed top-[calc(10px+env(safe-area-inset-top,0px))] left-1/2 z-99 flex w-[min(25rem,calc(100%-20px))] -translate-x-1/2 flex-col gap-2">
+      {UI.notes.map((n) => (
+        <div key={n.id} className={`note ${n.kind}`} data-kind={n.kind} role={n.kind === "er" ? "alert" : undefined}>
+          <span className="note-i" aria-hidden="true">{n.kind === "load" ? <i className="spin" /> : <Icon name={NICON[n.kind]} className="size-4 stroke-2!" />}</span>
+          <div className={`min-w-0 flex-1 ${n.detail ? "" : "self-center"}`}>
+            <b>{n.title}</b>
+            {n.detail && <div className="note-d">{n.detail}</div>}
+            {n.tab && !busy && S.tab !== n.tab[0] && <button type="button" className="link note-a" onClick={() => { S.tab = n.tab![0]; S.msg = ""; dismiss(n.id); repaint(); }}>{n.tab[1]}</button>}
+          </div>
+          {(n.kind === "er" || n.kind === "wa") && <button type="button" className="note-x" aria-label="Tutup notifikasi" onClick={() => dismiss(n.id)}><Icon name="x" /></button>}
+        </div>
+      ))}
+    </div>
+  );
+}
 export function useKeys() {
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if (e.key === "Escape") { if (UI.dlg) UI.dlg.done(null); else if (S.sheet) closeSheet(); } };
