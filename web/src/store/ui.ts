@@ -9,7 +9,7 @@ export type NKind = "ok" | "er" | "wa" | "in" | "load";
 /* key: notifikasi dengan key sama saling menggantikan. tab: tombol "Lihat" menuju tab itu. */
 export interface NOpts { detail?: string; key?: string; tab?: [string, string]; ms?: number }
 export interface Notif extends NOpts { id: number; kind: NKind; title: string; key: string }
-export const UI = { notes: [] as Notif[], dlg: null as null | { n: number; msg: string; o: AskOpts; done: (v: string | boolean | null) => void } };
+export const UI = { notes: [] as Notif[], stale: false, dlg: null as null | { n: number; msg: string; o: AskOpts; done: (v: string | boolean | null) => void } };
 const MS: Record<NKind, number> = { ok: 3200, in: 3500, wa: 5500, er: 7000, load: 30000 }, MAX = 3;
 const timers = new Map<number, ReturnType<typeof setTimeout>>();
 const stop = (n: Notif) => { clearTimeout(timers.get(n.id)); timers.delete(n.id); };

@@ -11,7 +11,7 @@ Dokumen untuk engineer berikutnya. Semua perubahan di sini **tidak mengubah desa
 ## Ringkasan perubahan
 | Area | Perubahan | File |
 |---|---|---|
-| Render awal | SheetJS (±900 KB) **tidak lagi di `<head>`**; dimuat saat butuh (dicoba 2x) dan dipanaskan saat halaman Data/Hasil/Riwayat dibuka | `store/files.ts`, `index.html` |
+| Render awal | SheetJS (±900 KB) **tidak lagi di `<head>`**; dimuat saat butuh (dicoba 2x) dan dipanaskan saat halaman Data/Riwayat dibuka (berkas adjustment tidak memakainya) | `store/files.ts`, `index.html` |
 | Code splitting | Monitor, Dashboard, Selisih/Hasil, Riwayat, Data, Pengaturan = potongan terpisah (`React.lazy`), diunduh saat idle setelah login. Home, Racks, Login tetap di bundel utama | `App.tsx` |
 | CPU per render | `entries()` dan `doneIn()` di-cache (lihat aturan di bawah); urut natural pakai satu `Intl.Collator` | `domain/derive.ts`, `lib/util.ts` |
 | Tulis penyimpanan | `save()` digabung (300 ms); transaksi/pengaturan/impor memakai `save(true)` langsung; sisa ditulis saat tab disembunyikan/ditutup | `store/state.ts` |
@@ -55,8 +55,8 @@ npm run bench                                     # benchmark data besar
 `tests/e2e.cjs` (perbandingan dengan HTML lama) sudah usang sebelum pekerjaan ini (alur "Barang lain" berubah) dan belum diperbarui.
 
 ## Deploy
-`gh-pages`: salin **seluruh** isi `web/dist/` (termasuk `sw.js`), pertahankan `supabase-config.json` dan `.nojekyll`. Vercel + Supabase: lihat `docs/DEPLOY_VERCEL_SUPABASE.md` (`vercel.json` di root repo mengatur header cache).
-Naikkan `VERSION` di `public/sw.js` bila logika SW berubah.
+`gh-pages`: salin **seluruh** isi `web/dist/` (termasuk `sw.js` dan `version.json`), pertahankan `supabase-config.json` dan `.nojekyll`. Vercel + Supabase: lihat `docs/DEPLOY_VERCEL_SUPABASE.md` (`vercel.json` di root repo mengatur header cache).
+Naikkan `VERSION` di `public/sw.js` bila logika SW berubah (sekarang `v2`: navigasi selalu divalidasi ke server dengan `cache: "no-cache"`, karena GitHub Pages memberi `max-age=600`). Salin juga `version.json` (lihat docs/ADJUSTMENT_LOGIC.md, bagian Pengaman versi).
 
 ## Belum dikerjakan / batasan
 - `save()` masih menulis seluruh `D` (satu kunci). Memecah rak ke kunci terpisah mempercepat tulis tetapi mengubah format penyimpanan.

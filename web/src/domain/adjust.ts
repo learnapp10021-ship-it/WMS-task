@@ -1,5 +1,5 @@
 /* Dua berkas adjustment untuk logika 2 tahap. Format kolom adalah kontrak dengan WMS: jangan diubah.
-   Qty di kedua berkas selalu penambah/pengurang stok WMS. */
+   Qty SELALU penambah/pengurang stok WMS (delta): file NOL = minus stok sistem; file Stock = aktual − sistem, atau + qty aktual untuk item baru. */
 import { conf, doneList } from "./derive.ts";
 
 export const HEAD = ["Tanggal","Site","Location","Rak","Kode Item","Keterangan","Qty","Kode Kategori"];
@@ -8,8 +8,7 @@ export type AdjFile = keyof typeof NM;
 export const adjRak = (c: string) => c.replace(/-([A-Za-z])$/, "$1");
 export type Cell = string | number;
 /* LOGIKA 2 TAHAP (lihat docs/ADJUSTMENT_LOGIC.md). Hanya 2 berkas WMS:
-   Tahap 1  : adjust_item_1_NOL = item WMS yang SALAH (ada di sistem, tidak ada fisiknya) dikeluarkan seluruh qty-nya,
-                Qty = minus stok sistem (stok 5000 → -5000), Keterangan ketN.
+   Tahap 1  : adjust_item_1_NOL = item WMS yang SALAH (ada di sistem, tidak ada fisiknya) dikeluarkan seluruh qty-nya (Qty = −stok sistem).
    Tahap 2  : adjust_stock      = satu berkas penyesuaian stok (− / +) berdasarkan fisik:
                 - item benar, qty beda        → (aktual − sistem), Keterangan ketS
                 - item aktual tidak ada di WMS → + qty aktual,     Keterangan ketA

@@ -15,6 +15,7 @@ let OLD = ganti(ASLI, "d.rows.forEach(x=>{if(!x.x)n0.push(row(c,x.sku,C.ketN,0))
 const dari = OLD.indexOf('${btn("st","Adjustment Stock"'), akhir = '${btn("n1","Adjustment Item 2 · Aktual",b.n1.length,"o")}';
 OLD = ganti(OLD, OLD.slice(dari, OLD.indexOf(akhir) + akhir.length), '${btn("n0","Adjustment Tahap 1",b.n0.length,"")}${btn("st","Adjustment Tahap 2",b.st.length,"o")}');
 const NEW = readFileSync(resolve(web, "dist-offline/index.html"), "utf8");
+const baca = require("./baca-xlsx.cjs");
 const XLSX = "window.__x=[];window.XLSX={utils:{aoa_to_sheet:a=>{window.__x.push(a);return{}},book_new:()=>({}),book_append_sheet(){}},write:()=>new Uint8Array([1])}";
 const HOST = `(()=>{const S=window.__db={},subs=[];const snapD=p=>({exists:p in S,data:()=>structuredClone(S[p]),metadata:{fromCache:false}});
  const snapC=c=>({docs:Object.keys(S).filter(k=>k.startsWith(c+"/")).sort().map(k=>({id:k.slice(c.length+1),data:()=>structuredClone(S[k])})),metadata:{fromCache:false}});
@@ -62,7 +63,12 @@ async function scenario(browser, isNew, host) {
     /* tab Selisih versi baru menambahkan total selisih per rak (info tambahan, tidak ada di app lama). Angka yang sama sudah dibandingkan lewat tab Monitor. */
     if (k === "diff") snaps["view:" + k].selisih = [];
   };
-  const file = async (label, key = label) => { const [d] = await Promise.all([p.waitForEvent("download"), btn(label, "main")]); snaps["file:" + key] = { name: d.suggestedFilename(), rows: await p.evaluate(() => window.__x.at(-1) ?? null) }; return d; };
+  /* berkas adjustment versi baru adalah .xlsx asli (dibaca ulang); berkas lain dan HTML lama memakai tiruan SheetJS */
+  const file = async (label, key = label) => {
+    const [d] = await Promise.all([p.waitForEvent("download"), btn(label, "main")]), buf = readFileSync(await d.path()), asli = buf.length > 4 && buf.readUInt32LE(0) === 0x04034b50;
+    if (isNew && /^adjust_/.test(d.suggestedFilename())) assert.ok(asli, "berkas adjustment harus .xlsx asli");
+    snaps["file:" + key] = { name: d.suggestedFilename(), rows: asli ? baca.rows(buf) : await p.evaluate(() => window.__x.at(-1) ?? null) }; return d;
+  };
 
   await view("login");
   await login("Admin"); await view("mon-empty"); await nav("Data");

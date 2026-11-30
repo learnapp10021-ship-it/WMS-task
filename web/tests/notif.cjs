@@ -97,7 +97,9 @@ const HOST = `(()=>{const S={},subs=[];const snapD=p=>({exists:p in S,data:()=>s
     await go("rak"); await lihat.click(); await wait(); assert.equal(await p.locator('#nav [data-tab="home"][aria-current="page"]').count() > 0, true, tag("tombol Lihat membuka Beranda")); assert.equal(await note("Peringatan deadline").count(), 0, tag("peringatan tertutup setelah dilihat"));
     /* library Excel gagal dimuat (halaman baru supaya belum ada di memori) */
     await ctx.close(); ({ ctx, p, errs, state } = await open(false)); state.xlsx = false; await p.waitForSelector('[data-act="demo"], #lg-user'); if (await p.locator('[data-act="demo"]').count()) await p.click('[data-act="demo"]'); await p.waitForSelector("#lg-user"); await login("Admin Demo");
-    await go("adj"); await p.locator('[data-dl="st"]').click(); await expect("Excel belum siap", "er", /koneksi internet/);
+    /* berkas adjustment tidak butuh library; berkas riwayat masih butuh */
+    await go("adj"); await p.locator('[data-dl="st"]').click(); await expect("File diunduh", "ok", /adjust_stock_.*\.xlsx/);
+    await logout(); await login("Supervisor Demo"); await go("hist"); await p.getByRole("button", { name: /Unduh riwayat pekerjaan/ }).click(); await expect("Excel belum siap", "er", /koneksi internet/);
     assert.deepEqual(errs, [], tag("tanpa error halaman")); await ctx.close();
 
     /* ---- penyimpanan bersama (host tiruan) ---- */

@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { fdt } from "../lib/util.ts";
 import { build, type AdjFile } from "../domain/adjust.ts";
 import { activePics, cycle, dq, doneList, hasDif, pname, primary, role } from "../domain/derive.ts";
 import { S, repaint } from "../store/state.ts";
-import { copyAdj, dlAdj, warmXlsx } from "../store/files.ts";
+import { copyAdj, dlAdj } from "../store/files.ts";
 import { Btn, Card, Empty, FilterBar, FilterSelect, Note, Seg, Table } from "../components/ui.tsx";
 import { Icon } from "../components/icons.tsx";
 import { VirtualList } from "../components/VirtualList.tsx";
@@ -46,7 +46,6 @@ export function Diff() {
 }
 export function Results() {
   const [copy, setCopy] = useState("");
-  useEffect(warmXlsx, []);
   const b = build(), per = cycle(S.per);
   if (!b.cs && !b.ci) return <><ResultFilters /><div className="cd"><Empty icon="file" title="Belum ada rak yang selesai SO pada siklus ini.">File adjustment muncul setelah ada rak yang disimpan.</Empty></div></>;
   const file = (k: AdjFile, t: string, d: string, n: number, cl: string) => (

@@ -30,6 +30,14 @@ export function Header() {
   const title = p ? TABS[p.role].find((t) => t[0] === S.tab)?.[1] || "" : "SO Rak WMS";
   return (
     <header id="ab" className="sticky top-[env(safe-area-inset-top,0px)] z-5 border-b border-bd bg-cd">
+      {UI.stale && (
+        <div id="stalebar" role="status" className="border-b border-bd bg-pbg text-[13px] font-semibold text-pri">
+          <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-2 px-3.5 py-1 md:px-6">
+            <span>Versi baru aplikasi tersedia.</span>
+            <Btn cls="sm min-h-11! flex-none compact:min-h-8!" data-act="reload" onClick={() => location.reload()}>Muat ulang</Btn>
+          </div>
+        </div>
+      )}
       {DEMO && (
         <div id="demobar" className="border-b border-wbd bg-wbg text-xs font-semibold text-wa">
           <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-2 px-3.5 py-1 md:px-6">

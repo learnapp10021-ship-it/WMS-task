@@ -24,6 +24,14 @@ Hanya **2 berkas**: Tahap 1 (NOL) dan Tahap 2 (satu berkas Stock − / +). Berka
 Rak tipe **Stock** ("Selisih saja") hanya menghasilkan `adjust_stock`; tidak berubah.
 Urutan upload: file Tahap 1 sampai selesai, baru file Tahap 2. Tahap 1 kosong = dilewati.
 
+## Format berkas Excel (template upload WMS)
+Kedua berkas `.xlsx` ditulis oleh `web/src/lib/xlsxAdj.ts`, mengikuti contoh `adjust_item_*.xlsx` dari WMS:
+- satu sheet **"Area Rak"**; 8 kolom: Tanggal, Site, Location, Rak, Kode Item, Keterangan, Qty, Kode Kategori;
+- Tanggal = tanggal Excel berformat `yyyy-mm-dd`; Site, Kode Item, Qty, Kode Kategori = angka; Kode Item berformat angka bulat;
+- teks disimpan di `sharedStrings` seperti berkas dari Excel; rata tengah pada header dan kolom A–E serta H; font Calibri 11;
+- tidak memerlukan SheetJS/CDN, jadi tetap bisa diunduh saat library gagal dimuat.
+Tes: `npm run test:template` (butuh paket `xlsx@0.18.5` untuk membaca ulang; atur `XLSX_DIR`).
+
 ## Contoh (semuanya ada di `tests/adjust.mjs`)
 1. WMS `DL 3` = 300, aktual `D4` = 400 → Tahap 1: `DL 3` dikeluarkan (Qty **−300**). Tahap 2 (berkas Stock): `D4` **+400**.
 2. WMS 9.000, aktual 8.000 → Tahap 1 dilewati. Tahap 2: −1.000.
@@ -34,11 +42,18 @@ Urutan upload: file Tahap 1 sampai selesai, baru file Tahap 2. Tahap 1 kosong = 
 Dulu, rak tipe **Item** menolkan **semua** item WMS di rak itu (termasuk yang sudah sesuai) lalu menginput ulang seluruh item aktual lewat berkas ke-3. Sekarang item yang sudah sesuai **tidak disentuh**, selisih qty dan item aktual baru digabung dalam satu berkas Stock (− / +). Efeknya: hanya 2 berkas, berkas Tahap 1 lebih kecil, tidak ada momen stok item benar jadi 0, dan hasil akhir tetap sama dengan hitungan fisik.
 
 Catatan:
-- Kolom Qty di kedua berkas adalah **penambah/pengurang** stok WMS. Karena itu berkas Tahap 1 berisi **minus stok sistem**, bukan 0 (diubah atas permintaan bisnis, 30 Nov 2026). Format kolom tidak berubah.
-- Berkas Tahap 1 yang diunduh sebelum pembaruan ini berisi Qty 0. Unduh ulang sesudah pembaruan, dan jangan meng-upload keduanya.
+- **Qty selalu penambah/pengurang stok WMS** (delta), di kedua berkas. File Tahap 1 berisi minus stok sistem (bukan 0); item dengan stok sistem 0 tidak ditulis.
+- Format kolom tidak berubah. Berkas Tahap 1 yang diunduh sebelum pembaruan ini berisi Qty 0: unduh ulang, dan jangan meng-upload keduanya.
 - Jumlah rak "koreksi Stock / Item" di halaman Hasil tetap dihitung per tipe rak, bukan per berkas.
 - Berkas yang diunduh sebelum pembaruan ini (logika lama, 3 berkas) dan berkas baru untuk siklus yang sama **tidak boleh sama-sama di-upload**: isinya berbeda untuk rak tipe Item.
 - Pengaturan "Keterangan item aktual baru (di file Stock)" memakai kunci `ketA` yang sama seperti sebelumnya (dulu bernama "Keterangan file 2 (Aktual)"); nilai tersimpan tidak berubah.
+
+## Pengaman versi (berkas tidak boleh dibuat dari aplikasi lama)
+Kasus nyata: berkas NOL masih berisi Qty 0 padahal logika sudah diperbaiki, karena browser masih menjalankan versi lama (tab terbuka lama / cache `index.html` GitHub Pages `max-age=600`).
+- Build menanam `__BUILD_ID__` dan menerbitkan `version.json` (`{"id": "..."}`, selalu diambil `no-store`).
+- Aplikasi mengecek saat dibuka, saat tab aktif lagi, saat online kembali, dan tiap 10 menit. Bila id beda: pita **"Versi baru aplikasi tersedia · Muat ulang"**.
+- **Unduh dan Salin berkas adjustment diblokir** sampai dimuat ulang (dialog menjelaskan alasannya). Cek gagal / offline / `version.json` tidak ada = tidak menghambat kerja lapangan.
+- Deploy **wajib menyertakan `version.json`** (ikut di `dist/`). Tes: `npm run test:version`.
 
 ## Bukti
 `tests/adjust.mjs`: contoh di atas + 6.000 rak acak (tipe Stock dan Item) dengan simulasi WMS (Tahap 1 → Tahap 2): stok akhir tiap item **selalu sama** dengan hitungan fisik; item sesuai tidak muncul di berkas mana pun; Tahap 1 berisi persis item WMS yang tidak ada fisiknya.
