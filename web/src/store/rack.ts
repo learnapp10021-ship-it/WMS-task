@@ -1,6 +1,6 @@
 /* Login dan alur hitung rak */
 import type { Entry, Item } from "../lib/types.ts";
-import { clone, fdt, hashPin, rid, nat } from "../lib/util.ts";
+import { clone, fdt, hashPin, r6, rid, nat } from "../lib/util.ts";
 import { allRacks, canWork, curDone, cycle, dq, hasDif, me, mine, person, progress, savedBy, staleAreas } from "../domain/derive.ts";
 import { ROLE } from "../domain/config.ts";
 import { NET } from "../lib/net.ts";
@@ -48,7 +48,7 @@ export function openRack(c: string) {
 }
 const sheet = () => (S.sheet?.kind === "rack" ? (S.sheet as RackSheet) : null);
 export function setVal(n: number, v: string | number) { const sh = sheet(); if (!sh) return; sh.val[n] = v; repaint(); }
-export function step(n: number, d: number) { const sh = sheet()!, v = String(sh.val[n] ?? ""), b = v === "" ? +sh.items[n].q || 0 : +v; setVal(n, Math.max(0, b + d)); }
+export function step(n: number, d: number) { const sh = sheet()!, v = String(sh.val[n] ?? ""), b = v === "" ? +sh.items[n].q || 0 : +v; setVal(n, Math.max(0, r6(b + d))); }
 export const same = (n: number) => setVal(n, +sheet()!.items[n].q || 0);
 export function setType(t: "stock" | "item") { const sh = sheet()!; sh.type = sh.base = t; repaint(); }
 /* Ada barang lain di rak: barang WMS yang belum disentuh dianggap tidak ada (fisik 0) dan diringkas. Yang sudah diisi atau dikembalikan tidak diubah.
@@ -100,7 +100,8 @@ export async function finishRack(auto: boolean) {
   if (!curDone()[c] && staleAreas().has(allRacks()[c].area)) { await mintaImport([allRacks()[c].area]); return; }
   if (auto) { sh.items.forEach((i, n) => (sh.val[n] = +i.q || 0)); emit(); }
   const rows = sh.items.map((i, n) => { const v = String(sh.val[n] ?? ""); return { sku: i.s, name: i.n, sys: +i.q || 0, act: v === "" ? null : +v, x: i.x ? 1 : 0 }; });
-  const bad = rows.findIndex((x) => x.act !== null && (!Number.isInteger(x.act) || x.act < 0)); if (bad >= 0) { notify("er", "Jumlah belum benar", { detail: "Jumlah harus angka bulat, 0 atau lebih.", key: "rack" }); document.getElementById("a" + bad)?.focus(); return; }
+  /* angka bulat, kecuali barang yang stok sistemnya memang desimal (mis. 12,5 meter hasil import) */
+  const bad = rows.findIndex((x) => x.act !== null && !(Number.isFinite(x.act) && x.act >= 0 && (Number.isInteger(x.act) || !Number.isInteger(x.sys)))); if (bad >= 0) { notify("er", "Jumlah belum benar", { detail: "Jumlah harus angka bulat, 0 atau lebih.", key: "rack" }); document.getElementById("a" + bad)?.focus(); return; }
   if (rows.some((x) => x.act === null) && !(await ask("Ada barang yang kotaknya belum diisi. Dianggap jumlahnya 0?"))) return;
   if (S.sheet !== sh) return;
   const out = sh.items.filter((i, n) => sh.gone[n] && (+i.q || 0) > 0);

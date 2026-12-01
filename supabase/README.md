@@ -44,6 +44,8 @@ Tanpa bagian ini, hasil SO hanya tersimpan di perangkat masing-masing.
    `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SYNC=1`.
 5. Urutan menyambungkan perangkat: **perangkat Admin lebih dulu** (yang berisi pengaturan dan data rak yang benar), masuk sebagai Admin,
    baru perangkat PIC, SPV, dan Manager. Setiap perangkat cukup sekali memasukkan email dan kata sandi tim.
+   Selama database masih kosong, aplikasi bertanya dulu sebelum membagikan pengaturan ("Bagikan" / "Batal").
+   Langkah lengkap, termasuk pindah dari file cadangan: `docs/DEPLOY_VERCEL_SUPABASE.md`.
 
 ### Yang perlu diketahui
 - Saat perangkat tersambung, hasil SO yang sudah ada di perangkat itu ikut dikirim (termasuk percobaan di luar mode demo).

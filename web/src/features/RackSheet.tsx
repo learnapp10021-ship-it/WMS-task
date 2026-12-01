@@ -5,6 +5,7 @@ import type { Sheet } from "../store/state.ts";
 import { addItem, finishRack, removeItem, restoreItem, same, setType, setVal, step, undoRack } from "../store/rack.ts";
 import { Btn, Note, Seg } from "../components/ui.tsx";
 import { Icon } from "../components/icons.tsx";
+import { r6 } from "../lib/util.ts";
 import { SheetHead } from "../components/Shell.tsx";
 
 /* Enter pada isian jumlah: pindah ke barang berikutnya */
@@ -16,9 +17,11 @@ const nextQty = (n: number) => (e: any) => {
 /* selisih langsung terlihat saat mengisi; hanya tampilan, perhitungan tetap saat disimpan */
 function Diff({ v, q }: { v: string | number | undefined; q: number }) {
   const s = String(v ?? ""); if (s === "" || isNaN(+s)) return null;
-  const d = +s - q;
+  const d = r6(+s - q);
   return <span className={`tg num ${d ? "w" : "ok"}`}>{d ? `Selisih ${d > 0 ? "+" : "−"}${Math.abs(d)}` : "Sesuai"}</span>;
 }
+/* dua tombol bersebelahan di HP: label tetap satu baris */
+const duaTombol = "whitespace-nowrap max-[400px]:px-2.5! max-[400px]:text-sm!";
 export function RackSheet({ sh }: { sh: Extract<Sheet, { kind: "rack" }> }) {
   const { c, items, val, type, was, gone } = sh, r = allRacks()[c] || { area: "", status: "", items: [] }, done = curDone(), rem = mine().filter(([x]) => !done[x]).length;
   const bk = items.some((i) => i.bs || i.bm), empty = !items.length, swapped = items.some((i) => i.x);
@@ -50,7 +53,7 @@ export function RackSheet({ sh }: { sh: Extract<Sheet, { kind: "rack" }> }) {
                   </div>
                   <div className="qty w-full sm:ml-auto sm:w-auto">
                     <Btn cls="s icon" onClick={() => step(n, -1)} aria-label="Kurangi"><Icon name="minus" /></Btn>
-                    <input type="number" inputMode="numeric" min="0" enterKeyHint="next" id={`a${n}`} value={val[n] ?? ""} placeholder={String(q)} aria-label={`Jumlah ${i.n}`} onKeyDown={nextQty(n)} onChange={(e) => setVal(n, e.target.value)} />
+                    <input type="number" inputMode={Number.isInteger(q) ? "numeric" : "decimal"} step={Number.isInteger(q) ? 1 : "any"} min="0" enterKeyHint="next" id={`a${n}`} value={val[n] ?? ""} placeholder={String(q)} aria-label={`Jumlah ${i.n}`} onKeyDown={nextQty(n)} onChange={(e) => setVal(n, e.target.value)} />
                     <Btn cls="s icon" onClick={() => step(n, 1)} aria-label="Tambah"><Icon name="plus" /></Btn>
                     <Btn cls={`icon ml-1 ${eq ? "o" : "s text-ok!"}`} onClick={() => same(n)} aria-label="Samakan dengan sistem" title="Samakan dengan sistem"><Icon name="check" className="size-4.5 stroke-[2.25]!" /></Btn>
                   </div>
@@ -81,8 +84,8 @@ export function RackSheet({ sh }: { sh: Extract<Sheet, { kind: "rack" }> }) {
         </>}
       </div>
       <div className="sf">
-        <Btn cls="lg" data-act="saveRack" onClick={() => finishRack(false)}>Simpan hasil rak ini</Btn>
-        {was && <Btn cls="dg lg order-first flex-none!" data-act="undo" onClick={undoRack}>Batalkan SO rak ini</Btn>}
+        <Btn cls={`lg ${was ? duaTombol : ""}`} data-act="saveRack" onClick={() => finishRack(false)}>{was ? "Simpan SO ulang" : "Simpan hasil rak ini"}</Btn>
+        {was && <Btn cls={`dg lg order-first min-[360px]:flex-none! ${duaTombol}`} data-act="undo" onClick={undoRack}>Batalkan SO rak ini</Btn>}
       </div>
     </>
   );

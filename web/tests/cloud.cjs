@@ -92,7 +92,22 @@ const SEED = { conf: { areas: [{ code: "G", master: 0, pic: "p_e", active: true,
   await connect(A, "luar@contoh.com"); await until(async () => /belum didaftarkan/.test(await A.locator("#cl-err").innerText()), "akun bukan anggota ditolak");
   assert.equal(await A.evaluate(() => localStorage.getItem("so_sync_v1")), null, "akun luar tidak disimpan");
   await connect(A); await A.waitForSelector("#cloud-login", { state: "detached" });
-  await login(A, "Admin"); await until(async () => { const p = (await serverDocs()).map((d) => d.path); return p.includes("so_cfg/main") && p.includes("so_racks/G_0"); }, "pengaturan dan data rak terkirim dari Admin");
+  /* database kosong tidak boleh terisi diam-diam, termasuk dari HP kosong yang masuk sebagai Admin */
+  const polos = await device("polos", { w: 1280 }), K = polos.p; await connect(K); await login(K, "Admin"); await K.waitForSelector('#dlgc');
+  assert.match(await K.locator("#dlgc").innerText(), /Data bersama masih kosong[\s\S]*13 pengguna: Admin, Supervisor[\s\S]*masih bawaan/);
+  await K.screenshot({ path: resolve(web, ".test-build/cloud-kosong.png") });
+  await K.click('[data-dlg="no"]'); await K.waitForTimeout(1500); const adaCfg = async () => (await serverDocs()).some((d) => d.path === "so_cfg/main"); assert.equal(await adaCfg(), false, "Batal: pengaturan tidak terkirim");
+  /* mengubah pengaturan saat database masih kosong juga minta persetujuan */
+  await tab(K, "data"); const cadangan = { v: 3, racks: {}, rackUpd: {}, names: {}, log: [], conf: SEED.conf };
+  await K.setInputFiles("#rs", { name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(cadangan)) });
+  await K.click('[data-dlg="yes"]'); await K.locator("#dlgc", { hasText: "Pulihkan juga pengaturan" }).waitFor(); await K.click('[data-dlg="yes"]');
+  await K.locator("#dlgc", { hasText: "Data bersama masih kosong" }).waitFor();
+  assert.match(await K.locator("#dlgc").innerText(), /3 pengguna: Admin, Manager, Encup/, "yang ditanyakan pengaturan dari cadangan"); assert.doesNotMatch(await K.locator("#dlgc").innerText(), /masih bawaan/); await K.click('[data-dlg="no"]');
+  await until(async () => /Perubahan tidak disimpan/.test(await K.locator("#toasts").innerText()), "perubahan dibatalkan"); assert.equal(await adaCfg(), false, "Batal: pengaturan tetap kosong");
+  await polos.ctx.close();
+  await login(A, "Admin"); await A.locator("#dlgc", { hasText: "3 pengguna: Admin, Manager, Encup" }).waitFor(); assert.doesNotMatch(await A.locator("#dlgc").innerText(), /masih bawaan/);
+  assert.ok(!(await serverDocs()).some((d) => d.path === "so_cfg/main"), "menunggu persetujuan"); await A.click('[data-dlg="yes"]');
+  await until(async () => { const p = (await serverDocs()).map((d) => d.path); return p.includes("so_cfg/main") && p.includes("so_racks/G_0"); }, "pengaturan dan data rak terkirim dari Admin");
 
   /* HP Manager dan PIC baru (belum punya data apa pun) */
   const mgr = await device("manager"), M = mgr.p; await connect(M); await login(M, "Manager"); await tab(M, "dash");
@@ -131,6 +146,18 @@ const SEED = { conf: { areas: [{ code: "G", master: 0, pic: "p_e", active: true,
   /* putuskan perangkat */
   await P.getByRole("button", { name: "Ganti" }).first().click().catch(async () => { await P.locator('[data-act="menu"]').click(); await P.getByRole("button", { name: /Ganti/ }).first().click(); });
   await P.click('[data-act="cloud-out"]'); await P.waitForSelector("#cloud-login"); assert.equal(await P.evaluate(() => localStorage.getItem("so_sync_v1")), null);
+
+  /* pindah dari perangkat lama: Batal saat masuk, pulihkan cadangan di HP baru, lalu bagikan pengaturan dari cadangan */
+  if (!REAL) {
+    docs.clear();
+    const baru = await device("pindah", { w: 1280 }), N = baru.p; await connect(N); await login(N, "Admin"); await N.waitForSelector("#dlgc"); await N.click('[data-dlg="no"]'); await tab(N, "data");
+    const lama = { v: 3, racks: SEED.racks, rackUpd: SEED.rackUpd, names: {}, conf: SEED.conf, log: [{ id: "lama-1", t: new Date().toISOString(), a: "ok", rack: "G-08", area: "G", pic: "p_e", name: "Encup", type: "stock", rows: [{ sku: "111", name: "KRAN", sys: 10, act: 8, x: 0 }] }] };
+    await N.setInputFiles("#rs", { name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(lama)) });
+    await N.click('[data-dlg="yes"]'); await N.locator("#dlgc", { hasText: "Pulihkan juga pengaturan" }).waitFor(); await N.click('[data-dlg="yes"]');
+    await N.locator("#dlgc", { hasText: "3 pengguna: Admin, Manager, Encup" }).waitFor(); await N.click('[data-dlg="yes"]');
+    await until(async () => { const l = await serverDocs(), c = l.find((d) => d.path === "so_cfg/main"); return c && c.data.people.length === 3 && l.some((d) => d.path === "so_racks/G_0") && (await logged()).includes("G-08"); }, "cadangan terkirim ke data bersama");
+    await baru.ctx.close();
+  }
 
   /* aturan akses database (hanya dengan PostgreSQL asli) */
   if (REAL) {

@@ -33,6 +33,8 @@ const SEMUA = [...Array(36)].map((_, i) => i + 1);
     const dlg = () => p.locator("#dlgc").innerText(), ya = async () => { await p.click('[data-dlg="yes"]'); await wait(250); }, batal = async () => { await p.click('[data-dlg="no"]'); await wait(250); };
     const kerjakan = async (jumlah) => { await p.locator("#so-card").getByRole("button", { name: /Mulai SO/ }).click(); for (let i = 0; i < jumlah; i++) { await p.waitForSelector('#shc [data-act="allok"]'); await p.click('#shc [data-act="allok"]'); await wait(150); } await p.keyboard.press("Escape"); await wait(); };
     const semuaRak = () => p.locator('[aria-label="Status SO"] button:has-text("Semua")').click();
+    const saring = async (nama) => { await tab("rak"); await p.locator('[aria-label="Status SO"]').getByRole("button", { name: nama, exact: true }).click(); await p.fill("#q", ""); await wait(350); return p.locator("#ls > .mut").first().innerText(); };
+    const tombolRapi = async (m) => assert.deepEqual(await p.locator(".sf .btn").evaluateAll((l) => l.filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > innerWidth || b.getBoundingClientRect().height > 52).map((b) => b.innerText)), [], `${tag} ${m}: tombol panel satu baris dan tidak terpotong`);
     const buka = async (c) => { await tab("rak"); await semuaRak(); await p.fill("#q", c); await wait(350); await p.click(`#ls [data-rack="${c}"]`); await wait(250); };
     const lokal = () => p.evaluate(() => JSON.parse(localStorage.getItem("so_rak_v3")));
     const unduh = async (k) => { const [d] = await Promise.all([p.waitForEvent("download"), p.click(`[data-dl="${k}"]`)]); await wait(); return { name: d.suggestedFilename(), rows: baca.rows(readFileSync(await d.path())).slice(1) }; };
@@ -51,6 +53,13 @@ const SEMUA = [...Array(36)].map((_, i) => i + 1);
     await kerjakan(4); await buka(kode(5)); await p.fill("#a0", "90"); await p.click('[data-act="saveRack"]'); await wait(250);
     await tab("home"); assert.deepEqual(await angka(), { tugas: 36, hari: 5, selesai: 5, sisa: 31 }); await shot("beranda"); await lebar("beranda");
     await tab("rak"); assert.match(await p.locator("#so-card").innerText(), /5 dari 36 rak selesai[\s\S]*Hari ini 5 · sisa 31 rak · 5 belum disimpan/); await semuaRak(); await p.fill("#q", ""); await wait(350); assert.match(await p.locator(`#ls [data-rack="${kode(1)}"]`).innerText(), /Belum disimpan/); await shot("rak"); await lebar("rak");
+    /* hanya yang open yang muncul; yang closed ada di "Selesai" dan bisa di-SO ulang */
+    assert.equal(await saring("Belum SO"), "31 rak"); assert.equal(await p.locator(`#ls [data-rack="${kode(1)}"]`).count(), 0, "rak selesai tidak muncul di Belum SO");
+    assert.equal(await saring("Selesai"), "5 rak · ketuk rak untuk SO ulang"); await shot("selesai"); await lebar("selesai");
+    await p.click(`#ls [data-rack="${kode(1)}"]`); await wait(250); assert.equal(await p.locator('[data-act="saveRack"]').innerText(), "Simpan SO ulang"); await tombolRapi("SO ulang"); await shot("so-ulang");
+    await p.click('[data-act="saveRack"]'); await wait(250); assert.equal(await p.locator("#shc").count(), 0, "belum disimpan: SO ulang langsung tersimpan");
+    assert.equal((await lokal()).log.filter((e) => e.a === "ok" && e.rack === kode(1)).length, 2); assert.equal(await saring("Selesai"), "5 rak · ketuk rak untuk SO ulang");
+    ok(`${tag}: Belum SO hanya rak open, Selesai bisa di-SO ulang`);
     await tab("adj"); assert.equal(await p.locator("#batch").count(), 0, "belum ada simpanan: pemilih kelompok tidak tampil");
     await tab("home"); await p.click('[data-act="save-day"]'); await wait(); assert.match(await dlg(), /5 rak jadi satu kelompok[\s\S]*Sisa 31 rak/); await batal();
     assert.equal((await lokal()).log.filter((e) => e.a === "simpan").length, 0, "Batal tidak menyimpan");
@@ -61,7 +70,7 @@ const SEMUA = [...Array(36)].map((_, i) => i + 1);
 
     /* setelah disimpan: sisa rak ditahan sampai import ulang */
     await tab("home"); assert.match(await p.locator("#perlu-import").innerText(), /area A1/); assert.equal(await p.locator("#so-card").getByRole("button", { name: /Mulai SO/ }).count(), 0); await shot("perlu-import");
-    await tab("rak"); await p.fill("#q", ""); await wait(350); assert.equal(await p.locator("#fab").count(), 0, "tombol mengambang disembunyikan"); assert.match(await p.locator(`#ls [data-rack="${kode(6)}"]`).innerText(), /Perlu import/);
+    await tab("rak"); await semuaRak(); await p.fill("#q", ""); await wait(350); assert.equal(await p.locator("#fab").count(), 0, "tombol mengambang disembunyikan"); assert.match(await p.locator(`#ls [data-rack="${kode(6)}"]`).innerText(), /Perlu import/);
     await p.click(`#ls [data-rack="${kode(6)}"]`); await wait(); assert.match(await dlg(), /harus di-import lagi/); await batal(); assert.equal(await p.locator("#shc").count(), 0);
     await p.reload(); await p.waitForSelector("#nav"); await tab("home"); assert.equal(await p.locator("#perlu-import").count(), 1, "tetap ditahan setelah dimuat ulang");
     ok(`${tag}: rak belum SO tidak bisa dikerjakan sebelum import`);
@@ -75,7 +84,7 @@ const SEMUA = [...Array(36)].map((_, i) => i + 1);
 
     /* hari 2: file berikutnya hanya berisi pekerjaan hari 2 */
     await p.clock.setFixedTime(new Date("2026-12-02T09:30:00+07:00"));
-    await p.click('[data-act="lanjut-so"]'); await wait(250); await buka(kode(6)); await p.fill("#a0", "205"); await p.click('[data-act="saveRack"]'); await wait(250); await tab("home"); await kerjakan(2);
+    await p.click('[data-act="lanjut-so"]'); await wait(250); assert.equal(await saring("Belum SO"), "31 rak", "besoknya setelah import: hanya yang open"); assert.equal(await p.locator(`#ls [data-rack="${kode(5)}"]`).count(), 0); await buka(kode(6)); await p.fill("#a0", "205"); await p.click('[data-act="saveRack"]'); await wait(250); await tab("home"); await kerjakan(2);
     assert.deepEqual(await angka(), { tugas: 36, hari: 3, selesai: 8, sisa: 28 });
     await tab("adj"); assert.equal(await p.inputValue("#batch"), "new"); let f = await unduh("st"); assert.deepEqual(rakFile(f), ["A1-06A"], "kelompok belum disimpan tidak memuat hari 1");
     await tab("home"); await p.click('[data-act="save-day"]'); await wait(); await ya();
@@ -86,7 +95,7 @@ const SEMUA = [...Array(36)].map((_, i) => i + 1);
     ok(`${tag}: tiap simpanan punya file sendiri, tidak tercampur hari sebelumnya`);
 
     /* rak yang sudah disimpan: simpan ulang diminta konfirmasi; dibatalkan = menunggu import lagi */
-    await buka(kode(5)); assert.match(await p.locator("#shc").innerText(), /Sudah masuk SO yang disimpan/); await p.click('[data-act="saveRack"]'); await wait(); assert.match(await dlg(), /belum di-upload ke WMS/); await batal();
+    await buka(kode(5)); assert.match(await p.locator("#shc").innerText(), /Sudah masuk SO yang disimpan/); await tombolRapi("rak tersimpan"); await shot("so-ulang-tersimpan"); await p.click('[data-act="saveRack"]'); await wait(); assert.match(await dlg(), /belum di-upload ke WMS/); await batal();
     assert.equal((await lokal()).log.filter((e) => e.a === "ok" && e.rack === kode(5)).length, 1);
     await p.click('[data-act="undo"]'); await wait(); await ya();
     await tab("adj"); await p.selectOption("#batch", { index: 1 }); await wait(); assert.match(await p.locator("main").innerText(), /1 rak dari simpanan ini sudah dibatalkan/); assert.equal(await p.locator('[data-dl="st"]').isDisabled(), true);

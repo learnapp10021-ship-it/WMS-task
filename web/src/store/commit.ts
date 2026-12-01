@@ -5,6 +5,7 @@ import { normalize } from "../domain/config.ts";
 import { conf, me, role } from "../domain/derive.ts";
 import { D, R, emit, save } from "./state.ts";
 import { info, notify } from "./ui.ts";
+import { askSeed } from "./sync.ts";
 
 const JUDUL: Record<string, string> = { PIC: "Pengguna", Area: "Area", Rak: "Rak", Deadline: "Deadline", Akses: "Akses", File: "Isi file", Cadangan: "Pengaturan" };
 let chain: Promise<unknown> = Promise.resolve();
@@ -15,13 +16,20 @@ export function commit(sec: string, mutate: (c: Conf) => string): Promise<boolea
     const by = me()!.name;
     try {
       let base = conf();
-      if (R.db) { const snap = await R.db.doc("so_cfg/main").get(); if (snap.exists) base = normalize(clone(snap.data())); }
+      let kosong = false;
+      if (R.db) { const snap = await R.db.doc("so_cfg/main").get(); if (snap.exists) base = normalize(clone(snap.data())); else kosong = R.sync.on; }
       const next = clone(base); next.sched.forEach((s) => { if (!s.since) s.since = D.installed; });
       const text = mutate(next); if (!text) { notify("in", "Tidak ada perubahan", { key: "commit" }); return true; }
       if (!next.people.some((p) => p.active && p.role === "admin")) throw new Error("Harus ada minimal satu Admin aktif.");
       /* area milik orang nonaktif / bukan PIC dilepas dan dicatat */
       next.areas.forEach((a) => { const p = next.people.find((x) => x.id === a.pic); if (a.pic && (!p || !p.active || p.role !== "pic")) moveArea(a, ""); });
       next.rev = base.rev + 1;
+      /* database bersama masih kosong: perubahan pertama juga mengisinya, jadi butuh persetujuan yang sama (lihat askSeed) */
+      if (kosong) {
+        const batal = (detail: string) => { notify("wa", "Perubahan tidak disimpan", { detail, key: "commit" }); return false; };
+        if (!(await askSeed(next))) return batal("Data bersama masih kosong dan tidak jadi diisi dari perangkat ini.");
+        if ((await R.db.doc("so_cfg/main").get()).exists) return batal("Perangkat lain baru saja mengisi data bersama. Ulangi perubahannya.");
+      }
       const h: Hist = { t: new Date().toISOString(), by, sec, text };
       let tanpaHistori = false;
       if (R.db) { await R.db.doc("so_cfg/main").set(next); R.cfgRemote = true; try { await R.db.collection("so_hist").add(h); } catch { D.hist.unshift(h); tanpaHistori = true; } }

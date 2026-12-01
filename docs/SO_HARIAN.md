@@ -6,6 +6,8 @@ dan yang dibaca dari import hanya rak yang belum SO.
 ## Alur PIC
 1. Beranda: **Tugas · Hari ini · Selesai · Sisa**, batas, dan saran rak per hari.
 2. SO beberapa rak (**Mulai SO** atau pilih di tab Rak).
+   Tab Rak: **Belum SO** (bawaan, hanya rak yang masih open) · **Selesai** · **Semua**.
+   SO ulang: buka rak dari **Selesai**, ubah angkanya, lalu **Simpan SO ulang** (rak yang sudah disimpan: lihat Aturan).
 3. **Simpan SO hari ini (N)** → konfirmasi → halaman **Hasil** menampilkan file adjustment untuk N rak itu saja. Unduh Tahap 1, lalu Tahap 2.
 4. Sisa rak berstatus **Perlu import**. Import tarikan WMS terbaru di tab **Data** (oleh PIC atau Admin), lalu **Lanjut SO**.
 

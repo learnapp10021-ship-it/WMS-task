@@ -1,6 +1,8 @@
 /* urut natural (A2 < A10). Satu Collator dipakai ulang: hasil sama dengan localeCompare(…, {numeric:true}) tetapi jauh lebih cepat untuk ribuan rak. */
 const COLL = new Intl.Collator(undefined, { numeric: true });
 export const nat = (a: unknown, b: unknown) => COLL.compare(String(a), String(b));
+/* buang galat pecahan biner (2.2 + 1 = 3.2000000000000002) untuk qty desimal; angka bulat tidak berubah */
+export const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
 export const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 export const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const pad = (n: number) => String(n).padStart(2, "0");

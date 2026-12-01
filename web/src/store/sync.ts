@@ -1,10 +1,10 @@
 /* Sinkronisasi dengan penyimpanan bersama: host (window.claude) atau Supabase (store/cloud.ts). Struktur dokumen remote tidak boleh berubah. */
-import type { Entry } from "../lib/types.ts";
+import type { Conf, Entry } from "../lib/types.ts";
 import { clone, today, ymd } from "../lib/util.ts";
-import { fixEntry, legacyEntry, normalize, validEntry } from "../domain/config.ts";
+import { defaultConf, fixEntry, legacyEntry, normalize, validEntry } from "../domain/config.ts";
 import { alerts, me } from "../domain/derive.ts";
 import { D, R, S, emit, save } from "./state.ts";
-import { notify } from "./ui.ts";
+import { ask, notify } from "./ui.ts";
 import { NET, backoff } from "../lib/net.ts";
 import { initCloud, refreshCloud } from "./cloud.ts";
 
@@ -85,10 +85,29 @@ export function onRacks(snap: any) {
   }
   if (changed) { save(); emit(); }
 }
+/* Database bersama yang masih kosong hanya diisi setelah Admin setuju: pengaturan pertama inilah yang menggantikan pengaturan di
+   semua perangkat lain, jadi HP yang masih kosong tidak boleh mengisinya diam-diam. c = pengaturan yang akan dibagikan. */
+export async function askSeed(c: Conf): Promise<boolean> {
+  const bawaan = JSON.stringify(normalize(clone(c))) === JSON.stringify(normalize(defaultConf()));
+  const orang = c.people.filter((p) => p.active).map((p) => p.name), isi = `${orang.length} pengguna: ${orang.slice(0, 6).join(", ")}${orang.length > 6 ? ", …" : ""}`;
+  const pesan = `Data bersama masih kosong. Pengaturan ini akan dipakai SEMUA perangkat.\n\n${isi}.${bawaan ? "\n\nPengaturan di perangkat ini masih bawaan (belum pernah diubah). Kalau pengaturan yang benar ada di HP lain, pilih Batal lalu sambungkan HP itu lebih dulu." : ""}`;
+  return !!(await ask(pesan, { ok: "Bagikan", danger: bawaan }));
+}
+let seeding = false;
+async function seedShared() {
+  if (seeding) return; seeding = true;
+  try {
+    if (!(await askSeed(D.conf))) { notify("in", "Pengaturan belum dibagikan", { detail: "Untuk ditanya lagi, keluar lalu masuk sebagai Admin.", key: "seed" }); return; }
+    /* selama dialog terbuka perangkat lain bisa lebih dulu mengisi: jangan ditimpa */
+    const ref = R.db.doc("so_cfg/main");
+    if (!(await ref.get()).exists) { await ref.set(clone(D.conf)); notify("ok", "Pengaturan dibagikan", { key: "seed" }); }
+    R.cfgRemote = true;
+  } catch { notify("wa", "Pengaturan belum terkirim", { detail: "Keluar lalu masuk lagi sebagai Admin untuk mencoba ulang.", key: "seed" }); }
+  finally { seeding = false; }
+}
 let akunSig = "";
 export async function writeAccount() {
-  /* database bersama yang masih kosong: pengaturan (pengguna, area, jadwal) diisi dari perangkat Admin, bukan dari perangkat PIC */
-  if (R.db && R.sync.on && R.cfgSeen && !R.cfgRemote && me()?.role === "admin") { try { await R.db.doc("so_cfg/main").set(clone(D.conf)); R.cfgRemote = true; } catch { /* dicoba lagi saat masuk berikutnya */ } }
+  if (R.db && R.sync.on && R.cfgSeen && !R.cfgRemote && me()?.role === "admin") await seedShared();
   if (!R.db || !R.uid || !R.cfgSeen) return; const who = me()?.id || "", sig = R.uid + "|" + who + "|" + today(); if (sig === akunSig) return; akunSig = sig;
   try { await R.db.doc("so_akun/" + R.uid).set({ who, t: new Date().toISOString() }); } catch { /* abaikan */ }
 }
