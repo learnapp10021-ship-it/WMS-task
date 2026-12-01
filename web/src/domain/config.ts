@@ -49,5 +49,6 @@ export function legacyEntry(rack: string, d: any): Entry {
   const t = String(d.t || "");
   return { id: `legacy|${rack}|${t}`, t, a: "ok", rack, area: String(d.area || ""), pic: d.pic ? slug(d.pic) : "", name: String(d.pic || ""), type: d.type === "item" ? "item" : "stock", rows: Array.isArray(d.rows) ? d.rows : [] };
 }
-export function validEntry(e: any): boolean { return e && typeof e.id === "string" && typeof e.t === "string" && !isNaN(Date.parse(e.t)) && typeof e.rack === "string" && (e.a === "ok" || e.a === "batal"); }
-export const fixEntry = (e: any): Entry => Object.assign({}, e, { rows: (Array.isArray(e.rows) ? e.rows : []).filter(Boolean).map((x: any) => ({ sku: String(x.sku), name: String(x.name), sys: +x.sys || 0, act: +x.act || 0, x: x.x ? 1 : 0 })), type: e.type === "item" ? "item" : "stock" });
+export function validEntry(e: any): boolean { return e && typeof e.id === "string" && typeof e.t === "string" && !isNaN(Date.parse(e.t)) && typeof e.rack === "string" && (e.a === "ok" || e.a === "batal" || e.a === "simpan"); }
+const simpanan = (e: any) => (e.a !== "simpan" ? {} : { ids: (Array.isArray(e.ids) ? e.ids : []).map(String), upd: Object.fromEntries(Object.entries<any>(e.upd || {}).filter(([k]) => /^[A-Z0-9]{1,8}$/.test(k)).map(([k, v]) => [k, +v || 0])) });
+export const fixEntry = (e: any): Entry => Object.assign({}, e, simpanan(e), { rows: (Array.isArray(e.rows) ? e.rows : []).filter(Boolean).map((x: any) => ({ sku: String(x.sku), name: String(x.name), sys: +x.sys || 0, act: +x.act || 0, x: x.x ? 1 : 0 })), type: e.type === "item" ? "item" : "stock" });

@@ -16,6 +16,8 @@ const dari = OLD.indexOf('${btn("st","Adjustment Stock"'), akhir = '${btn("n1","
 OLD = ganti(OLD, OLD.slice(dari, OLD.indexOf(akhir) + akhir.length), '${btn("n0","Adjustment Tahap 1",b.n0.length,"")}${btn("st","Adjustment Tahap 2",b.st.length,"o")}');
 /* tombol Salin: Tanggal ditulis dd/mm/yyyy */
 OLD = ganti(OLD, "r[0]=today();return r", 'r[0]=today().split("-").reverse().join("/");return r');
+/* import hanya memperbarui rak yang belum SO pada siklus ini (docs/SO_HARIAN.md) */
+OLD = ganti(OLD, "Object.keys(D.racks).forEach(c=>{if(ar.includes(D.racks[c].area))delete D.racks[c]});Object.assign(D.racks,X);", "const sudah=curDone();Object.keys(D.racks).forEach(c=>{if(ar.includes(D.racks[c].area)&&!sudah[c])delete D.racks[c]});Object.entries(X).forEach(([c,r])=>{if(!sudah[c]||!D.racks[c])D.racks[c]=r});");
 const NEW = readFileSync(resolve(web, "dist-offline/index.html"), "utf8");
 const baca = require("./baca-xlsx.cjs");
 const XLSX = "window.__x=[];window.XLSX={utils:{aoa_to_sheet:a=>{window.__x.push(a);return{}},book_new:()=>({}),book_append_sheet(){}},write:()=>new Uint8Array([1])}";
@@ -123,7 +125,7 @@ async function scenario(browser, isNew, host) {
   if (isNew && !host) { /* halaman baru */
     await logout(); await login("Admin"); mkdirSync(resolve(web, ".test-build"), { recursive: true });
     const shot = (n) => p.screenshot({ path: resolve(web, `.test-build/${n}.png`) });
-    await shot("monitor"); await btn("Tugas rak", "main"); assert.match(await p.locator("#tasks").innerText(), /Belum SO/); await btn(/^Selesai \(/, "main"); assert.match(await p.locator("#tasks").innerText(), /A1-09-B[\s\S]*Selesai[\s\S]*oleh wirja/); await btn(/^Selisih \(0\)/, "main"); assert.match(await p.locator("#tasks").innerText(), /Tidak ada rak/); await btn(/^Selesai \(/, "main"); await shot("tasks");
+    await shot("monitor"); await btn("Tugas rak", "main"); assert.match(await p.locator("#tasks").innerText(), /Belum SO/); await btn(/^Selesai \(/, "main"); assert.match(await p.locator("#tasks").innerText(), /A1-09-B[\s\S]*Selesai[\s\S]*oleh wirja/); /* rak yang sudah SO tetap ada setelah import file yang tidak memuatnya */ await btn(/^Selisih \(2\)/, "main"); assert.match(await p.locator("#tasks").innerText(), /A1-01-A[\s\S]*A1-02-A/); await btn(/^Selesai \(/, "main"); await shot("tasks");
     await nav("Dashboard"); assert.match(await p.locator("#kpi").innerText(), /Rak di data/); await shot("dashboard");
     await nav("Pengaturan"); await sub("PIC"); await btn(/^Supervisor$/, 'main [aria-label="Role"]'); assert.equal(await p.locator("main button.rk").count(), 1); await p.locator("main").getByLabel("Cari pengguna").fill("zzz"); assert.equal(await p.locator("main button.rk").count(), 0); await shot("users");
     await setMenu("PIC"); await btn("+ Tambah PIC", "main"); assert.equal(await p.inputValue("#fr"), "pic"); await shot("sheet"); await btn("Tutup", "#shc");

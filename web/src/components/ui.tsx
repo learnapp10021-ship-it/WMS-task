@@ -85,8 +85,8 @@ export function Seg({ value, options, onChange, label }: { value: string; option
 export const ChipRow = ({ children, label, cls = "" }: { children?: ReactNode; label: string; cls?: string }) =>
   <div className={`fchips ${cls}`} role="group" aria-label={label}>{children}</div>;
 /* Dropdown filter. list[0] adalah opsi "semua" (nilai ""); saat nilainya dipilih, kontrol diberi penanda aktif. */
-export const FilterSelect = ({ value, onChange, label, list, id }: { value: string; onChange: (v: string) => void; label: string; list: [string | number, string][]; id?: string }) =>
-  <select id={id} className="fs" aria-label={label} data-on={value !== ""} value={value} onChange={(e) => onChange(e.target.value)}><Options list={list} /></select>;
+export const FilterSelect = ({ value, onChange, label, list, id, cls = "" }: { value: string; onChange: (v: string) => void; label: string; list: [string | number, string][]; id?: string; cls?: string }) =>
+  <select id={id} className={`fs ${cls}`} aria-label={label} data-on={value !== ""} value={value} onChange={(e) => onChange(e.target.value)}><Options list={list} /></select>;
 /* Kotak cari dengan ikon dan tombol hapus. Tanpa label → pakai <label htmlFor={id}> dari luar. */
 export function SearchBox({ id, value, onChange, placeholder, label, autoFocus }: { id?: string; value: string; onChange: (v: string) => void; placeholder: string; label?: string; autoFocus?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);

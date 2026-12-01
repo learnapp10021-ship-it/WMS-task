@@ -7,15 +7,17 @@ import { S, repaint } from "../store/state.ts";
 import { VirtualList } from "../components/VirtualList.tsx";
 import { Alerts, Bar, Card, Chip, ChipRow, Empty, FilterBar, FilterSelect, Note, Pill, SearchBox, Seg, Stats, Table } from "../components/ui.tsx";
 
+/* judul baris riwayat: kode rak, atau "Simpan SO" untuk catatan simpan harian */
+export const rackName = (e: Entry) => (e.a === "simpan" ? "Simpan SO" : e.rack);
 /* hasil satu entri riwayat: teks dan warna */
 export const outcome = (e: Entry): [string, string] =>
-  e.a === "batal" ? ["SO dibatalkan", ""] : hasDif(e) ? [`Selisih ${dq(e)} pcs (${e.type === "item" ? "Item" : "Stock"})`, "w"] : ["Sesuai", "ok"];
+  e.a === "simpan" ? [`${e.ids?.length || 0} rak disimpan`, "ip"] : e.a === "batal" ? ["SO dibatalkan", ""] : hasDif(e) ? [`Selisih ${dq(e)} pcs (${e.type === "item" ? "Item" : "Stock"})`, "w"] : ["Sesuai", "ok"];
 export function EntryLine({ e }: { e: Entry; key?: string }) {
   const [text, tone] = outcome(e);
   return (
     <div className="it flex items-start gap-3 px-3.5 py-2.5 compact:px-4">
       <i aria-hidden="true" className={`mt-1.5 size-2 flex-none rounded-full ${tone === "ok" ? "bg-ok" : tone === "w" ? "bg-wa" : "bg-bd2"}`} />
-      <div className="min-w-0 flex-1"><div className="truncate"><b>{e.rack}</b> · {pname(e.pic) || e.name}</div><div className="mut">{fdt(e.t)} · {text}</div></div>
+      <div className="min-w-0 flex-1"><div className="truncate"><b>{rackName(e)}</b> · {pname(e.pic) || e.name}</div><div className="mut">{fdt(e.t)} · {text}</div></div>
     </div>
   );
 }

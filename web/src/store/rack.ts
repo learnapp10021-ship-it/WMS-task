@@ -1,7 +1,7 @@
 /* Login dan alur hitung rak */
 import type { Entry, Item } from "../lib/types.ts";
-import { clone, hashPin, rid, nat } from "../lib/util.ts";
-import { allRacks, canWork, curDone, cycle, dq, hasDif, me, mine, person } from "../domain/derive.ts";
+import { clone, fdt, hashPin, rid, nat } from "../lib/util.ts";
+import { allRacks, canWork, curDone, cycle, dq, hasDif, me, mine, person, progress, savedBy, staleAreas } from "../domain/derive.ts";
 import { ROLE } from "../domain/config.ts";
 import { NET } from "../lib/net.ts";
 import { D, R, S, emit, repaint, save, type Sheet } from "./state.ts";
@@ -10,7 +10,7 @@ import { flush, notifyCheck, writeAccount } from "./sync.ts";
 import { M } from "./master.ts";
 
 function enter(id: string) {
-  D.who = id; S.tab = ""; S.area = ""; S.seen = null; save(); emit();
+  D.who = id; S.tab = ""; S.area = ""; S.batch = ""; S.seen = null; save(); emit();
   const p = me(); clearNotes(); if (p) notify("ok", `Masuk sebagai ${p.name}`, { detail: ROLE[p.role], key: "auth" });
   notifyCheck(); writeAccount();
 }
@@ -34,7 +34,9 @@ type RackSheet = Extract<Sheet, { kind: "rack" }>;
 let seq = 0;
 export function openRack(c: string) {
   if (!canWork(c)) { notify("er", "Rak ini bukan area tugasmu", { key: "rack" }); return; }
-  const r = allRacks()[c], d = curDone()[c]?.e, items: Item[] = clone(r.items), val: Record<number, number> = {};
+  const r = allRacks()[c], d = curDone()[c]?.e;
+  if (!d && staleAreas().has(r.area)) { void mintaImport([r.area]); return; }
+  const items: Item[] = clone(r.items), val: Record<number, number> = {};
   if (d) {
     d.rows.filter((x) => x.x).forEach((x) => { if (!items.some((i) => i.s === x.sku)) items.push({ s: x.sku, n: x.name, q: 0, x: 1 }); });
     const used = new Set<number>(); items.forEach((i, n) => { const k = d.rows.findIndex((x, j) => x.sku === i.s && !used.has(j)); if (k >= 0) { used.add(k); val[n] = d.rows[k].act; } });
@@ -70,13 +72,32 @@ export function removeItem(n: number) {
   repaint();
   notify("in", "Barang dihapus", { detail: balik ? `${name} · barang sistem ditampilkan lagi.` : name, key: "item" });
 }
+/* SO sudah disimpan, data WMS belum diperbarui: arahkan ke halaman import */
+export async function mintaImport(areas: string[]) {
+  if (!(await ask(`SO sudah disimpan, jadi data WMS area ${areas.join(", ")} harus di-import lagi sebelum lanjut.\nHanya rak yang belum SO yang diperbarui.`, { ok: "Import data" }))) return;
+  S.sheet = null; S.auto = false; S.tab = "data"; S.msg = ""; repaint();
+}
+/* Simpan SO hari ini: hasil yang belum disimpan jadi satu kelompok file adjustment, lalu sisa rak menunggu import baru */
+export async function saveDay() {
+  const awal = progress(); if (!awal.fresh.length) { notify("in", "Belum ada hasil baru", { detail: "Selesaikan minimal satu rak dulu.", key: "simpan" }); return; }
+  const tanya = `Simpan SO hari ini?\n${awal.fresh.length} rak jadi satu kelompok file adjustment${awal.lama ? ` (termasuk ${awal.lama} rak dari hari sebelumnya)` : ""}.${awal.sisa ? `\nSisa ${awal.sisa} rak baru bisa dikerjakan setelah import data WMS terbaru.` : ""}`;
+  if (!(await ask(tanya, { ok: "Simpan" }))) return;
+  const p = progress(), saya = me(); if (!p.fresh.length || saya?.role !== "pic") return;
+  const upd: Record<string, number> = {};
+  mine().forEach(([c, r]) => { if (D.racks[c]) upd[r.area] = D.rackUpd[r.area] || 1; }); /* minimal 1: pengiriman pertama memberi versi 1, bukan data baru */
+  const m = addLog({ a: "simpan", rack: "", area: "", rows: [], ids: p.fresh.map((e) => e.id), upd });
+  S.per = 0; S.batch = m.id; S.sheet = null; S.auto = false; S.tab = "adj"; repaint();
+  notify("ok", "SO hari ini tersimpan", { detail: `${p.fresh.length} rak · unduh file Tahap 1 lalu Tahap 2`, key: "simpan" });
+}
 export function addLog(e: Partial<Entry> & Pick<Entry, "a" | "rack" | "area" | "rows">) {
+  if (e.a !== "simpan") S.batch = ""; /* ada hasil baru: pilihan kelompok di halaman Hasil kembali otomatis */
   const p = me()!; const full = Object.assign({ id: D.dev + "-" + rid(), t: new Date().toISOString(), pic: p.id, name: p.name, s: 0 }, e) as Entry;
   D.log.push(full); emit(); save(true); flush(); return full;
 }
 export async function finishRack(auto: boolean) {
   const sh = sheet(); if (!sh) return; const c = sh.c;
   if (!canWork(c)) { await info("Pembagian area sudah berubah. Rak ini bukan tugasmu lagi, jadi hasilnya tidak disimpan."); closeSheet(); return; }
+  if (!curDone()[c] && staleAreas().has(allRacks()[c].area)) { await mintaImport([allRacks()[c].area]); return; }
   if (auto) { sh.items.forEach((i, n) => (sh.val[n] = +i.q || 0)); emit(); }
   const rows = sh.items.map((i, n) => { const v = String(sh.val[n] ?? ""); return { sku: i.s, name: i.n, sys: +i.q || 0, act: v === "" ? null : +v, x: i.x ? 1 : 0 }; });
   const bad = rows.findIndex((x) => x.act !== null && (!Number.isInteger(x.act) || x.act < 0)); if (bad >= 0) { notify("er", "Jumlah belum benar", { detail: "Jumlah harus angka bulat, 0 atau lebih.", key: "rack" }); document.getElementById("a" + bad)?.focus(); return; }
@@ -85,6 +106,9 @@ export async function finishRack(auto: boolean) {
   const out = sh.items.filter((i, n) => sh.gone[n] && (+i.q || 0) > 0);
   if (out.length && !(await ask(`${out.length} barang WMS tidak ada di rak dan akan dikeluarkan:\n${out.slice(0, 8).map((i) => `• ${i.n}: −${+i.q}`).join("\n")}${out.length > 8 ? `\n… dan ${out.length - 8} lainnya` : ""}\n\nSimpan?`, { ok: "Simpan" }))) return;
   if (S.sheet !== sh) return;
+  const lama = curDone()[c]?.e, simpanan = lama && savedBy(lama.id);
+  if (simpanan && !(await ask(`Rak ini sudah masuk SO yang disimpan ${fdt(simpanan.t)}.\nSimpan ulang hanya bila file simpanan itu belum di-upload ke WMS.`, { ok: "Simpan ulang" }))) return;
+  if (S.sheet !== sh) return;
   const done = rows.map((x) => ({ ...x, act: x.act ?? 0 }));
   if (done.some((x) => x.x) && sh.type === "stock") { sh.type = "item"; emit(); await info("Ada barang yang berbeda dengan sistem, jadi otomatis memakai Hitung ulang dari nol (Item)."); }
   const e = addLog({ a: "ok", rack: c, area: allRacks()[c].area, type: sh.type, rows: done, cycle: cycle().start });
@@ -92,9 +116,10 @@ export async function finishRack(auto: boolean) {
   notify("ok", `Rak ${c} tersimpan`, { detail: R.db && !NET.online ? `${hasil} · dikirim saat online` : hasil, key: "rack" }); if (S.auto) nextRack(); else closeSheet();
 }
 export function nextRack() {
-  const done = curDone(), p = mine().filter(([c]) => !done[c]);
-  if (!p.length) { closeSheet(); notify("ok", "Semua rak selesai", { detail: "Unduh file adjustment di tab Hasil.", key: "rack-all" }); return; }
-  openRack(p[0][0]);
+  const done = curDone(), stale = staleAreas(), p = mine().filter(([c]) => !done[c]), siap = p.filter(([, r]) => !stale.has(r.area));
+  if (!p.length) { closeSheet(); notify("ok", "Semua rak selesai", { detail: "Ketuk Simpan SO hari ini, lalu unduh filenya.", key: "rack-all" }); return; }
+  if (!siap.length) { closeSheet(); void mintaImport([...new Set(p.map(([, r]) => r.area))].sort(nat)); return; }
+  openRack(siap[0][0]);
 }
 export function startSO() { S.auto = true; nextRack(); }
 /* Item yang dikenal aplikasi: master Supabase (diutamakan) + nama dari import (D.names) + semua item di data rak lokal. Kode (article) inilah yang masuk ke file adjustment. */

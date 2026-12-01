@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { fdt } from "../lib/util.ts";
 import { build, type AdjFile } from "../domain/adjust.ts";
-import { activePics, cycle, dq, doneList, hasDif, pname, primary, role } from "../domain/derive.ts";
+import { activePics, cycle, dq, doneList, hasDif, pname, primary, role, scope } from "../domain/derive.ts";
 import { S, repaint } from "../store/state.ts";
 import { copyAdj, dlAdj } from "../store/files.ts";
 import { Btn, Card, Empty, FilterBar, FilterSelect, Note, Seg, Table } from "../components/ui.tsx";
 import { Icon } from "../components/icons.tsx";
 import { VirtualList } from "../components/VirtualList.tsx";
 
-const PerSeg = () => <Seg label="Siklus" value={String(S.per)} onChange={(v) => { S.per = +v; repaint(); }} options={[["0", "Siklus ini"], ["1", "Siklus lalu"]]} />;
+const PerSeg = () => <Seg label="Siklus" value={String(S.per)} onChange={(v) => { S.per = +v; S.batch = ""; repaint(); }} options={[["0", "Siklus ini"], ["1", "Siklus lalu"]]} />;
 /* siklus (kecuali jadwal "sekali") dan, untuk Admin/Supervisor, filter PIC dalam satu toolbar.
    Filter PIC berlaku untuk Hasil dan Selisih, jadi keduanya menampilkannya. */
 function ResultFilters() {
   const once = primary().freq === "sekali", withPic = role() !== "pic"; if (once && !withPic) return null;
-  return <FilterBar label="Filter hasil">{!once && <PerSeg />}{withPic && <FilterSelect label="Filter PIC" value={S.hpic} onChange={(v) => { S.hpic = v; repaint(); }} list={[["", "Semua PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])]} />}</FilterBar>;
+  return <FilterBar label="Filter hasil">{!once && <PerSeg />}{withPic && <FilterSelect label="Filter PIC" value={S.hpic} onChange={(v) => { S.hpic = v; S.batch = ""; repaint(); }} list={[["", "Semua PIC"], ...activePics().map((p): [string, string] => [p.id, p.name])]} />}</FilterBar>;
 }
 
 export function Diff() {
@@ -46,7 +46,16 @@ export function Diff() {
 }
 export function Results() {
   const [copy, setCopy] = useState("");
-  const b = build(), per = cycle(S.per);
+  const sc = scope(), b = build(), per = cycle(S.per);
+  /* kelompok "Simpan SO hari ini"; pemilihnya baru tampil setelah ada simpanan */
+  const m = sc.batch?.m, batal = m ? (m.ids?.length || 0) - sc.sel.length : 0;
+  const pilih = sc.items.length > 0 && <FilterBar label="Kelompok simpanan">
+    <FilterSelect id="batch" cls="flex-[1_1_100%]! md:flex-[0_1_26rem]!" label="Kelompok SO yang diunduh" value={sc.key} onChange={(v) => { S.batch = v; setCopy(""); repaint(); }} list={[
+      ...(sc.fresh.length ? [["new", `Belum disimpan · ${sc.fresh.length} rak`] as [string, string]] : []),
+      ...sc.items.map((x): [string, string] => [x.m.id, `Disimpan ${fdt(x.m.t)} · ${x.list.length} rak${role() === "pic" ? "" : ` · ${pname(x.m.pic) || x.m.name}`}`]),
+      ["all", `Semua rak siklus ini · ${sc.list.length} rak`],
+    ]} />
+  </FilterBar>;
   if (!b.cs && !b.ci) return <><ResultFilters /><div className="cd"><Empty icon="file" title="Belum ada rak yang selesai SO pada siklus ini.">File adjustment muncul setelah ada rak yang disimpan.</Empty></div></>;
   const file = (k: AdjFile, t: string, d: string, n: number, cl: string) => (
     <div className="it flex flex-wrap items-center gap-x-4 gap-y-2.5 px-3.5 py-3 compact:px-4">
@@ -62,7 +71,10 @@ export function Results() {
   return (
     <>
       <ResultFilters />
-      <Card title={`${b.cs + b.ci} rak selesai SO`} desc={`Sejak ${fdt(per.start)} · ${b.cs} rak koreksi Stock · ${b.ci} rak koreksi Item`} />
+      {pilih}
+      <Card title={`${b.cs + b.ci} rak selesai SO`} desc={`${m ? `Disimpan ${fdt(m.t)} oleh ${pname(m.pic) || m.name}` : sc.key === "new" ? "Belum disimpan" : `Sejak ${fdt(per.start)}`} · ${b.cs} rak koreksi Stock · ${b.ci} rak koreksi Item`} />
+      {batal > 0 && <Note>{batal} rak dari simpanan ini sudah dibatalkan atau di-SO ulang, jadi tidak ikut file ini.</Note>}
+      {sc.key === "all" && sc.items.length > 0 && <Note>Pilihan ini <b>termasuk rak dari simpanan sebelumnya</b>. Jangan upload ulang yang sudah masuk WMS.</Note>}
       <Card flush title="File adjustment">
         <div className="it bg-sub px-3.5 py-2.5 compact:px-4"><Note cls="mb-0!"><b>Tahap 1</b> dulu sampai selesai: keluarkan item WMS yang salah (NOL). Baru <b>Tahap 2</b>: satu berkas Stock berisi penyesuaian − / + (selisih qty dan item aktual). Tahap 1 kosong = dilewati.</Note></div>
         {file("n0", "Adjustment Tahap 1 · Keluarkan item WMS yang salah (NOL)", "Minus sebesar stok sistem", b.n0.length, "")}

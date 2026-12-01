@@ -1,6 +1,6 @@
 /* Dua berkas adjustment untuk logika 2 tahap. Format kolom adalah kontrak dengan WMS: jangan diubah.
    Qty SELALU penambah/pengurang stok WMS (delta): file NOL = minus stok sistem; file Stock = aktual − sistem, atau + qty aktual untuk item baru. */
-import { conf, doneList } from "./derive.ts";
+import { conf, scope } from "./derive.ts";
 
 export const HEAD = ["Tanggal","Site","Location","Rak","Kode Item","Keterangan","Qty","Kode Kategori"];
 export const NM = { n0: "adjust_item_1_NOL", st: "adjust_stock" } as const;
@@ -32,4 +32,5 @@ export function buildFrom(list: [string, AdjEntry][], C: ReturnType<typeof conf>
   });
   return { st, n0, cs, ci };
 }
-export const build = () => buildFrom(doneList().map(([c, d]) => [c, d] as [string, AdjEntry]), conf().adj);
+/* hanya rak pada cakupan yang dipilih di halaman Hasil (semua, belum disimpan, atau satu simpanan) */
+export const build = () => buildFrom(scope().sel.map(([c, d]) => [c, d] as [string, AdjEntry]), conf().adj);

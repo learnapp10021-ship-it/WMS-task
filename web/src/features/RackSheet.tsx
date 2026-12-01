@@ -1,5 +1,6 @@
 /* Panel isi rak. Dibuat ringkas untuk HP; area ketuk tetap minimal 44px, tombol Simpan menempel di bawah. */
-import { allRacks, curDone, mine } from "../domain/derive.ts";
+import { allRacks, curDone, mine, savedBy } from "../domain/derive.ts";
+import { fdt } from "../lib/util.ts";
 import type { Sheet } from "../store/state.ts";
 import { addItem, finishRack, removeItem, restoreItem, same, setType, setVal, step, undoRack } from "../store/rack.ts";
 import { Btn, Note, Seg } from "../components/ui.tsx";
@@ -22,10 +23,12 @@ export function RackSheet({ sh }: { sh: Extract<Sheet, { kind: "rack" }> }) {
   const { c, items, val, type, was, gone } = sh, r = allRacks()[c] || { area: "", status: "", items: [] }, done = curDone(), rem = mine().filter(([x]) => !done[x]).length;
   const bk = items.some((i) => i.bs || i.bm), empty = !items.length, swapped = items.some((i) => i.x);
   const hidden = items.map((i, n) => ({ i, n })).filter(({ n }) => gone[n]);
+  const simpanan = done[c] && savedBy(done[c].e.id);
   return (
     <>
       <SheetHead title={`Rak ${c}`} sub={[`Area ${r.area}`, r.status || "", `sisa ${rem} rak`].filter(Boolean).join(" · ")} />
       <div className="sb">
+        {simpanan && <Note cls="mt-3 mb-0!">Sudah masuk SO yang disimpan {fdt(simpanan.t)}. Kalau filenya sudah di-upload ke WMS dan rak perlu dihitung ulang: <b>Batalkan SO rak ini</b>, import data terbaru, lalu SO lagi.</Note>}
         {/* disembunyikan bila ada barang lain: "semua sesuai" akan membuang isian tersebut */}
         {!swapped && <Btn cls="o block my-3 max-[360px]:px-2 max-[360px]:text-[13px]" icon="check" data-act="allok" onClick={() => finishRack(true)}>{empty ? "Rak kosong, selesai" : "Semua Sesuai (langsung selesai)"}</Btn>}
         {bk && <Note cls={swapped ? "mt-3" : ""}>Ada booking susun/muat di rak ini. Pastikan barang yang dibooking ikut dihitung.</Note>}

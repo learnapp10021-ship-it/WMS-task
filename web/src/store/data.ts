@@ -2,7 +2,7 @@
 import type { AdjKey, Entry, Rack } from "../lib/types.ts";
 import { nat, rid, today } from "../lib/util.ts";
 import { ADJL, fixEntry, legacyEntry, normalize, validEntry } from "../domain/config.ts";
-import { areaObj, conf, entries, me, role, visibleAreas } from "../domain/derive.ts";
+import { areaObj, conf, curDone, entries, me, role, saves, visibleAreas } from "../domain/derive.ts";
 import { qtyNum, txt } from "../domain/parse.ts";
 import { D, R, S, emit, save } from "./state.ts";
 import { ask, info, notify } from "./ui.ts";
@@ -45,11 +45,17 @@ export function proc(rows: unknown[][]) {
   });
   const ar = [...new Set(Object.values(X).map((r) => r.area))].sort(nat);
   if (!ar.length) return done(`Tidak ada rak yang bisa diproses.${unknown ? ` ${unknown} baris areanya belum terdaftar.` : ""}${skip ? ` ${skip} baris di luar area tugasmu.` : ""}`);
-  Object.keys(D.racks).forEach((c) => { if (ar.includes(D.racks[c].area)) delete D.racks[c]; }); Object.assign(D.racks, X);
-  const now = Date.now(); ar.forEach((a) => (D.rackUpd[a] = now)); save(true); ar.forEach(uploadArea);
+  /* Hanya rak yang belum SO pada siklus ini yang diperbarui. Rak yang sudah SO dibiarkan (diisi hanya bila belum ada di HP). */
+  const sudah = curDone(), lewati = new Set(Object.keys(X).filter((c) => sudah[c]));
+  Object.keys(D.racks).forEach((c) => { if (ar.includes(D.racks[c].area) && !sudah[c]) delete D.racks[c]; });
+  Object.entries(X).forEach(([c, r]) => { if (!sudah[c] || !D.racks[c]) D.racks[c] = r; });
+  const baru = Object.keys(X).length - lewati.size, baris = n - [...lewati].reduce((t, c) => t + X[c].items.length, 0);
+  /* versi data harus naik melewati versi saat SO disimpan, walau jam HP berubah */
+  const now = Date.now(), batas = saves(); ar.forEach((a) => (D.rackUpd[a] = Math.max(now, ...batas.map((m) => (m.upd?.[a] ?? -1) + 1)))); save(true); ar.forEach(uploadArea);
   const sm = ar.map((a) => { const m = areaObj(a)!.master, c = Object.values(X).filter((r) => r.area === a).length; return !m || c === m ? `${a}: ${c} rak` : `${a}: ${c} rak dari ${m} (master)`; }).join("\n");
-  done(`${Object.keys(X).length} rak (${n} baris) berhasil diimport.\n${sm}${unknown ? `\n${unknown} baris dilewati karena areanya belum terdaftar.` : ""}${skip ? `\n${skip} baris dilewati karena di luar area tugasmu.` : ""}`,
-    { ringkas: `${Object.keys(X).length} rak (${n} baris)${unknown + skip ? ` · ${unknown + skip} baris dilewati` : ""}`, lewat: unknown + skip > 0 });
+  const sdh = lewati.size ? `\n${lewati.size} rak sudah SO dilewati, datanya tidak diubah.` : "";
+  done(`${baru} rak (${baris} baris) berhasil diimport.${sdh}\n${sm}${unknown ? `\n${unknown} baris dilewati karena areanya belum terdaftar.` : ""}${skip ? `\n${skip} baris dilewati karena di luar area tugasmu.` : ""}`,
+    { ringkas: `${baru} rak (${baris} baris)${lewati.size ? ` · ${lewati.size} sudah SO dilewati` : ""}${unknown + skip ? ` · ${unknown + skip} baris dilewati` : ""}`, lewat: unknown + skip > 0 });
 }
 export function backup() { return saveFile(`cadangan_so_rak_${today()}.json`, JSON.stringify({ v: 3, racks: D.racks, rackUpd: D.rackUpd, names: D.names, log: entries(), conf: conf(), hist: histList() })); }
 export function restore(f?: File) {
@@ -61,7 +67,7 @@ export function restore(f?: File) {
     const have = new Set(entries().map((q) => q.id));
     const sebelum = D.log.length;
     list.filter(validEntry).map(fixEntry).filter((q: Entry) => !have.has(q.id)).forEach((q: Entry) => D.log.push(Object.assign({}, q, { s: 0 })));
-    const tambah = D.log.length - sebelum;
+    const tambah = D.log.slice(sebelum).filter((q) => q.a !== "simpan").length;
     const okR = Object.entries<any>(x.racks).filter(([c, r]) => c !== "__proto__" && r && Array.isArray(r.items)), vis = new Set(visibleAreas()), allow = new Set<string>(okR.map(([, r]) => r.area).filter((a) => vis.has(a)));
     Object.keys(D.racks).forEach((c) => { if (allow.has(D.racks[c].area)) delete D.racks[c]; });
     okR.forEach(([c, r]) => { if (allow.has(r.area)) { D.racks[c] = r; D.rackUpd[r.area] = Date.now(); } });

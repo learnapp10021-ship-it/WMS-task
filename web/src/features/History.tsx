@@ -3,20 +3,20 @@ import { fdt } from "../lib/util.ts";
 import { entries, pname } from "../domain/derive.ts";
 import { dlHist, dlWork, histList, warmXlsx } from "../store/files.ts";
 import { Btn, Card, Table } from "../components/ui.tsx";
-import { activity, outcome } from "./Monitor.tsx";
+import { activity, outcome, rackName } from "./Monitor.tsx";
 
 export function History() {
   useEffect(warmXlsx, []);
   const h = histList(), w = activity(60);
   return (
     <>
-      <Card flush title="Riwayat pekerjaan SO" desc="Setiap simpan dan pembatalan tercatat dengan nama PIC dan waktunya." actions={<Btn cls="s sm" icon="down" disabled={!entries().length} aria-label="Unduh riwayat pekerjaan (Excel)" onClick={dlWork}>Excel</Btn>}>
+      <Card flush title="Riwayat pekerjaan SO" desc="Setiap simpan rak, pembatalan, dan Simpan SO harian tercatat dengan nama PIC dan waktunya." actions={<Btn cls="s sm" icon="down" disabled={!entries().length} aria-label="Unduh riwayat pekerjaan (Excel)" onClick={dlWork}>Excel</Btn>}>
         {w.length ? (
           <Table cols="minmax(130px,1fr) minmax(90px,1fr) minmax(90px,1fr) minmax(190px,1.6fr)" head={["Waktu", "Rak", "PIC", "Hasil"]}>
             {w.map((e) => { const [text, tone] = outcome(e); return (
               <div className="tr" key={e.id}>
                 <span className="sub mut num">{fdt(e.t)}<span className="mo"> · {pname(e.pic) || e.name}</span></span>
-                <b className="truncate">{e.rack}</b>
+                <b className="truncate">{rackName(e)}</b>
                 <span className="dk truncate">{pname(e.pic) || e.name}</span>
                 <span className="end"><span className={`tg ${tone}`}>{text}</span></span>
               </div>

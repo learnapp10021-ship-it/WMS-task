@@ -1,6 +1,6 @@
 /* Turunan data, jadwal, status, notifikasi, hak akses. Padanan 1:1 aplikasi asli. */
 import type { Alert, Area, Conf, DoneMap, Entry, Eval, Period, Person, Rack, Sched } from "../lib/types.ts";
-import { addDays, atTime, dateVal, dayStart, dur, fdt, fdy, nat } from "../lib/util.ts";
+import { addDays, atTime, dateVal, dayStart, dur, fdt, fdy, nat, ymd } from "../lib/util.ts";
 import { D, R, S, onDirty } from "../store/state.ts";
 
 /* Cache turunan. Prinsip: cache TIDAK PERNAH dipakai bila sumber datanya berubah.
@@ -31,7 +31,7 @@ function reduceDone(list: Entry[], start: number, end: number): DoneMap {
   for (const e of list) {
     const t = ts(e);
     if (e.a === "ok") { if (t >= start && t < end) m[e.rack] = { e, first: m[e.rack] ? m[e.rack].first : t }; }
-    else if (m[e.rack] && ts(m[e.rack].e) >= (+(e.from as number) || 0)) delete m[e.rack];
+    else if (e.a === "batal" && m[e.rack] && ts(m[e.rack].e) >= (+(e.from as number) || 0)) delete m[e.rack];
   }
   return m;
 }
@@ -135,11 +135,57 @@ export function identity(): { p?: Person; locked?: boolean; block?: string; wait
 export const me = () => identity().p;
 export const role = () => me()?.role;
 export const visibleAreas = () => (role() === "pic" ? areasOf(me()!.id) : conf().areas.filter((a) => a.active).map((a) => a.code));
-export const mine = (area?: string) => { const v = new Set(visibleAreas()); return Object.entries(allRacks()).filter(([c, r]) => v.has(r.area) && (!area || r.area === area)).sort((a, b) => nat(a[0], b[0])); };
+/* daftar rak yang terlihat, urut natural. Pengurutan di-cache (dipanggil beberapa kali per render); pemanggil menerima salinan */
+let MA: Record<string, Rack> | null = null, MK = "", ML: [string, Rack][] = [];
+export function mine(area?: string) {
+  const all = allRacks(), vis = visibleAreas(), key = vis.join();
+  if (MA !== all || MK !== key) { MA = all; MK = key; const v = new Set(vis); ML = Object.entries(all).filter(([, r]) => v.has(r.area)).sort((a, b) => nat(a[0], b[0])); }
+  return area ? ML.filter(([, r]) => r.area === area) : ML.slice();
+}
 export const canWork = (c: string) => role() === "pic" && !!allRacks()[c] && areasOf(me()!.id).includes(allRacks()[c].area);
 export const curDone = () => { const p = cycle(); return doneIn(p.start, p.end); };
 /* rak selesai pada siklus terpilih, disaring sesuai peran / filter PIC */
 export function doneList(): [string, Entry][] {
   const p = cycle(S.per), v = new Set(visibleAreas()), racks = allRacks();
   return Object.entries(doneIn(p.start, p.end)).map(([c, g]): [string, Entry] => [c, g.e]).filter(([c, e]) => { const area = racks[c]?.area || e.area; if (role() === "pic") return v.has(area); return !S.hpic || owner(area)?.id === S.hpic; }).sort((a, b) => nat(a[0], b[0]));
+}
+
+/* ---- SO dicicil per hari (docs/SO_HARIAN.md) ---- */
+export const saves = () => entries().filter((e) => e.a === "simpan");
+/* hasil siklus terpilih, dipisah: tiap simpanan (terbaru dulu) dan yang belum disimpan */
+export function batches() {
+  const list = doneList(), saved = new Set<string>();
+  const items = saves().map((m) => { const ids = new Set(m.ids); ids.forEach((i) => saved.add(i)); return { m, list: list.filter(([, e]) => ids.has(e.id)) }; }).filter((b) => b.list.length).reverse();
+  return { list, items, fresh: list.filter(([, e]) => !saved.has(e.id)) };
+}
+/* Isi halaman dan file Hasil. S.batch: "" = otomatis, "all", "new", atau id simpanan. Otomatis untuk PIC: yang belum disimpan,
+   atau simpanan terakhir, supaya hasil hari sebelumnya tidak ikut di-upload dua kali. Admin/Supervisor: semua. */
+export function scope() {
+  const b = batches(), auto = role() !== "pic" || !b.items.length ? "all" : b.fresh.length ? "new" : b.items[0].m.id;
+  const ada = (k: string) => k === "all" || (k === "new" && b.fresh.length > 0) || b.items.some((x) => x.m.id === k);
+  const key = b.items.length && S.batch && ada(S.batch) ? S.batch : auto;
+  const batch = b.items.find((x) => x.m.id === key);
+  return { ...b, key, batch, sel: batch ? batch.list : key === "new" ? b.fresh : b.list };
+}
+/* rak yang sudah masuk simpanan: id hasil -> catatan simpanan */
+export const savedBy = (id: string) => saves().find((m) => m.ids?.includes(id));
+/* Area yang datanya belum di-import ulang sejak SO disimpan (versi data rak belum naik). Rak belum SO di area ini ditahan. */
+export function staleAreas(): Set<string> {
+  const out = new Set<string>();
+  for (const m of saves()) for (const [a, v] of Object.entries(m.upd || {})) if ((D.rackUpd[a] || 0) <= v) out.add(a);
+  return out;
+}
+/* ringkasan pekerjaan PIC pada siklus berjalan */
+export function progress() {
+  const rs = mine(), done = curDone(), stale = staleAreas(), day = ymd(Date.now());
+  const selesai = rs.filter(([c]) => done[c]), belum = rs.filter(([c]) => !done[c]);
+  const saved = new Set(saves().flatMap((m) => m.ids || []));
+  /* sama dengan isi halaman Hasil: termasuk rak selesai yang sudah tidak ada di daftar rak */
+  const area = new Set(visibleAreas()), all = allRacks();
+  const fresh = Object.entries(done).filter(([c, g]) => area.has(all[c]?.area || g.e.area) && !saved.has(g.e.id)).map(([, g]) => g.e);
+  return {
+    total: rs.length, selesai: selesai.length, sisa: belum.length, hariIni: selesai.filter(([c]) => ymd(done[c].e.t) === day).length,
+    fresh, lama: fresh.filter((e) => ymd(e.t) !== day).length,
+    siap: belum.filter(([, r]) => !stale.has(r.area)).length, perluImport: [...new Set(belum.map(([, r]) => r.area).filter((a) => stale.has(a)))].sort(nat),
+  };
 }

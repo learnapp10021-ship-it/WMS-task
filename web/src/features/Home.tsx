@@ -2,8 +2,8 @@ import type { Alert } from "../lib/types.ts";
 import { addDays, dayStart, fdt, fdy, ymd } from "../lib/util.ts";
 import { areaObj, areasOf, conf, curDone, cycle, entries, me, mine, primary, remain, scopeOf, statusOf } from "../domain/derive.ts";
 import { S, repaint } from "../store/state.ts";
-import { startSO } from "../store/rack.ts";
-import { Alerts, Bar, Btn, Card, Empty, Note, Pill, Stats } from "../components/ui.tsx";
+import { Alerts, Bar, Btn, Card, Empty, Pill, Stats } from "../components/ui.tsx";
+import { SoCard, menyatu } from "./SoCard.tsx";
 import { Icon } from "../components/icons.tsx";
 
 /* jumlah rak unik yang selesai per hari, 7 hari terakhir (satu kali lintasan atas riwayat) */
@@ -22,19 +22,14 @@ export function Home({ al }: { al: Alert[] }) {
   const toTab = (tab: string, area?: string) => () => { if (area !== undefined) S.area = area; S.tab = tab; repaint(); };
   if (!areas.length) return <><Alerts list={al} /><div className="cd"><Empty icon="rak" title="Belum ada area untukmu.">Minta Admin menugaskan area di Pengaturan → Area & Rak.</Empty></div></>;
   if (!rs.length) return <div className="cd"><Empty icon="data" title={`Belum ada data rak untuk area ${areas.join(", ")}.`} action={<Btn onClick={toTab("data")}>Ke Data</Btn>}>Data masuk otomatis setelah di-import, atau import sendiri file Informasi Rak.</Empty></div>;
-  const pd = rs.filter(([c]) => !done[c]).length, now = Date.now();
+  const now = Date.now();
   return (
     <>
       <Alerts list={al} />
       <div className="split">
         <div>
-          {pd ? (
-            <div className="cd flex flex-wrap items-center gap-x-4 gap-y-3">
-              <div className="min-w-48 flex-1"><div className="cd-t">{pd} rak belum SO</div><div className="mut">{rs.length - pd} dari {rs.length} rak selesai pada siklus ini</div></div>
-              <Btn cls="o lg w-full sm:w-auto" icon="check" onClick={startSO}>Mulai SO rak berikutnya ({pd})</Btn>
-            </div>
-          ) : <Note kind="in">Semua rak di areamu sudah SO pada siklus ini. Unduh file di tab Hasil.</Note>}
-          {conf().sched.filter((x) => x.active && scopeOf(x).some((q) => q.id === p.id)).sort((a, b) => Number(b.id === s.id) - Number(a.id === s.id)).map((x) => {
+          <SoCard />
+          {conf().sched.filter((x) => x.active && !(x.id === s.id && menyatu()) && scopeOf(x).some((q) => q.id === p.id)).sort((a, b) => Number(b.id === s.id) - Number(a.id === s.id)).map((x) => {
             const r = statusOf(x, p.id), days = Math.max(1, Math.ceil((r.due - now) / 864e5)), tip = x.id === s.id && r.left && now < r.due && days > 1 ? ` · saran ${Math.ceil(r.left / days)} rak per hari` : "";
             return <Card key={x.id} title={x.name} actions={<Pill r={r} />}><Stats items={[[r.T, "Target"], [r.A, "Actual"], [r.left, "Sisa rak"]]} /><Bar a={r.A} b={r.T} /><div className="mut">Batas {fdt(r.due)} · <b>{remain(r)}</b>{tip}</div></Card>;
           })}
@@ -56,7 +51,7 @@ export function Home({ al }: { al: Alert[] }) {
         </div>
         <div>
           <Week pid={p.id} />
-          <details className="cd"><summary className="text-sm">Cara pakai (3 langkah)</summary><ol className="text-[13px] text-tx2"><li>Ketuk tombol <b>Mulai SO</b>.</li><li>Hitung barang di rak. Jumlah sama? Ketuk <b>Semua Sesuai</b>. Beda? Ubah angkanya. Ada barang lain? Ketuk <b>+ Barang lain</b>.</li><li>Kalau sudah, buka tab <b>Hasil</b> dan unduh file adjustment.</li></ol></details>
+          <details className="cd"><summary className="text-sm">Cara pakai (4 langkah)</summary><ol className="text-[13px] text-tx2"><li>Ketuk tombol <b>Mulai SO</b>.</li><li>Hitung barang di rak. Jumlah sama? Ketuk <b>Semua Sesuai</b>. Beda? Ubah angkanya. Ada barang lain? Ketuk <b>+ Barang lain</b>.</li><li>Selesai untuk hari ini? Ketuk <b>Simpan SO hari ini</b>, lalu unduh file adjustment di tab <b>Hasil</b>.</li><li>Sebelum melanjutkan sisa rak, <b>import data WMS terbaru</b> di tab <b>Data</b>. Rak yang sudah SO tidak berubah.</li></ol></details>
           <div className="mut mb-3">Status rak diulang otomatis setiap siklus {s.name} (sejak {fdy(per.start)}).</div>
         </div>
       </div>

@@ -117,6 +117,10 @@ const SEED = { conf: { areas: [{ code: "G", master: 0, pic: "p_e", active: true,
   await so(P, "G-10"); mgr.off = false; await M.waitForSelector('#live[data-state="ok"]', { timeout: 70000 }); await until(async () => /3\/3 100% 100%/.test(await total(M)), "manager menyusul");
   await M.click('[data-act="report-copy"]'); const teks = await M.evaluate(() => window.__clip); assert.match(teks, /Rak dicek: 3 dari 3/); assert.doesNotMatch(teks, /perangkat ini|belum terbaru/);
 
+  /* Simpan SO hari ini ikut tersinkron: Manager melihat kelompok simpanan PIC */
+  await tab(P, "home"); await P.click('[data-act="save-day"]'); await P.click('[data-dlg="yes"]');
+  await tab(M, "adj"); await until(async () => /Disimpan .* · 3 rak · Encup/.test((await M.locator("#batch option").allInnerTexts()).join("|")), "simpanan PIC sampai ke Manager"); await tab(M, "dash");
+
   /* dibuka ulang: tetap tersambung. Sesi habis diperbarui sendiri; sesi dicabut = diminta masuk lagi */
   expiresIn = 61; await M.evaluate(() => localStorage.removeItem("so_sync_v1")); await M.reload(); await M.waitForSelector("#cloud-login"); await connect(M);
   await until(() => refreshed > 0, "token diperbarui otomatis");

@@ -1,6 +1,6 @@
 /* Excel dan unduhan. Berkas adjustment ditulis sendiri mengikuti template WMS (lib/xlsxAdj.ts); SheetJS dari CDN untuk impor dan berkas lain. */
 import { HEAD, NM, build, type AdjFile } from "../domain/adjust.ts";
-import { dq, entries, me, pname, role } from "../domain/derive.ts";
+import { dq, entries, me, pname, role, scope } from "../domain/derive.ts";
 import { today } from "../lib/util.ts";
 import { adjXlsx } from "../lib/xlsxAdj.ts";
 import { isOutdated } from "../lib/version.ts";
@@ -44,7 +44,8 @@ async function freshOrReload(): Promise<boolean> {
   if (await ask("Ada versi baru aplikasi. Berkas adjustment dari versi lama bisa salah, jadi tidak dibuat. Muat ulang sekarang?", { ok: "Muat ulang" })) location.reload();
   return false;
 }
-export async function dlAdj(k: AdjFile) { if (!(await freshOrReload())) return; const a = build()[k]; if (!a.length) return; const who = role() === "pic" ? me()!.name : pname(S.hpic) || "semua"; return saveFile(`${NM[k]}_${who.replace(/[^\w]+/g, "")}_${today()}.xlsx`, adjXlsx(HEAD, a)); }
+export async function dlAdj(k: AdjFile) { if (!(await freshOrReload())) return; const a = build()[k]; if (!a.length) return; const who = role() === "pic" ? me()!.name : pname(S.hpic) || "semua"; const b = scope().batch, jam = b ? "_" + new Date(b.m.t).toTimeString().slice(0, 5).replace(":", "") : ""; /* beberapa simpanan sehari: nama berbeda */
+  return saveFile(`${NM[k]}_${who.replace(/[^\w]+/g, "")}_${today()}${jam}.xlsx`, adjXlsx(HEAD, a)); }
 const LABEL: Record<AdjFile, string> = { n0: "Tahap 1 · NOL", st: "Tahap 2 · Stock" };
 /* teks tab-separated; mengembalikan null bila sudah tersalin, atau teks untuk disalin manual */
 export async function copyAdj(k: AdjFile): Promise<string | null> {
@@ -55,7 +56,7 @@ export async function copyAdj(k: AdjFile): Promise<string | null> {
 }
 export const histList = () => (R.db ? R.hist : D.hist);
 export async function dlWork() {
-  const rows = entries().map((e) => [new Date(e.t).toLocaleString("id-ID"), e.rack, e.area, pname(e.pic) || e.name, e.a === "batal" ? "Batal" : "Selesai", e.a === "batal" ? "" : e.type, e.a === "batal" ? "" : dq(e)]);
+  const rows = entries().map((e) => { const so = e.a === "ok"; return [new Date(e.t).toLocaleString("id-ID"), e.a === "simpan" ? `${e.ids?.length || 0} rak` : e.rack, e.area, pname(e.pic) || e.name, e.a === "batal" ? "Batal" : so ? "Selesai" : "Simpan SO harian", so ? e.type : "", so ? dq(e) : ""]; });
   return saveFile(`riwayat_so_${today()}.xlsx`, await sheetFile(["Waktu","Rak","Area","PIC","Aksi","Tipe koreksi","Selisih pcs"], rows, "Pekerjaan"));
 }
 export async function dlHist() { return saveFile(`riwayat_pengaturan_${today()}.xlsx`, await sheetFile(["Waktu","Oleh","Bagian","Perubahan"], histList().map((x) => [new Date(x.t).toLocaleString("id-ID"), x.by, x.sec, x.text]), "Perubahan")); }

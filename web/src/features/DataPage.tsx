@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { role } from "../domain/derive.ts";
+import { progress, role } from "../domain/derive.ts";
 import { DEMO, S, repaint } from "../store/state.ts";
 import { backup, fileIn, paste, restore, resync, wipe } from "../store/data.ts";
 import { warmXlsx } from "../store/files.ts";
+import { ImportNote } from "./SoCard.tsx";
 import { Btn, Card, Note } from "../components/ui.tsx";
 import { Icon } from "../components/icons.tsx";
 import { M, loadMaster } from "../store/master.ts";
@@ -35,17 +36,20 @@ function DropZone({ id, accept, aria, onFile }: { id: string; accept: string; ar
 }
 export function DataPage() {
   useEffect(warmXlsx, []);
-  const busy = S.msg === "Memproses file…";
+  const busy = S.msg === "Memproses file…", so = role() === "pic" ? progress() : null;
+  const lanjut = so && so.siap > 0 && (S.msgKind === "ok" || S.msgKind === "wa") && !busy;
   return (
     <div className="cols">
       <div>
         <Card title="Import Informasi Rak (tarikan WMS)">
+          {so && so.perluImport.length > 0 && <ImportNote areas={so.perluImport} />}
           <ol className="text-[13px] text-tx2"><li>Tarik data dari WMS (file Excel Informasi Rak).</li><li>Ketuk <b>Pilih file</b>, atau tempel isinya lalu ketuk <b>Proses data</b>.</li></ol>
           <DropZone id="f" accept=".csv,.txt,.xlsx,.xls" aria="File Informasi Rak" onFile={fileIn} />
           <label htmlFor="pt">Atau tempel dari Excel (termasuk baris judul)</label><textarea id="pt" spellCheck={false} value={S.paste} onChange={(e) => { S.paste = e.target.value; repaint(); }} />
           <Btn cls="block mt" data-act="paste" onClick={paste}>Proses data</Btn>
           {S.msg && <div id="msg" role="status" className={`al ${busy ? "in" : S.msgKind === "wa" ? "" : S.msgKind} mt mb-0!`}>{busy ? <i className="spin mt-px text-pri" aria-hidden="true" /> : <Icon name={S.msgKind === "ok" ? "check" : S.msgKind === "er" ? "alert" : S.msgKind === "wa" ? "sel" : "info"} />}<div className="min-w-0 flex-1">{rich(S.msg)}</div></div>}
-          <div className="mut mt">Area yang ada di file diperbarui, area lain tidak berubah. {role() === "admin" ? "Data rak dikirim ke semua pengguna." : "Hanya area tugasmu yang diproses."} Riwayat SO tetap tersimpan.</div>
+          {S.msg && lanjut && <Btn cls="o lg block mt-3" icon="check" data-act="lanjut-so" onClick={() => { S.tab = "rak"; S.msg = ""; repaint(); }}>Lanjut SO ({so!.siap} rak)</Btn>}
+          <div className="mut mt">Area yang ada di file diperbarui, area lain tidak berubah. Rak yang sudah SO pada siklus ini tidak diubah. {role() === "admin" ? "Data rak dikirim ke semua pengguna." : "Hanya area tugasmu yang diproses."} Riwayat SO tetap tersimpan.</div>
         </Card>
       </div>
       <div>
