@@ -36,16 +36,16 @@ export function Results() {
   const b = build(), per = cycle(S.per);
   const head = <ResultFilters withPic={role() !== "pic"} />;
   if (!b.cs && !b.ci) return <>{head}<div className="cd">Belum ada rak yang selesai SO pada siklus ini.</div></>;
-  const card = (k: AdjFile, t: string, n: number, cl: string) => (
-    <div className="cd"><Btn cls={cl} disabled={!n} data-dl={k} onClick={() => dlAdj(k)}>Unduh {t}</Btn><div className="r mt"><span className="mut">{n} baris</span><Btn cls="s sm f0" disabled={!n} data-copy={k} onClick={async () => { const tx = await copyAdj(k); if (tx !== null) { setCopy(tx); setTimeout(() => (document.getElementById("cp") as HTMLTextAreaElement | null)?.select(), 0); } }}>Salin</Btn></div></div>
+  const card = (k: AdjFile, t: string, n: number, cl: string, hint = "") => (
+    <div className="cd"><Btn cls={cl} disabled={!n} data-dl={k} onClick={() => dlAdj(k)}>Unduh {t}</Btn><div className="r mt"><span className="mut">{n} baris{hint ? ` · ${hint}` : ""}</span><Btn cls="s sm f0" disabled={!n} data-copy={k} onClick={async () => { const tx = await copyAdj(k); if (tx !== null) { setCopy(tx); setTimeout(() => (document.getElementById("cp") as HTMLTextAreaElement | null)?.select(), 0); } }}>Salin</Btn></div></div>
   );
   return (
     <>
       {head}
       <div className="cd"><b>{b.cs + b.ci} rak selesai SO</b><div className="mut">Sejak {fdt(per.start)} · {b.cs} rak koreksi Stock · {b.ci} rak koreksi Item</div></div>
       <div className="al"><b>Tahap 1</b> dulu sampai selesai: keluarkan item WMS yang salah (NOL). Baru <b>Tahap 2</b>: satu berkas Stock berisi penyesuaian − / + (selisih qty dan item aktual). Tahap 1 kosong = dilewati.</div>
-      {card("n0", "Adjustment Tahap 1 · Keluarkan item WMS yang salah (NOL)", b.n0.length, "")}
-      {card("st", "Adjustment Tahap 2 · Stock (− / +)", b.st.length, "o")}
+      {card("n0", "Tahap 1 · NOL", b.n0.length, "", "item WMS yang salah")}
+      {card("st", "Tahap 2 · Stock (− / +)", b.st.length, "o", "selisih qty + item baru")}
       {copy && <textarea id="cp" readOnly value={copy} aria-label="Isi untuk disalin" />}
     </>
   );

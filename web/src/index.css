@@ -14,7 +14,7 @@
   body{@apply bg-bg text-tx pb-22;letter-spacing:-.003em;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   h1{@apply text-xl font-semibold tracking-tight mt-1 mb-2.5}
   h2{@apply text-[15px] font-semibold tracking-tight mt-5 mb-2}
-  ol{@apply list-decimal my-1.5 pl-5.5} li{@apply my-1.5} summary{@apply cursor-pointer font-bold}
+  ol{@apply list-decimal my-1.5 pl-5.5} li{@apply my-1.5} summary{@apply min-h-11 cursor-pointer py-2.5 font-bold}
   label{@apply block text-sm text-mut mt-2.5 mb-1}
   select,input:not([type=checkbox]):not([type=file]),textarea{@apply w-full min-h-12 rounded-xl border border-bd bg-cd px-3 py-2.5 text-tx shadow-[0_1px_2px_rgba(15,23,42,.04)] focus:border-pri focus:ring-4 focus:ring-pri/15 focus:outline-none}
   textarea{@apply min-h-28 text-[13px]}
@@ -39,19 +39,19 @@
   .rk{@apply mb-2 flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-bd bg-cd p-3 text-left font-medium shadow-(--sh1) transition hover:border-pri hover:shadow-(--sh2)}
   .ic{@apply grid size-10 flex-none place-items-center rounded-full bg-bd font-bold} .ic.ok{@apply bg-ok text-onp}
   .chips{@apply mb-2 flex flex-wrap gap-1.5}
-  .chip{@apply min-h-9 cursor-pointer whitespace-nowrap rounded-full border border-bd bg-cd px-3.5 text-[13.5px] font-medium text-tx transition-colors hover:border-[#cfd6e4] hover:bg-bg md:min-h-8 md:text-[13px]} .chip.on{@apply border-pri bg-pbg font-semibold text-pri hover:bg-pbg}
+  .chip{@apply min-h-11 cursor-pointer whitespace-nowrap rounded-full border border-bd bg-cd px-3.5 text-[13.5px] font-medium text-tx transition-colors hover:border-[#cfd6e4] hover:bg-bg md:min-h-8 md:text-[13px]} .chip.on{@apply border-pri bg-pbg font-semibold text-pri hover:bg-pbg}
   /* Filter: tinggi kontrol seragam (HP 44px dengan font 16px agar iOS tidak zoom saat fokus; layar lebar 38px) */
   .fb{@apply mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-bd bg-cd p-3 shadow-(--sh2)} .fb.bare{@apply border-0 bg-transparent p-0 shadow-none}
-  .seg{@apply flex h-11 basis-full gap-0.5 rounded-xl bg-[#eef1f6] p-0.5 md:h-9.5 md:basis-auto}
+  .seg{@apply flex h-12 basis-full gap-0.5 rounded-xl bg-[#eef1f6] p-0.5 md:h-9.5 md:basis-auto}
   .seg button{@apply min-w-0 flex-auto cursor-pointer truncate rounded-[10px] px-2.5 text-sm font-semibold text-mut transition-colors hover:text-tx md:flex-none md:px-3.5 md:text-[13px]}
   .seg button[aria-pressed=true]{@apply bg-cd text-tx shadow-[0_1px_2px_rgba(16,24,40,.14),0_0_0_1px_rgba(16,24,40,.04)]}
   .fchips{@apply -mx-3 -my-1.5 flex basis-full flex-nowrap gap-1.5 overflow-x-auto px-3 py-1.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden} .fchips .chip{@apply flex-none}
-  .fs{@apply h-11 min-h-0 min-w-0 flex-[1_1_40%] cursor-pointer appearance-none truncate rounded-xl border border-bd bg-cd bg-no-repeat py-0 pl-3 pr-9 text-base text-tx shadow-(--sh1) transition-colors hover:border-[#cfd6e4] md:h-9.5 md:flex-[0_0_11rem] md:text-sm;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235b6678' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E");background-position:right .7rem center;background-size:1rem}
+  .fs{@apply h-12 min-h-0 min-w-0 flex-[1_1_40%] cursor-pointer appearance-none truncate rounded-xl border border-bd bg-cd bg-no-repeat py-0 pl-3 pr-9 text-base text-tx shadow-(--sh1) transition-colors hover:border-[#cfd6e4] md:h-9.5 md:flex-[0_0_11rem] md:text-sm;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235b6678' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E");background-position:right .7rem center;background-size:1rem}
   .fs[data-on=true]{@apply border-pri bg-pbg font-medium text-pri}
-  .fi{@apply relative flex h-11 min-w-0 flex-[1_1_55%] items-center rounded-xl border border-bd bg-cd shadow-(--sh1) transition-colors focus-within:border-pri focus-within:ring-4 focus-within:ring-pri/15 md:h-9.5 md:flex-[1_1_10rem]}
+  .fi{@apply relative flex h-12 min-w-0 flex-[1_1_55%] items-center rounded-xl border border-bd bg-cd shadow-(--sh1) transition-colors focus-within:border-pri focus-within:ring-4 focus-within:ring-pri/15 md:h-9.5 md:flex-[1_1_10rem]}
   .fi>svg{@apply pointer-events-none absolute left-3 size-4 text-mut}
   .fi input{@apply size-full min-h-0 rounded-xl border-0 bg-transparent py-0 pl-9 pr-3 text-base shadow-none ring-0 outline-none md:text-sm} .fi.has input{@apply pr-10}
-  .fi>button{@apply absolute right-1 grid size-9 cursor-pointer place-items-center rounded-lg text-mut hover:bg-bg hover:text-tx md:size-7} .fi>button svg{@apply size-4}
+  .fi>button{@apply absolute right-0.5 grid size-11 cursor-pointer place-items-center rounded-lg text-mut hover:bg-bg hover:text-tx md:size-7} .fi>button svg{@apply size-4}
   label.ck{@apply my-1 flex min-h-11 items-center gap-2.5 text-base text-tx} label.ck input{@apply size-5.5 flex-none}
   .cks{@apply grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-x-2}
   .gr{@apply my-2.5 grid grid-cols-3 gap-2} .gr>div{@apply rounded-xl border border-bd bg-[#f8f9fc] p-2 text-center} .gr b{@apply block text-[22px] tabular-nums}

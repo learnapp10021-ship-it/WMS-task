@@ -94,7 +94,7 @@ export async function addItem() {
   const list = knownItems(new Set(sh.items.map((i) => i.s)));
   let s = "", typed = false;
   if (list.length) {
-    const r = await ask("Pilih barang yang ada di rak ini, tapi tidak sesuai sistem.", { pick: list, ok: "Ketik kode manual" });
+    const r = await ask("Pilih barang yang ada di rak ini, tapi tidak sesuai sistem.", { pick: list, ok: "Ketik manual" });
     if (r === null || S.sheet !== sh) return;
     if (typeof r === "string") s = r; else typed = true;
   } else typed = true;

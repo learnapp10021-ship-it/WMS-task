@@ -83,7 +83,7 @@ const IC = "size-5.5 flex-none fill-none stroke-current stroke-[1.75]";
 const MAXBAR = 4; /* bilah bawah di HP maksimal 4 tab utama (sisa ruang untuk tab baru); semua menu ada di drawer lewat tombol ☰ di bilah atas */
 function RailBtn({ label, d, onClick, expanded }: { label: string; d: string; onClick: () => void; expanded: boolean }) {
   return (
-    <button type="button" aria-label={label} aria-expanded={expanded} aria-controls="nav-items" data-act="nav-toggle" onClick={onClick} className="grid size-10 flex-none cursor-pointer place-items-center rounded-xl text-mut transition hover:bg-bg hover:text-tx">
+    <button type="button" aria-label={label} aria-expanded={expanded} aria-controls="nav-items" data-act="nav-toggle" onClick={onClick} className="grid size-11 flex-none cursor-pointer place-items-center rounded-xl text-mut transition hover:bg-bg hover:text-tx">
       <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
     </button>
   );
@@ -139,7 +139,7 @@ export function Nav({ role, badge }: { role: Role; badge: number }) {
           <aside className="drw absolute inset-y-0 left-0 flex w-[300px] max-w-[86vw] flex-col bg-white pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)] shadow-2xl">
             <div className="flex h-14 flex-none items-center justify-between border-b border-bd px-4">
               <div className="flex min-w-0 items-center gap-2.5"><Logo cls="size-9" /><b className="truncate text-[17px] tracking-tight">SO Rak WMS</b></div>
-              <button type="button" data-act="menu-close" aria-label="Tutup menu" onClick={() => setNav(false)} className="grid size-10 cursor-pointer place-items-center rounded-xl text-mut hover:bg-bg hover:text-tx">
+              <button type="button" data-act="menu-close" aria-label="Tutup menu" onClick={() => setNav(false)} className="grid size-11 cursor-pointer place-items-center rounded-xl text-mut hover:bg-bg hover:text-tx">
                 <svg viewBox="0 0 24 24" aria-hidden="true" className={IC} strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
             </div>
@@ -208,7 +208,7 @@ function PickList({ list, onPick }: { list: [string, string][]; onPick: (code: s
             <span className="min-w-0 flex-1"><b>{n}</b><br /><span className="mut">Kode Item {c}</span></span>
           </button>
         )} />
-        {!hit.length && <div className="mut">Tidak ada yang cocok. Ketuk "Ketik kode manual" kalau barangnya belum ada di daftar.</div>}
+        {!hit.length && <div className="mut">Tidak ada yang cocok. Ketuk "Ketik manual" kalau barangnya belum ada di daftar.</div>}
       </div>
     </>
   );

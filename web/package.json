@@ -19,7 +19,8 @@
     "test:config": "node tests/genconfig.mjs",
     "test:supabase": "node tests/master.cjs",
     "test:template": "node tests/template.cjs",
-    "test:version": "node tests/version.cjs"
+    "test:version": "node tests/version.cjs",
+    "test:tap": "node tests/tap-audit.cjs --strict"
   },
   "dependencies": {
     "react": "^19.2.0",

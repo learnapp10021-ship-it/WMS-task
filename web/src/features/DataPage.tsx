@@ -19,18 +19,26 @@ function FilePick({ id, accept, label, aria, cls = "", onFile }: { id: string; a
     </label>
   );
 }
+/* PIC: halaman Data dibuat ringkas (satu langkah utama; tempel-dari-Excel dan cadangan dilipat). Admin/Supervisor: tampilan lengkap seperti semula. */
 export function DataPage() {
   useEffect(warmXlsx, []);
+  const pic = role() === "pic";
+  const pasteBox = (
+    <>
+      <label htmlFor="pt">Tempel dari Excel (termasuk baris judul)</label><textarea id="pt" value={S.paste} onChange={(e) => { S.paste = e.target.value; emit(); }} />
+      <Btn cls="mt" data-act="paste" onClick={paste}>Proses data</Btn>
+    </>
+  );
   return (
     <>
       <div className="cd">
         <b>Import Informasi Rak (tarikan WMS)</b>
-        <ol><li>Tarik data dari WMS (file Excel Informasi Rak).</li><li>Ketuk <b>Pilih file</b>, atau tempel isinya lalu ketuk <b>Proses data</b>.</li></ol>
+        {pic ? <div className="mut mt">Tarik file Excel <b>Informasi Rak</b> dari WMS, lalu pilih filenya di sini.</div>
+          : <ol><li>Tarik data dari WMS (file Excel Informasi Rak).</li><li>Ketuk <b>Pilih file</b>, atau tempel isinya lalu ketuk <b>Proses data</b>.</li></ol>}
         <FilePick id="f" accept=".csv,.txt,.xlsx,.xls" label="Pilih file" aria="File Informasi Rak" onFile={fileIn} />
-        <label htmlFor="pt">Atau tempel dari Excel (termasuk baris judul)</label><textarea id="pt" value={S.paste} onChange={(e) => { S.paste = e.target.value; emit(); }} />
-        <Btn cls="mt" data-act="paste" onClick={paste}>Proses data</Btn>
+        {pic ? <details className="mt" id="paste-box"><summary>Atau tempel dari Excel</summary>{pasteBox}</details> : pasteBox}
         {S.msg && <div id="msg" className="al in mt mb-0!">{rich(S.msg)}</div>}
-        <div className="mut mt">Area yang ada di file diperbarui, area lain tidak berubah. {role() === "admin" ? "Data rak dikirim ke semua pengguna." : "Hanya area tugasmu yang diproses."} Riwayat SO tetap tersimpan.</div>
+        <div className="mut mt">{pic ? "Hanya area tugasmu yang diproses. Riwayat SO tetap tersimpan." : <>Area yang ada di file diperbarui, area lain tidak berubah. {role() === "admin" ? "Data rak dikirim ke semua pengguna." : "Hanya area tugasmu yang diproses."} Riwayat SO tetap tersimpan.</>}</div>
       </div>
       {!DEMO && <div className="cd" id="master">
         <b>Master item (Supabase)</b>
@@ -42,7 +50,10 @@ export function DataPage() {
         </div>
         <Btn cls="s mt" onClick={() => loadMaster(true)}>Muat ulang master</Btn>
       </div>}
-      <div className="cd"><b>Cadangan</b><Btn cls="s mt" data-act="backup" onClick={backup}>Unduh cadangan</Btn><Btn cls="s mt" onClick={resync}>Kirim ulang data</Btn><FilePick id="rs" accept=".json" label="Pulihkan dari file cadangan" aria="Pulihkan dari file cadangan" cls="s" onFile={restore} /><Btn cls="dg mt" data-act="wipe" onClick={wipe}>Hapus data di HP ini</Btn></div>
+      {(() => {
+        const backups = <><Btn cls="s mt" data-act="backup" onClick={backup}>Unduh cadangan</Btn><Btn cls="s mt" onClick={resync}>Kirim ulang data</Btn><FilePick id="rs" accept=".json" label="Pulihkan dari file cadangan" aria="Pulihkan dari file cadangan" cls="s" onFile={restore} /><Btn cls="dg mt" data-act="wipe" onClick={wipe}>Hapus data di HP ini</Btn></>;
+        return pic ? <details className="cd" id="backup-box"><summary>Cadangan &amp; pemeliharaan</summary>{backups}</details> : <div className="cd"><b>Cadangan</b>{backups}</div>;
+      })()}
     </>
   );
 }

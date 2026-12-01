@@ -51,7 +51,7 @@ export function Login() {
             placeholder={!sel ? "Pilih pengguna dulu" : needPin ? "Masukkan PIN" : "Tidak perlu PIN"} value={pin}
             onChange={(e) => { setPin(e.target.value); setErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} />
           {needPin && (
-            <button type="button" aria-label={show ? "Sembunyikan PIN" : "Tampilkan PIN"} aria-pressed={show} onClick={() => setShow(!show)} className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-mut hover:text-tx">
+            <button type="button" aria-label={show ? "Sembunyikan PIN" : "Tampilkan PIN"} aria-pressed={show} onClick={() => setShow(!show)} className="absolute top-1/2 right-0.5 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-mut hover:text-tx">
               <svg viewBox="0 0 24 24" aria-hidden="true" className={SVG} strokeLinecap="round" strokeLinejoin="round">{show ? <path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0112 6c5 0 8.5 4.2 9.5 6a11.6 11.6 0 01-2.6 3.2M6.5 7.6C4.4 9 3 11 2.5 12c1 1.800 4.500 6 9.500 6 1.600 0 3-.4 4.200-1M9.900 9.900a3 3 0 004.200 4.200" /> : <path d="M2.500 12C3.500 10.200 7 6 12 6s8.500 4.200 9.500 6c-1 1.800-4.500 6-9.500 6S3.500 13.800 2.500 12zM12 9a3 3 0 100 6 3 3 0 000-6z" />}</svg>
             </button>
           )}
