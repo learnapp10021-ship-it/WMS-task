@@ -108,3 +108,6 @@ Cache turunan, save digabung, daftar virtual, debounce, code splitting, SheetJS 
 
 ## Deploy Vercel + Supabase
 Lihat docs/DEPLOY_VERCEL_SUPABASE.md. Koneksi dibuat dari env saat build (`web/scripts/gen-config.mjs`); data SO lokal per perangkat kecuali data bersama diaktifkan (`SUPABASE_SYNC=1` + `supabase/sync.sql`).
+
+## Ketukan di HP (aturan UI)
+Semua yang bisa diketuk di HP minimal 44 px (tombol utama 52; chip, filter, dan segmen 44), dan label tombol aksi satu baris (baris daftar rak/item/pengguna boleh dua baris). Dijaga oleh `npm run test:tap` (`tests/tap-audit.cjs --strict`: memindai semua halaman, sheet, dialog, dan drawer untuk PIC/Supervisor/Admin di 390x844 dan 360x640). Halaman Data PIC dibuat ringkas (tempel dari Excel serta Cadangan & pemeliharaan dilipat); Admin/Supervisor tetap lengkap.

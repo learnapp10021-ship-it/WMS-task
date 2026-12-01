@@ -95,7 +95,7 @@ async function scenario(browser, isNew, host) {
   await logout(); await login("wirja"); await view("home"); await nav("Rak"); await view("racks");
   await p.fill("#q", "elbow"); await wait(); await settle(); await view("search"); await p.fill("#q", "");
   await btn(/A1-01-A/, "main"); await p.fill("#a0", "-1"); await btn("Simpan hasil rak ini", "#shc"); await p.fill("#a0", "1200"); await btn("Tambah", "#shc"); assert.equal(await p.inputValue("#a0"), "1201"); await btn("Simpan hasil rak ini", "#shc");
-  await btn("Mulai SO", "body"); await btn(/Barang lain/, "#shc"); if (isNew) { await btn("Ketik kode manual", "#dlgc"); } await p.fill("#dlgi", "999"); await p.keyboard.press("Enter"); await wait(); await p.fill("#a1", "3"); await btn("Simpan hasil rak ini", "#shc");
+  await btn("Mulai SO", "body"); await btn(/Barang lain/, "#shc"); if (isNew) { await btn(/Ketik( kode)? manual/, "#dlgc"); } await p.fill("#dlgi", "999"); await p.keyboard.press("Enter"); await wait(); await p.fill("#a1", "3"); await btn("Simpan hasil rak ini", "#shc");
   /* versi baru: barang sistem yang tidak diisi diringkas (fisik 0) dan dikonfirmasi sekali; lama: "kosong = 0" lalu info tipe Item */
   if (isNew) { assert.match(await p.locator("#dlgc").innerText(), /1 barang WMS tidak ada di rak[\s\S]*−12/); await yes(); } else { await yes(); await yes(); }
   await btn(/Semua Sesuai|Rak kosong/, "#shc"); await p.keyboard.press("Escape"); await wait();

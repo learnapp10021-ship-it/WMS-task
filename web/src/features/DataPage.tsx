@@ -34,19 +34,37 @@ function DropZone({ id, accept, aria, onFile }: { id: string; accept: string; ar
     </label>
   );
 }
+/* judul lipatan: area ketuk 44px di HP */
+const lipat = "min-h-11 py-3 text-[13px] compact:min-h-0 compact:py-1.5";
+/* PIC: halaman Data dibuat ringkas (satu langkah utama; tempel-dari-Excel dan cadangan dilipat). Admin/Supervisor: tampilan lengkap seperti semula. */
 export function DataPage() {
   useEffect(warmXlsx, []);
   const busy = S.msg === "Memproses file…", so = role() === "pic" ? progress() : null;
   const lanjut = so && so.siap > 0 && (S.msgKind === "ok" || S.msgKind === "wa") && !busy;
+  const pic = role() === "pic";
+  const pasteBox = (
+    <>
+      <label htmlFor="pt">{pic ? "Tempel dari Excel" : "Atau tempel dari Excel"} (termasuk baris judul)</label><textarea id="pt" spellCheck={false} value={S.paste} onChange={(e) => { S.paste = e.target.value; repaint(); }} />
+      <Btn cls="block mt" data-act="paste" onClick={paste}>Proses data</Btn>
+    </>
+  );
+  const tombolCadangan = (
+    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <Btn cls="s" icon="down" data-act="backup" onClick={backup}>Unduh cadangan</Btn>
+      <Btn cls="s" icon="refresh" onClick={resync}>Kirim ulang data</Btn>
+      <div className="sm:col-span-2"><FilePick id="rs" accept=".json" label="Pulihkan dari file cadangan" aria="Pulihkan dari file cadangan" onFile={restore} /></div>
+    </div>
+  );
+  const tombolHapus = <Btn cls="dg block mt-3" icon="trash" data-act="wipe" onClick={wipe}>Hapus data di HP ini</Btn>;
   return (
     <div className="cols">
       <div>
         <Card title="Import Informasi Rak (tarikan WMS)">
           {so && so.perluImport.length > 0 && <ImportNote areas={so.perluImport} />}
-          <ol className="text-[13px] text-tx2"><li>Tarik data dari WMS (file Excel Informasi Rak).</li><li>Ketuk <b>Pilih file</b>, atau tempel isinya lalu ketuk <b>Proses data</b>.</li></ol>
+          {pic ? <div className="mut">Tarik file Excel <b>Informasi Rak</b> dari WMS, lalu pilih filenya di sini.</div>
+            : <ol className="text-[13px] text-tx2"><li>Tarik data dari WMS (file Excel Informasi Rak).</li><li>Ketuk <b>Pilih file</b>, atau tempel isinya lalu ketuk <b>Proses data</b>.</li></ol>}
           <DropZone id="f" accept=".csv,.txt,.xlsx,.xls" aria="File Informasi Rak" onFile={fileIn} />
-          <label htmlFor="pt">Atau tempel dari Excel (termasuk baris judul)</label><textarea id="pt" spellCheck={false} value={S.paste} onChange={(e) => { S.paste = e.target.value; repaint(); }} />
-          <Btn cls="block mt" data-act="paste" onClick={paste}>Proses data</Btn>
+          {pic ? <details id="paste-box"><summary className={lipat}>Atau tempel dari Excel</summary>{pasteBox}</details> : pasteBox}
           {S.msg && <div id="msg" role="status" className={`al ${busy ? "in" : S.msgKind === "wa" ? "" : S.msgKind} mt mb-0!`}>{busy ? <i className="spin mt-px text-pri" aria-hidden="true" /> : <Icon name={S.msgKind === "ok" ? "check" : S.msgKind === "er" ? "alert" : S.msgKind === "wa" ? "sel" : "info"} />}<div className="min-w-0 flex-1">{rich(S.msg)}</div></div>}
           {S.msg && lanjut && <Btn cls="o lg block mt-3" icon="check" data-act="lanjut-so" onClick={() => { S.tab = "rak"; S.msg = ""; repaint(); }}>Lanjut SO ({so!.siap} rak)</Btn>}
           <div className="mut mt">Area yang ada di file diperbarui, area lain tidak berubah. Rak yang sudah SO pada siklus ini tidak diubah. {role() === "admin" ? "Data rak dikirim ke semua pengguna." : "Hanya area tugasmu yang diproses."} Riwayat SO tetap tersimpan.</div>
@@ -62,16 +80,12 @@ export function DataPage() {
               : M.items.length ? `Belum tersambung ke Supabase. Memakai salinan terakhir (${M.items.length} item).` : "Belum tersambung ke Supabase. Daftar \"Barang lain\" memakai nama dari data import."}</span>
           </div>
         </Card>}
-        <Card title="Cadangan" desc="Simpan salinan data di HP ini, atau pulihkan dari file.">
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            <Btn cls="s" icon="down" data-act="backup" onClick={backup}>Unduh cadangan</Btn>
-            <Btn cls="s" icon="refresh" onClick={resync}>Kirim ulang data</Btn>
-            <div className="sm:col-span-2"><FilePick id="rs" accept=".json" label="Pulihkan dari file cadangan" aria="Pulihkan dari file cadangan" onFile={restore} /></div>
-          </div>
-        </Card>
-        <Card cls="border-ebd!" title="Hapus data" desc="Menghapus data rak dan hasil SO yang tersimpan di HP ini.">
-          <Btn cls="dg block mt-3" icon="trash" data-act="wipe" onClick={wipe}>Hapus data di HP ini</Btn>
-        </Card>
+        {pic ? (
+          <details className="cd" id="backup-box"><summary className={lipat}>Cadangan &amp; pemeliharaan</summary>{tombolCadangan}{tombolHapus}</details>
+        ) : <>
+          <Card title="Cadangan" desc="Simpan salinan data di HP ini, atau pulihkan dari file.">{tombolCadangan}</Card>
+          <Card cls="border-ebd!" title="Hapus data" desc="Menghapus data rak dan hasil SO yang tersimpan di HP ini.">{tombolHapus}</Card>
+        </>}
         {DEMO && <Note kind="in">Mode demo: perubahan hanya memengaruhi data contoh.</Note>}
       </div>
     </div>

@@ -51,7 +51,7 @@ export function Home({ al }: { al: Alert[] }) {
         </div>
         <div>
           <Week pid={p.id} />
-          <details className="cd"><summary className="text-sm">Cara pakai (4 langkah)</summary><ol className="text-[13px] text-tx2"><li>Ketuk tombol <b>Mulai SO</b>.</li><li>Hitung barang di rak. Jumlah sama? Ketuk <b>Semua Sesuai</b>. Beda? Ubah angkanya. Ada barang lain? Ketuk <b>+ Barang lain</b>.</li><li>Selesai untuk hari ini? Ketuk <b>Simpan SO hari ini</b>, lalu unduh file adjustment di tab <b>Hasil</b>.</li><li>Sebelum melanjutkan sisa rak, <b>import data WMS terbaru</b> di tab <b>Data</b>. Rak yang sudah SO tidak berubah.</li></ol></details>
+          <details className="cd"><summary className="min-h-11 py-3 text-sm compact:min-h-0 compact:py-0">Cara pakai (4 langkah)</summary><ol className="text-[13px] text-tx2"><li>Ketuk tombol <b>Mulai SO</b>.</li><li>Hitung barang di rak. Jumlah sama? Ketuk <b>Semua Sesuai</b>. Beda? Ubah angkanya. Ada barang lain? Ketuk <b>+ Barang lain</b>.</li><li>Selesai untuk hari ini? Ketuk <b>Simpan SO hari ini</b>, lalu unduh file adjustment di tab <b>Hasil</b>.</li><li>Sebelum melanjutkan sisa rak, <b>import data WMS terbaru</b> di tab <b>Data</b>. Rak yang sudah SO tidak berubah.</li></ol></details>
           <div className="mut mb-3">Status rak diulang otomatis setiap siklus {s.name} (sejak {fdy(per.start)}).</div>
         </div>
       </div>

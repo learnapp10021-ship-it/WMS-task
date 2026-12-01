@@ -44,7 +44,7 @@ const WHO = { admin: "Admin Demo", pic: "Andi" };
       assert.deepEqual(info.cut, [], `${t}: label segmented tidak terpotong`);
       assert.equal(info.clipped, false, `${t}: kontrol tidak keluar dari kartu filter`);
       if (phone) for (const f of info.fonts) assert.ok(f >= 16, `${t}: font kontrol ${f}px >= 16px`);
-      for (const c of info.chips) assert.equal(c, phone ? 36 : 30, `${t}: tinggi chip ${c}`);
+      for (const c of info.chips) assert.equal(c, phone ? 44 : 30, `${t}: tinggi chip ${c}`);
       for (const c of info.tabs) assert.equal(c, phone ? 44 : 40, `${t}: tinggi tab ${c}`);
     };
     const shot = (name) => p.screenshot({ path: resolve(web, `.test-build/filter-${tag}-${name}.png`) });

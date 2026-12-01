@@ -15,6 +15,8 @@ const HOST = `(()=>{const S={},subs=[];const snapD=p=>({exists:p in S,data:()=>s
  const user={id:async()=>"u1",isOwner:async()=>true,canEdit:async()=>true,profiles:async()=>({})};
  window.claude={use:async k=>k==="db"?db:k==="user"?user:null}})()`;
 
+/* Data PIC: "tempel dari Excel" dan "Cadangan & pemeliharaan" dilipat; buka seperti pengguna */
+const lipatan = async (p) => { for (const s of ["#paste-box", "#backup-box"]) if ((await p.locator(s).count()) && !(await p.locator(s).evaluate((d) => d.open))) await p.click(`${s} > summary`); };
 (async () => {
   const browser = await chromium.launch(); let n = 0;
   for (const [sz, w, h] of [["hp", 390, 844], ["desktop", 1366, 850]]) {
@@ -48,7 +50,7 @@ const HOST = `(()=>{const S={},subs=[];const snapD=p=>({exists:p in S,data:()=>s
     await login("Andi"); await expect("Masuk sebagai Andi", "ok", /PIC/); await shot("masuk");
     /* ---- hitung rak ---- */
     await go("rak"); const row = p.locator("#ls button.rk").first(), code = await row.getAttribute("data-rack"); await row.click(); await wait(300);
-    const kode = async () => { await p.getByRole("button", { name: /Barang lain/ }).click(); await wait(250); await dlgBtn("Ketik kode manual"); await p.locator(".dlg input").fill("99999"); await dlgBtn("Tambah"); };
+    const kode = async () => { await p.getByRole("button", { name: /Barang lain/ }).click(); await wait(250); await dlgBtn("Ketik manual"); await p.locator(".dlg input").fill("99999"); await dlgBtn("Tambah"); };
     await kode(); await expect("Barang ditambahkan", "ok", /barang sistem ditandai tidak ada di rak/);
     await kode(); await expect("Item sudah ada di daftar", "wa", /99999/);
     const q = p.locator('#shc input[type="number"]'); await q.first().fill("-2"); await p.click('[data-act="saveRack"]'); await wait(); await expect("Jumlah belum benar", "er", /angka bulat/);
@@ -60,7 +62,7 @@ const HOST = `(()=>{const S={},subs=[];const snapD=p=>({exists:p in S,data:()=>s
     /* barang lain: kembalikan satu barang sistem, lalu tambah dan hapus barang kedua */
     const gone = p.locator("#shc [data-gone]"), awal = await gone.count(); assert.ok(awal >= 1, tag("barang sistem diringkas"));
     await gone.first().getByRole("button", { name: "Masih ada" }).click(); await expect("Barang dikembalikan", "in", /isi jumlah/); assert.equal(await gone.count(), awal - 1, tag("barang kembali tampil"));
-    await p.getByRole("button", { name: /Barang lain/ }).click(); await wait(250); await dlgBtn("Ketik kode manual"); await p.locator(".dlg input").fill("88888"); await dlgBtn("Tambah");
+    await p.getByRole("button", { name: /Barang lain/ }).click(); await wait(250); await dlgBtn("Ketik manual"); await p.locator(".dlg input").fill("88888"); await dlgBtn("Tambah");
     await p.locator("#shc [data-remove]").last().click(); await expect("Barang dihapus", "in");
     for (let i = 0; i < (await q.count()); i++) await q.nth(i).fill("1");
     await p.click('[data-act="saveRack"]'); await wait(); if (await p.locator(".dlg").count()) await dlgBtn("Simpan"); await expect(`Rak ${code} tersimpan`, "ok", /Selisih \d+ pcs · koreksi Item/);
@@ -76,7 +78,7 @@ const HOST = `(()=>{const S={},subs=[];const snapD=p=>({exists:p in S,data:()=>s
     await wait(3700); assert.equal(await p.locator('#toasts [data-kind="ok"]').count(), 0, tag("notifikasi berhasil hilang sendiri")); assert.equal(await note("Salin manual").count(), 1, tag("peringatan masih tampil"));
     await wait(2300); assert.equal(await p.locator("#toasts .note").count(), 0, tag("semua hilang sendiri"));
     /* ---- data ---- */
-    await go("data"); await p.click('[data-act="paste"]'); await expect("Belum ada data", "wa");
+    await go("data"); await lipatan(p); await p.click('[data-act="paste"]'); await expect("Belum ada data", "wa");
     const paste = async (t) => { await p.fill("#pt", t); await p.click('[data-act="paste"]'); await wait(); };
     await paste("Rak\tArea\tKode Item\tNama Item\tOnhand\nA1-09-A\tA1\t111\tPipa\t5"); await expect("Import berhasil", "ok", /1 rak \(1 baris\)/); assert.match(await p.getAttribute("#msg", "class"), /\bok\b/, tag("kotak hasil hijau")); await shot("import-berhasil");
     await paste("Rak\tArea\tKode Item\tNama Item\tOnhand\nA1-09-A\tA1\t111\tPipa\t5\nZZ-1\t\t1\tx\t1"); await expect("Import selesai, sebagian dilewati", "wa", /1 baris dilewati/);
@@ -108,7 +110,7 @@ const HOST = `(()=>{const S={},subs=[];const snapD=p=>({exists:p in S,data:()=>s
     await p.evaluate(() => (window.__fail = "")); await expect("Hasil SO terkirim", "ok");
     await ctx.setOffline(true); await expect("Sedang offline", "wa", /dikirim otomatis/);
     await go("rak"); await p.locator('#ls [data-rack="A1-02-A"]').click(); await wait(300); await p.click('[data-act="allok"]'); await expect("Rak A1-02-A tersimpan", "ok", /dikirim saat online/);
-    await go("data"); await btn("Kirim ulang data"); await expect("Sedang offline", "wa", /saat online/);
+    await go("data"); await lipatan(p); await btn("Kirim ulang data"); await expect("Sedang offline", "wa", /saat online/);
     await ctx.setOffline(false); await expect("Kembali online", "ok");
     await wait(600); await btn("Kirim ulang data"); await expect("Semua data terkirim", "ok");
     await p.evaluate(() => (window.__fail = "net")); await btn("Kirim ulang data"); await expect("Sebagian data belum terkirim", "wa", /Dicoba lagi/);

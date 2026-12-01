@@ -32,6 +32,7 @@ const SEMUA = [...Array(36)].map((_, i) => i + 1);
     const angka = async () => Object.fromEntries(await p.locator("#so-card [data-so]").evaluateAll((l) => l.map((e) => [e.dataset.so, +e.querySelector("b").innerText])));
     const dlg = () => p.locator("#dlgc").innerText(), ya = async () => { await p.click('[data-dlg="yes"]'); await wait(250); }, batal = async () => { await p.click('[data-dlg="no"]'); await wait(250); };
     const kerjakan = async (jumlah) => { await p.locator("#so-card").getByRole("button", { name: /Mulai SO/ }).click(); for (let i = 0; i < jumlah; i++) { await p.waitForSelector('#shc [data-act="allok"]'); await p.click('#shc [data-act="allok"]'); await wait(150); } await p.keyboard.press("Escape"); await wait(); };
+    const tempel = async (t) => { if (!(await p.locator("#paste-box").evaluate((d) => d.open))) await p.click("#paste-box > summary"); await p.fill("#pt", t); await p.click('[data-act="paste"]'); await wait(400); };
     const semuaRak = () => p.locator('[aria-label="Status SO"] button:has-text("Semua")').click();
     const saring = async (nama) => { await tab("rak"); await p.locator('[aria-label="Status SO"]').getByRole("button", { name: nama, exact: true }).click(); await p.fill("#q", ""); await wait(350); return p.locator("#ls > .mut").first().innerText(); };
     const tombolRapi = async (m) => assert.deepEqual(await p.locator(".sf .btn").evaluateAll((l) => l.filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > innerWidth || b.getBoundingClientRect().height > 52).map((b) => b.innerText)), [], `${tag} ${m}: tombol panel satu baris dan tidak terpotong`);
@@ -76,7 +77,7 @@ const SEMUA = [...Array(36)].map((_, i) => i + 1);
     ok(`${tag}: rak belum SO tidak bisa dikerjakan sebelum import`);
 
     /* import tarikan baru (jam sama persis pun harus dikenali sebagai data baru) */
-    await p.click('[data-act="to-import"]'); await wait(300); assert.equal(await p.locator("#perlu-import").count(), 1); await p.fill("#pt", WMS(SEMUA)); await p.click('[data-act="paste"]'); await wait(400);
+    await p.click('[data-act="to-import"]'); await wait(300); assert.equal(await p.locator("#perlu-import").count(), 1); await tempel(WMS(SEMUA));
     assert.match(await p.locator("#msg").innerText(), /31 rak \(31 baris\) berhasil diimport[\s\S]*5 rak sudah SO dilewati/); assert.equal(await p.locator("#perlu-import").count(), 0); await shot("import");
     let d = await lokal(); assert.equal(Object.keys(d.racks).length, 36);
     assert.deepEqual(SEMUA.map((i) => d.racks[kode(i)].items[0].q), SEMUA.map((i) => (i <= 5 ? 100 : 200)), "rak sudah SO tetap, rak belum SO diperbarui");
@@ -100,7 +101,7 @@ const SEMUA = [...Array(36)].map((_, i) => i + 1);
     await p.click('[data-act="undo"]'); await wait(); await ya();
     await tab("adj"); await p.selectOption("#batch", { index: 1 }); await wait(); assert.match(await p.locator("main").innerText(), /1 rak dari simpanan ini sudah dibatalkan/); assert.equal(await p.locator('[data-dl="st"]').isDisabled(), true);
     await buka(kode(5)); assert.match(await dlg(), /harus di-import lagi/); await ya(); assert.equal(await p.locator("#pt").count(), 1);
-    await p.fill("#pt", WMS(SEMUA, 300)); await p.click('[data-act="paste"]'); await wait(400);
+    await tempel(WMS(SEMUA, 300));
     d = await lokal(); assert.equal(d.racks[kode(5)].items[0].q, 300, "rak yang dibatalkan ikut diperbarui"); assert.equal(d.racks[kode(6)].items[0].q, 200, "rak selesai tetap");
     await buka(kode(5)); assert.equal(await p.locator("#shc").count(), 1);  await p.keyboard.press("Escape"); await wait();
     ok(`${tag}: batalkan lalu import memperbarui stok rak itu`);

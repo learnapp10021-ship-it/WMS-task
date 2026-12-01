@@ -61,7 +61,7 @@
   .btn.s{@apply border-bd2 bg-cd text-tx2 hover:border-bd2 hover:bg-sub hover:text-tx}
   .btn.o{@apply border-ok bg-ok text-onp hover:border-okH hover:bg-okH}
   .btn.dg{@apply border-ebd bg-cd text-er shadow-none hover:border-ebd hover:bg-ebg}
-  .btn.sm{@apply min-h-10 px-3 text-sm compact:min-h-8 compact:text-[13px]}
+  .btn.sm{@apply min-h-11 px-3 text-sm compact:min-h-8 compact:text-[13px]}
   .btn.lg{@apply min-h-13 text-base compact:min-h-11 compact:text-[15px]}
   .btn.icon{@apply w-11 flex-none px-0 compact:w-9}
   .btn[aria-busy=true]{@apply pointer-events-none}
@@ -149,7 +149,7 @@
 
   /* ---- pilihan chip ---- */
   .chips{@apply mb-2 flex flex-wrap gap-1.5}
-  .chip{@apply min-h-9 cursor-pointer rounded-lg border border-bd2 bg-cd px-3 text-[13px] font-medium whitespace-nowrap text-tx2 transition-colors hover:bg-sub hover:text-tx compact:min-h-7.5} .chip.on{@apply border-pri bg-pbg font-semibold text-pri hover:bg-pbg hover:text-pri}
+  .chip{@apply min-h-11 cursor-pointer rounded-lg border border-bd2 bg-cd px-3 text-[13px] font-medium whitespace-nowrap text-tx2 transition-colors hover:bg-sub hover:text-tx compact:min-h-7.5} .chip.on{@apply border-pri bg-pbg font-semibold text-pri hover:bg-pbg hover:text-pri}
 
   /* ---- toolbar filter: tinggi kontrol seragam ---- */
   .fb{@apply mb-3 flex flex-wrap items-center gap-2}
@@ -162,7 +162,7 @@
   .fs[data-on=true]{@apply border-pri bg-pbg font-medium text-pri}
   .fi{@apply relative flex h-11 min-w-0 flex-[1_1_9rem] items-center rounded-lg border border-bd2 bg-cd shadow-(--sh1) transition-[border-color,box-shadow] focus-within:border-pri focus-within:ring-3 focus-within:ring-pri/15 md:flex-[1_1_10rem] md:max-w-80 compact:h-9}
   .fi>svg{@apply pointer-events-none absolute left-3 size-4 text-mut}
-  .fi input{@apply size-full min-h-0! rounded-lg border-0! bg-transparent py-0! pr-3 pl-9! shadow-none ring-0! outline-none} .fi.has input{@apply pr-10}
+  .fi input{@apply -my-px h-11 w-full compact:h-9 min-h-0! rounded-lg border-0! bg-transparent py-0! pr-3 pl-9! shadow-none ring-0! outline-none} .fi.has input{@apply pr-10}
   .fi>button{@apply absolute right-1 grid size-9 cursor-pointer place-items-center rounded-md text-mut hover:bg-bg hover:text-tx compact:size-7} .fi>button svg{@apply size-4}
 
   /* ---- tab sekunder (Pengaturan) ---- */

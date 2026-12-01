@@ -22,7 +22,8 @@
     "test:cloud": "node tests/cloud.cjs",
     "test:desimal": "node tests/desimal.cjs",
     "test:template": "node tests/template.cjs",
-    "test:version": "node tests/version.cjs"
+    "test:version": "node tests/version.cjs",
+    "test:tap": "node tests/tap-audit.cjs --strict"
   },
   "dependencies": {
     "react": "^19.2.0",

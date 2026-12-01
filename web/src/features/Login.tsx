@@ -52,7 +52,7 @@ export function Login() {
             placeholder={!sel ? "Pilih pengguna dulu" : needPin ? "Masukkan PIN" : "Tidak perlu PIN"} value={pin}
             onChange={(e) => { setPin(e.target.value); setErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} />
           {needPin && (
-            <button type="button" aria-label={show ? "Sembunyikan PIN" : "Tampilkan PIN"} aria-pressed={show} onClick={() => setShow(!show)} className="absolute top-1/2 right-0.5 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-mut hover:text-tx compact:size-8">
+            <button type="button" aria-label={show ? "Sembunyikan PIN" : "Tampilkan PIN"} aria-pressed={show} onClick={() => setShow(!show)} className="absolute top-1/2 right-0.5 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-mut hover:text-tx compact:size-8">
               <Icon name={show ? "eyeOff" : "eye"} className="size-4.5" />
             </button>
           )}

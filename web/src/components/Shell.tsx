@@ -208,7 +208,7 @@ function PickList({ list, onPick }: { list: [string, string][]; onPick: (code: s
             <Icon name="plus" className="size-4 text-mut" />
           </button>
         )} />
-        {!hit.length && <div className="mut p-3">Tidak ada yang cocok. Ketuk "Ketik kode manual" kalau barangnya belum ada di daftar.</div>}
+        {!hit.length && <div className="mut p-3">Tidak ada yang cocok. Ketuk "Ketik manual" kalau barangnya belum ada di daftar.</div>}
       </div>
     </>
   );

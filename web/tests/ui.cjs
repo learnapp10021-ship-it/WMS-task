@@ -7,6 +7,8 @@ const { resolve } = require("node:path");
 const HTML = readFileSync(resolve(__dirname, "../dist-offline/index.html"), "utf8");
 const CSV = "Rak,Area,Kode Item,Nama Item,Onhand\nA1-09-A,A1,111,Pipa Uji,5\nA2-09-A,A2,222,Elbow Uji,7\n";
 
+/* Data PIC: "tempel dari Excel" dan "Cadangan & pemeliharaan" dilipat; buka seperti pengguna */
+const lipatan = async (p) => { for (const s of ["#paste-box", "#backup-box"]) if ((await p.locator(s).count()) && !(await p.locator(s).evaluate((d) => d.open))) await p.click(`${s} > summary`); };
 (async () => {
   const browser = await chromium.launch(); let n = 0;
   for (const [sz, w, h] of [["hp", 390, 760], ["desktop", 1366, 700]]) {
@@ -70,7 +72,7 @@ const CSV = "Rak,Area,Kode Item,Nama Item,Onhand\nA1-09-A,A1,111,Pipa Uji,5\nA2-
     await p.evaluate((csv) => { const dt = new DataTransfer(); dt.items.add(new File([csv.replace("A1-09-A", "A1-08-A")], "rak.csv", { type: "text/csv" })); document.querySelector('label[for="f"]').dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt })); }, CSV); await wait(300);
     await go("rak"); assert.equal(await p.locator('#ls [data-rack="A1-08-A"]').count(), 1, tag("import lewat seret file langsung tampil di daftar rak"));
     /* hapus data: batal dulu, lalu hapus; keadaan kosong punya jalan ke tab Data */
-    await go("data"); await p.click('[data-act="wipe"]'); await wait();
+    await go("data"); await lipatan(p); await p.click('[data-act="wipe"]'); await wait();
     assert.equal(await dialog().count(), 1, tag("dialog hapus muncul")); await dialog().getByRole("button", { name: "Batal", exact: true }).click(); await wait();
     assert.equal(await dialog().count(), 0);
     await p.click('[data-act="wipe"]'); await wait(); await dialog().getByRole("button", { name: "Hapus", exact: true }).click(); await wait(300);
