@@ -1,58 +1,100 @@
-# Hubungkan Supabase + Vercel (cara paling mudah)
+# Pasang di Vercel + Supabase
 
-Total ±10 menit, tanpa menulis kode dan tanpa mengedit file. Urutannya: **Supabase dulu → Vercel → cek**.
+Urutannya: **cadangan → Supabase → Vercel → sambungkan perangkat → cek**. Tidak perlu mengedit file.
 
-## Yang kamu dapat
-- Aplikasi tayang di alamat `https://nama-proyek.vercel.app`, otomatis di-build ulang setiap ada commit baru di GitHub.
-- **Master item** (kode + nama barang untuk daftar "Barang lain") dibaca dari Supabase.
+## Yang tersimpan di mana
 
-> ### Baca ini dulu: data apa yang tersimpan di mana
-> Di Vercel aplikasi berjalan di **mode lokal**: hasil SO, data rak hasil impor, dan pengaturan **tersimpan di HP/browser masing-masing pengguna**, belum dibagi antar perangkat. Yang dibagi lewat Supabase saat ini **hanya master item**. Sinkron hasil SO antar PIC/Supervisor/Admin di Vercel butuh langkah lanjutan (adaptor database ke Supabase) yang **belum** dibuat. Kalau itu yang kamu perlukan, bilang saja; itu pekerjaan terpisah.
+| Data | Tanpa `SUPABASE_SYNC` | Dengan `SUPABASE_SYNC=1` |
+|---|---|---|
+| Master item (daftar "Barang lain") | Supabase | Supabase |
+| Hasil SO, data rak, pengaturan | Masing-masing HP/browser | Dibagikan lewat Supabase ke semua perangkat |
 
----
+Perubahan dari perangkat lain diambil berkala (tiap ±4 detik selama halaman terbuka). PIC tetap bisa bekerja tanpa internet; hasilnya terkirim saat tersambung.
 
-## Langkah 1 — Supabase (±5 menit)
-1. Buka <https://supabase.com> → **New project** → isi nama, password database, pilih region terdekat (mis. Singapore) → tunggu selesai.
-2. Menu **SQL Editor** → **New query** → tempel **seluruh isi** `supabase/schema.sql` dari repo → **Run**. (Membuat tabel `items_master`, mengaktifkan RLS baca-saja, dan indeks. Aman dijalankan berulang.)
-3. Menu **Table Editor** → tabel `items_master` → **Insert → Import data from CSV** → pilih file master kamu. Format kolom: `code`, `name` (contoh: `supabase/items_master_template.csv`).
-4. Menu **Project Settings → API**. Catat dua nilai:
-   - **Project URL** (`https://xxxx.supabase.co`)
-   - **anon public** key (diawali `eyJ…`, atau `sb_publishable_…` untuk proyek baru).
+## Sebelum mulai
 
-⚠️ Jangan pakai kunci **service_role** / **secret**. Build akan sengaja **gagal** bila kunci itu terdeteksi, supaya tidak pernah sampai ke browser.
+- **Branch yang di-deploy** harus berisi `supabase/sync.sql`. Vercel men-deploy branch default sebagai produksi; gabungkan dulu perubahan ke `main`, atau ganti **Production Branch** di pengaturan proyek Vercel.
+- **Paket dan biaya** (diperiksa 1 Des 2026, cek lagi karena bisa berubah):
+  - Paket Hobby Vercel hanya untuk pemakaian pribadi atau non-komersial (<https://vercel.com/legal/terms>). Pemakaian operasional perusahaan kemungkinan perlu paket Pro.
+  - Paket gratis Supabase: 500 MB database, egress 5 GB, proyek dijeda setelah 1 minggu tidak aktif, tanpa backup otomatis (<https://supabase.com/pricing>).
+- **Unduh cadangan** dari setiap perangkat lama yang masih menyimpan data: tab **Data** → **Unduh cadangan** (PIC dan Admin). Data di HP terikat ke alamat situs, jadi tidak ikut pindah ke alamat Vercel yang baru.
 
-## Langkah 2 — Vercel (±3 menit)
-1. Buka <https://vercel.com> → **Add New… → Project** → **Import** repo GitHub `WMS-task`.
-2. **Jangan ubah pengaturan build apa pun**: sudah diatur oleh `vercel.json` di root repo (install, build, folder keluaran, header cache).
-3. Buka bagian **Environment Variables**, tambah dua baris:
+## 1. Supabase
+
+1. <https://supabase.com> → **New project** → pilih region terdekat (mis. Singapore).
+2. **SQL Editor** → New query → tempel seluruh isi `supabase/schema.sql` → **Run** (tabel master item, hanya bisa dibaca).
+3. **Table Editor** → `items_master` → **Insert → Import data from CSV** (kolom `code`, `name`; contoh `supabase/items_master_template.csv`).
+4. Untuk data bersama:
+   1. **SQL Editor** → New query → tempel isi `supabase/sync.sql` → **ganti email di baris paling bawah** → **Run**.
+   2. **Authentication → Users → Add user**: email yang sama, kata sandi kuat, centang **Auto Confirm User**. Ini "akun tim".
+   3. **Authentication → Sign In / Providers** → matikan **Allow new users to sign up**.
+5. **Project Settings → API**: catat **Project URL** dan kunci **anon** (atau *publishable*).
+
+⚠️ Jangan pakai kunci **service_role** / **secret**. Build sengaja **gagal** bila kunci itu terdeteksi.
+
+## 2. Vercel
+
+1. <https://vercel.com> → **Add New… → Project** → impor repo `WMS-task`.
+2. Biarkan pengaturan build: sudah diatur `vercel.json` di root repo.
+3. **Environment Variables**:
 
    | Name | Value |
    |---|---|
-   | `SUPABASE_URL` | Project URL dari langkah 1 |
-   | `SUPABASE_ANON_KEY` | anon public key dari langkah 1 |
+   | `SUPABASE_URL` | Project URL |
+   | `SUPABASE_ANON_KEY` | kunci anon / publishable |
+   | `SUPABASE_SYNC` | `1` (hanya bila ingin data bersama) |
 
-4. Klik **Deploy**. Selesai kira-kira 1 menit.
+4. **Deploy**. Setelah mengubah variabel, lakukan **Redeploy**.
 
-**Lebih ringkas lagi (tanpa salin-tempel):** di Vercel buka **Integrations → Supabase → Add**, pilih proyek Supabase tadi. Vercel mengisi variabel `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` sendiri, dan build ini sudah mengenali nama itu. Lalu **Redeploy**.
+Integrasi **Vercel × Supabase** mengisi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` otomatis (dikenali build ini), tetapi `SUPABASE_SYNC` tetap harus ditambahkan sendiri.
 
-## Langkah 3 — Cek berhasil
-1. Buka alamat Vercel → masuk sebagai pengguna mana saja → tab **Data**.
-2. Kartu **Master item (Supabase)** harus menampilkan `N item · diperbarui <waktu>`.
-3. Di tab **Rak**, buka satu rak → **+ Barang lain** → daftar harus berisi item dari Supabase.
+## 3. Sambungkan perangkat (data bersama)
+
+**Perangkat Admin lebih dulu.** Pengaturan pertama yang dibagikan akan menggantikan pengaturan di semua perangkat lain, karena itu aplikasi bertanya dulu ("Data bersama masih kosong").
+
+1. Buka alamat Vercel di perangkat Admin → isi email dan kata sandi tim → masuk sebagai Admin.
+2. Pada pertanyaan "Data bersama masih kosong":
+   - Pengaturan di perangkat itu sudah benar → **Bagikan**.
+   - Perangkat baru dan data lama ada di file cadangan → **Batal**, lalu tab **Data** → **Pulihkan dari file cadangan** → **Ya** → **Ya** (pulihkan pengaturan) → periksa daftar pengguna yang ditampilkan → **Bagikan**.
+3. Pasang PIN untuk Admin dan Supervisor di **Pengaturan**.
+4. Sambungkan perangkat PIC, Supervisor, dan Manager (cukup sekali per perangkat). PIC yang punya cadangan: masuk sebagai dirinya, lalu pulihkan dari tab **Data**.
+5. Terakhir, **import ulang file Informasi Rak terbaru**. Pemulihan cadangan menimpa data rak bersama untuk area yang dipulihkan. Ini juga mengisi rak dari area tambahan, yang terlewat bila cadangan dipulihkan sebelum pengaturannya.
+
+Riwayat perubahan pengaturan lama tidak ikut dipindahkan (tetap ada di file cadangan).
+
+## 4. Cek berhasil
+
+1. Tab **Data**: kartu **Master item (Supabase)** menampilkan `N item · diperbarui <waktu>`.
+2. Tab **Rak** → buka rak → **+ Barang lain**: daftar berisi item dari Supabase.
+3. Data bersama, pakai dua HP: PIC menyimpan satu rak, Dashboard Manager berubah dalam beberapa detik.
+4. Buat file adjustment dari data uji dan periksa hasil unggahnya di WMS uji, termasuk barang dengan stok desimal.
+
+## Batasan yang perlu diketahui
+
+- Semua pemegang akun tim bisa membaca dan mengubah seluruh data bersama. PIN dan batas area PIC dijaga aplikasi, bukan database. Ganti kata sandi bila ada anggota keluar.
+- Tidak ada izin hapus lewat aplikasi, tetapi isi dokumen bisa ditimpa. Siapkan cadangan berkala.
+- Setiap kali aplikasi dibuka, seluruh isi data bersama diunduh ulang. Pantau egress seiring riwayat bertambah.
+- Mematikan data bersama: hapus `SUPABASE_SYNC` lalu Redeploy. Data di database tetap ada.
 
 ## Kalau gagal
-| Yang tampil di kartu Master item | Penyebab | Perbaikan |
+
+| Yang tampil | Penyebab | Perbaikan |
 |---|---|---|
 | "Belum tersambung ke Supabase" | Variabel belum terisi / belum redeploy | Isi `SUPABASE_URL` + `SUPABASE_ANON_KEY` → **Redeploy** |
-| "akses ditolak (cek kunci dan kebijakan RLS)" | Kunci salah, atau SQL langkah 1.2 belum dijalankan | Salin ulang anon key; jalankan `schema.sql` |
-| "tabel tidak ditemukan" | Tabel belum dibuat / nama beda | Jalankan `schema.sql`; atau set `SUPABASE_TABLE` |
-| "data belum lengkap (x dari y)" | Koneksi putus saat mengambil; aplikasi sengaja menolak data terpotong | Ketuk **Muat ulang master** |
-| Build Vercel gagal dengan pesan `gen-config` | Kunci service_role/secret, URL bukan `https://…`, atau hanya satu variabel terisi | Ikuti pesan di log build |
-| Tampilan lama masih muncul setelah deploy | Cache browser / Service Worker | Muat ulang paksa; versi baru selalu diambil duluan saat online |
+| Tidak ada form "Sambungkan ke data bersama" | `SUPABASE_SYNC` belum diisi, atau branch lama yang di-deploy | Isi `SUPABASE_SYNC=1`, cek Production Branch, **Redeploy** |
+| "Email atau password salah" | Akun tim salah / belum di-confirm | Cek di **Authentication → Users** |
+| "Akun ini belum didaftarkan di tabel so_members" | Email di baris bawah `sync.sql` tidak sama | Ganti email, jalankan ulang `sync.sql` |
+| "Tabel belum dibuat" | `sync.sql` belum dijalankan | Jalankan `sync.sql` |
+| "akses ditolak (cek kunci dan kebijakan RLS)" | Kunci salah, atau `schema.sql` belum dijalankan | Salin ulang kunci; jalankan `schema.sql` |
+| "tabel tidak ditemukan" | Tabel master belum dibuat / nama beda | Jalankan `schema.sql`; atau set `SUPABASE_TABLE` |
+| "data belum lengkap (x dari y)" | Koneksi putus saat mengambil master | Ketuk **Muat ulang master** |
+| Build gagal dengan pesan `gen-config` | Kunci service_role/secret, URL bukan `https://…`, atau hanya satu variabel terisi | Ikuti pesan di log build |
+| Tampilan lama setelah deploy | Cache browser / Service Worker | Muat ulang paksa |
 
 ## Cara kerja (untuk engineer)
-- `web/scripts/gen-config.mjs` (dijalankan oleh `npm run build`) membuat `dist/supabase-config.json` dari env. Tanpa env, dipakai `web/public/supabase-config.json` bawaan (kosong). Aplikasi membaca file ini **saat jalan** (`store/master.ts`), jadi ganti kunci = ubah env + Redeploy, tanpa ubah kode.
-- Nama env yang dikenali: URL `SUPABASE_URL | NEXT_PUBLIC_SUPABASE_URL | VITE_SUPABASE_URL`; kunci `SUPABASE_ANON_KEY | NEXT_PUBLIC_SUPABASE_ANON_KEY | VITE_SUPABASE_ANON_KEY | SUPABASE_PUBLISHABLE_KEY | NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; tabel opsional `SUPABASE_TABLE`.
-- Kunci anon memang publik (terlihat di browser). Keamanannya ada di RLS: `items_master` hanya punya kebijakan **select**, jadi tidak ada yang bisa menulis lewat kunci ini. Ubah master lewat dashboard Supabase.
-- `vercel.json`: `/assets/*` immutable 1 tahun (nama berhash); `index.html` default Vercel (revalidate); `sw.js` no-cache; `supabase-config.json` no-store. Kompresi gzip/brotli dan CDN edge disediakan Vercel otomatis.
-- Tes: `npm run test:config` (generator + pengaman kunci), `npm run test:supabase` (PostgREST tiruan: paging paralel, Content-Range, TTL, retry 503, data terpotong, 401).
+
+- `web/scripts/gen-config.mjs` (dijalankan `npm run build`) membuat `dist/supabase-config.json` dari env. Tanpa env, dipakai `web/public/supabase-config.json` bawaan (kosong). Aplikasi membacanya **saat jalan** (`store/master.ts`, `store/cloud.ts`).
+- Nama env yang dikenali: URL `SUPABASE_URL | NEXT_PUBLIC_SUPABASE_URL | VITE_SUPABASE_URL`; kunci `SUPABASE_ANON_KEY | NEXT_PUBLIC_SUPABASE_ANON_KEY | VITE_SUPABASE_ANON_KEY | SUPABASE_PUBLISHABLE_KEY | NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; opsional `SUPABASE_TABLE`, `SUPABASE_SYNC`.
+- Kunci anon memang publik. Master item hanya punya kebijakan **select** (bisa dibaca siapa pun yang punya kunci). Tabel data bersama (`so_docs`) hanya bisa diakses akun yang login dan terdaftar di `so_members`.
+- `vercel.json`: `/assets/*` immutable 1 tahun; `sw.js` no-cache; `supabase-config.json` no-store.
+- Tes: `npm run test:config`, `npm run test:supabase` (master item), `npm run test:cloud` (data bersama; isi `PGREST_URL` dan `JWT_SECRET` untuk memakai PostgreSQL + PostgREST asli).

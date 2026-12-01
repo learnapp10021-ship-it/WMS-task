@@ -107,4 +107,4 @@ Build menerbitkan `version.json`; aplikasi yang tertinggal menampilkan pita "Ver
 Cache turunan, save digabung, daftar virtual, debounce, code splitting, SheetJS lazy, retry/offline, ErrorBoundary, Service Worker. Tes: `npm run test:ui`, `npm run test:perf`, `npm run bench`.
 
 ## Deploy Vercel + Supabase
-Lihat docs/DEPLOY_VERCEL_SUPABASE.md. Koneksi dibuat dari env saat build (`web/scripts/gen-config.mjs`); di Vercel data SO masih lokal per perangkat (hanya master item dari Supabase).
+Lihat docs/DEPLOY_VERCEL_SUPABASE.md. Koneksi dibuat dari env saat build (`web/scripts/gen-config.mjs`); data SO lokal per perangkat kecuali data bersama diaktifkan (`SUPABASE_SYNC=1` + `supabase/sync.sql`).

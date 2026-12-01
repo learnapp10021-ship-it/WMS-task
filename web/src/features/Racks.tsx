@@ -1,4 +1,5 @@
 import { curDone, mine, visibleAreas } from "../domain/derive.ts";
+import { r6 } from "../lib/util.ts";
 import type { Item } from "../lib/types.ts";
 import { useDebouncedInput } from "../lib/hooks.ts";
 import { VirtualList } from "../components/VirtualList.tsx";
@@ -31,7 +32,7 @@ export function Racks() {
               <Table cols="minmax(130px,1fr) minmax(0,2fr) 48px 116px 88px" head={["Rak", "Item utama", ["Item", "right"], ["Qty sistem", "right"], "Sinyal"]}>
                 {/* daftar virtual: semua rak terjangkau tanpa merender ribuan baris */}
                 <VirtualList items={rs} keyOf={([c]) => c} est={52} row={([c, r]) => {
-                  const f = r.items[0], qty = r.items.reduce((s, i) => s + (+i.q || 0), 0);
+                  const f = r.items[0], qty = r6(r.items.reduce((s, i) => s + (+i.q || 0), 0));
                   return (
                     <button type="button" className="rk tr" data-rack={c} onClick={() => run(() => openRack(c))}>
                       <span className="flex items-center gap-2.5"><span className={`ic ${done[c] ? "ok" : ""}`} title={done[c] ? "Sudah SO" : `Area ${r.area}`}>{done[c] ? "✓" : r.area}</span><b className="truncate">{c}</b></span>

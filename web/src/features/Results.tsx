@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fdt } from "../lib/util.ts";
+import { fdt, r6 } from "../lib/util.ts";
 import { build, type AdjFile } from "../domain/adjust.ts";
 import { activePics, cycle, dq, doneList, hasDif, pname, primary, role } from "../domain/derive.ts";
 import { S, repaint } from "../store/state.ts";
@@ -27,7 +27,7 @@ export function Diff() {
         <Card flush title={<span className="flex flex-wrap items-center gap-2">{c}<span className="tg">{e.type === "item" ? "Item" : "Stock"}</span></span>} desc={`${pname(e.pic) || e.name} · ${fdt(e.t)}`} actions={<span className="tg w num">Selisih {dq(e)} pcs</span>}>
           <Table cols="minmax(0,2fr) minmax(0,1fr) 84px 84px 84px" head={["Item", "Kode", ["Sistem", "right"], ["Aktual", "right"], ["Selisih", "right"]]}>
             {e.rows.filter((x) => x.act !== x.sys || x.x).map((x, i) => {
-              const d = x.act - x.sys, txt = (d > 0 ? "+" : "") + d;
+              const d = r6(x.act - x.sys), txt = (d > 0 ? "+" : "") + d;
               return (
                 <div className="tr" key={i}>
                   <div className="truncate"><b>{x.name}</b>{x.x ? <> <span className="tg ip">baru</span></> : null}</div>
