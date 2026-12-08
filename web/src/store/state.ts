@@ -32,7 +32,7 @@ export type Sheet =
   | { kind: "rack"; n: number; c: string; items: Item[]; val: Record<number, string | number>; type: CorrType; was: boolean;
       /* gone[n]: true = barang WMS disembunyikan (tidak ada di rak, fisik 0); false = dikembalikan pengguna. base = cara koreksi sebelum ada barang lain */
       gone: Record<number, boolean>; base: CorrType }
-  | { kind: "pic"; id: string; role?: string } | { kind: "area"; code: string } | { kind: "rackcfg"; code: string } | { kind: "due"; id: string };
+  | { kind: "pic"; id: string; role?: string } | { kind: "area"; code: string } | { kind: "rackcfg"; code: string } | { kind: "due"; id: string } | { kind: "pro"; id: string };
 /* Sidebar: di layar lebar (lg) bisa dilebarkan permanen dan pilihannya diingat; di layar kecil selalu mulai sebagai rail ikon dan melebar sebagai laci sementara. */
 const NAVK = "so_nav", wide = () => typeof matchMedia === "function" && matchMedia("(min-width:1024px)").matches;
 export const isWide = wide;

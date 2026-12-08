@@ -9,12 +9,14 @@ import { watchVersion } from "./lib/version.ts";
 import { UI, notify } from "./store/ui.ts";
 import { loadMaster, loadMasterCache } from "./store/master.ts";
 import { seedDemo } from "./store/demo.ts";
+import { loadPro } from "./store/pro.ts";
 
 setOnStorageFull(() => notify("er", "Penyimpanan HP penuh", { detail: "Unduh cadangan di tab Data.", key: "storage", ms: 12000 }));
 loadLocal();
 /* demo: data contoh terpisah, tanpa host Claude dan tanpa Supabase supaya data asli tidak tersentuh */
 if (DEMO) seedDemo(); else loadMasterCache();
 save();
+loadPro();
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
 if (DEMO) { R.connected = R.ready = true; emit(); } else { connect(); loadMaster(false); }
 
