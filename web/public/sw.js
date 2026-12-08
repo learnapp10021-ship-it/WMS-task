@@ -3,7 +3,7 @@
    - halaman (index.html): network-first (maks. NAV_TIMEOUT) DAN selalu divalidasi ke server (cache: "no-cache"), karena GitHub Pages memberi max-age=600 sehingga HTTP cache bisa menyajikan versi lama hingga 10 menit. Cadangan dari cache hanya bila offline/lambat.
    - TIDAK disentuh: permintaan lintas-origin (Supabase, CDN), supabase-config.json, dan semua non-GET. Stok, master, dan transaksi tidak pernah dilayani dari sini.
    Naikkan VERSION bila logika SW berubah. Lihat docs/PERFORMANCE.md. */
-const VERSION = "v2", CACHE = "so-rak-shell-" + VERSION, MAX_ASSETS = 80, NAV_TIMEOUT = 4000;
+const VERSION = "v3", CACHE = "so-rak-shell-" + VERSION, MAX_ASSETS = 80, NAV_TIMEOUT = 4000;
 const scope = self.registration.scope, INDEX = scope + "index.html";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
@@ -26,6 +26,6 @@ async function pageFirst(req) {
 self.addEventListener("fetch", (e) => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== "GET" || u.origin !== location.origin || !u.href.startsWith(scope) || u.pathname.endsWith("/supabase-config.json")) return;
-  if (u.pathname.includes("/assets/")) { e.respondWith(assetFirst(r)); return; }
+  if (u.pathname.includes("/assets/") || u.pathname.includes("/vendor/")) { e.respondWith(assetFirst(r)); return; }
   if (r.mode === "navigate") e.respondWith(pageFirst(r));
 });
