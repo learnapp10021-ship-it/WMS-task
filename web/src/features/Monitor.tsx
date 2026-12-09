@@ -2,7 +2,8 @@ import { useDeferredValue, useState } from "react";
 import type { Alert, Entry } from "../lib/types.ts";
 import { fdt, nat } from "../lib/util.ts";
 import { ST } from "../domain/config.ts";
-import { activePics, allRacks, areasOf, conf, dq, entries, hasDif, owner, pname, primary, remain, summary } from "../domain/derive.ts";
+import { activePics, allRacks, areasOf, conf, dq, entries, hasDif, me, owner, pname, primary, remain, summary } from "../domain/derive.ts";
+import { Monitoring } from "./PraRO.tsx";
 import { S, repaint } from "../store/state.ts";
 import { VirtualList } from "../components/VirtualList.tsx";
 import { Alerts, Bar, Card, Chip, ChipRow, Empty, FilterBar, FilterSelect, Note, Pill, SearchBox, Seg, Stats, Table } from "../components/ui.tsx";
@@ -57,16 +58,21 @@ function Tasks({ scheduleId }: { scheduleId: string }) {
   );
 }
 
+/* Admin: menu Monitor juga memuat monitoring Pra RO (impor Report Pra RO, status tiap Pra RO) di samping progres SO rak. */
 export function Monitor({ al }: { al: Alert[] }) {
-  const [view, setView] = useState("sum");
-  const act = conf().sched.filter((s) => s.active); if (!act.length) return <div className="cd"><Empty title="Belum ada deadline aktif." /></div>;
+  const [view, setView] = useState("sum"), admin = me()?.role === "admin";
+  if (admin && view === "pra") return <><FilterBar label="Tampilan"><Seg label="Tampilan" value={view} onChange={setView} options={[["sum", "Ringkasan SO"], ["task", "Tugas rak"], ["pra", "Pra RO"]]} /></FilterBar><Monitoring /></>;
+  return <SOMonitor al={al} view={view} setView={setView} admin={admin} />;
+}
+function SOMonitor({ al, view, setView, admin }: { al: Alert[]; view: string; setView: (v: string) => void; admin: boolean }) {
+  const act = conf().sched.filter((s) => s.active); if (!act.length) return <>{admin && <FilterBar label="Tampilan"><Seg label="Tampilan" value={view} onChange={setView} options={[["sum", "Ringkasan SO"], ["pra", "Pra RO"]]} /></FilterBar>}<div className="cd"><Empty title="Belum ada deadline aktif." /></div></>;
   const s = act.find((x) => x.id === S.sched) || act.find((x) => x.id === primary().id) || act[0], { per, rows, T, A, actual, pc, all } = summary(s);
   const count = (k: string) => rows.filter((x) => x.r.st === k).length, order = { od: 0, ns: 1, ip: 2, soon: 3, ok: 4, none: 5 };
   return (
     <>
       {!(window as any).claude && <Note kind="in">Mode lokal: yang tampil hanya data di perangkat ini. Data dari HP PIC masuk otomatis jika aplikasi dibuka dari link yang dibagikan.</Note>}
       <FilterBar label="Tampilan dan deadline">
-        <Seg label="Tampilan" value={view} onChange={setView} options={[["sum", "Ringkasan"], ["task", "Tugas rak"]]} />
+        <Seg label="Tampilan" value={view} onChange={setView} options={admin ? [["sum", "Ringkasan SO"], ["task", "Tugas rak"], ["pra", "Pra RO"]] : [["sum", "Ringkasan"], ["task", "Tugas rak"]]} />
         <ChipRow label="Deadline" cls="md:flex-1 md:basis-0 md:justify-end">{act.map((x) => <Chip key={x.id} on={x.id === s.id} onClick={() => { S.sched = x.id; repaint(); }}>{x.name}</Chip>)}</ChipRow>
       </FilterBar>
       {view === "task" ? <Tasks scheduleId={s.id} /> : <>

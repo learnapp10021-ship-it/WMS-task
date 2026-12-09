@@ -24,7 +24,8 @@ export function PraRO() {
   );
 }
 
-function Monitoring() {
+export function Monitoring() {
+  useEffect(warmXlsx, []);
   const L = PRO.list, cnt = countBy((p) => p.prog), q = PRO.q.trim().toLowerCase();
   const statuses = [...STAGES.filter((s) => cnt[s]), ...Object.keys(cnt).filter((s) => !STAGES.includes(s))];
   const od = L.filter((p) => overdue(p)).length, open = L.filter((p) => !isDone(p.prog)).length;
