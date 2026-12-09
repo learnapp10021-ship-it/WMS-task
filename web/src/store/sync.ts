@@ -7,6 +7,7 @@ import { D, R, S, emit, save } from "./state.ts";
 import { ask, notify } from "./ui.ts";
 import { NET, backoff } from "../lib/net.ts";
 import { initCloud, refreshCloud } from "./cloud.ts";
+import { listenPro } from "./pro.ts";
 
 export function notifyCheck() {
   const p = me(); if (!p || (R.db && !R.cfgRemote && !R.ready)) return;
@@ -116,7 +117,7 @@ export async function connect() {
   if (!c || !c.use) {
     R.connected = R.ready = true; emit(); notifyCheck();
     /* tanpa host: database bersama Supabase bila diaktifkan. Akses diatur login tim + PIN, jadi Admin tetap bisa dipilih (editor). */
-    await initCloud((db) => { R.db = db; R.editor = true; R.ready = false; listen(db); }); return;
+    await initCloud((db) => { R.db = db; R.editor = true; R.ready = false; listen(db); listenPro(db); }); return;
   }
   const get = (n: string): Promise<any> => Promise.resolve().then(() => c.use(n)).catch(() => null);
   get("downloads").then((x) => (R.dl = x));

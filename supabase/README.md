@@ -54,3 +54,7 @@ Tanpa bagian ini, hasil SO hanya tersimpan di perangkat masing-masing.
 - Semua pemegang akun tim bisa membaca dan menulis seluruh data. PIN dan batas area PIC dijaga aplikasi, bukan database. Beri kata sandi
   hanya kepada tim; ganti kata sandi bila ada yang keluar. Tidak ada izin hapus lewat aplikasi.
 - Mematikan: hapus `"sync": true`. Data di database tetap ada.
+
+## Pra RO bersama (Admin)
+
+Tab **Pra RO** memakai tabel `so_docs` yang sama (koleksi `so_pro`, satu dokumen per Pra RO). Tidak ada SQL tambahan: cukup aktifkan data bersama di atas (`"sync": true`) dan masuk dengan akun tim. Semua admin lalu melihat Pra RO, status, dan riwayat yang sama. Versi terbaru (waktu ubah) menang; perubahan saat offline dikirim otomatis begitu tersambung. Pra RO yang dihapus dikirim sebagai tanda hapus (tabel tidak mengizinkan DELETE). Tanpa data bersama, Pra RO tersimpan di perangkat saja.

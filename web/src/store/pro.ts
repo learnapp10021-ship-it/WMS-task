@@ -1,18 +1,48 @@
 /* Pra RO: penyimpanan di perangkat (kunci terpisah dari data SO, jadi tidak ikut tersinkron atau terhapus oleh data SO), impor, input manual, unduh. */
 import { me } from "../domain/derive.ts";
 import { type Pro, type ProItem, isDone, mergePro, parsePro, sortPro } from "../domain/pro.ts";
-import { DEMO, S, repaint } from "./state.ts";
+import { DEMO, R, S, repaint } from "./state.ts";
 import { ask, notify } from "./ui.ts";
 import { XLSX_MSG, loadXlsx, saveFile, sheetFile } from "./files.ts";
 import { today } from "../lib/util.ts";
 
 const KEY = DEMO ? "so_pro_demo_v1" : "so_pro_v1";
 export const PRO = { list: [] as Pro[], f: "" as string, q: "", od: false };
+/* Pra RO yang dihapus: tabel bersama tidak mengizinkan hapus, jadi dicatat sebagai "nisan" (no → waktu hapus) dan dikirim sebagai dokumen del:true */
+let GONE: Record<string, string> = {};
 export function loadPro() {
-  try { const x = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(x)) PRO.list = x; } catch { /* data rusak: mulai kosong */ }
+  try { const x = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(x)) PRO.list = x; else if (x && Array.isArray(x.list)) { PRO.list = x.list; GONE = x.gone || {}; } } catch { /* data rusak: mulai kosong */ }
   if (DEMO && !PRO.list.length) { PRO.list = demoPro(); savePro(); }
 }
-function savePro() { try { localStorage.setItem(KEY, JSON.stringify(PRO.list)); } catch { notify("er", "Penyimpanan HP penuh", { detail: "Pra RO tidak tersimpan. Hapus data lama atau kosongkan ruang.", key: "pro" }); } }
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify({ list: PRO.list, gone: GONE })); } catch { notify("er", "Penyimpanan HP penuh", { detail: "Pra RO tidak tersimpan. Hapus data lama atau kosongkan ruang.", key: "pro" }); } }
+function savePro() { saveLocal(); pushPending(); }
+
+/* ---- data bersama (Supabase, tabel so_docs, koleksi so_pro): sama seperti data SO, hanya aktif bila "sync": true dan sudah masuk.
+   Satu dokumen per Pra RO; yang terbaru (kolom upd) menang. Perubahan saat offline dikirim begitu tersambung lagi. ---- */
+const pid = (no: string) => no.replace(/[^A-Za-z0-9_.-]/g, (c) => "_" + c.charCodeAt(0).toString(16)).slice(0, 160);
+const known = new Map<string, string>(); /* no → upd yang sudah ada di data bersama */
+export const proCloud = () => !!(R.sync.on && R.db && !DEMO);
+function push(no: string, doc: object, upd: string) {
+  if (!proCloud() || known.get(no) === upd) return;
+  known.set(no, upd); /* cegah kirim ganda; dikembalikan bila gagal */
+  Promise.resolve().then(() => R.db.doc("so_pro/" + pid(no)).set(doc)).catch(() => { if (known.get(no) === upd) known.delete(no); });
+}
+export function pushPending() { if (!proCloud()) return; PRO.list.forEach((p) => push(p.no, p, p.upd)); Object.entries(GONE).forEach(([no, t]) => push(no, { no, del: true, upd: t }, t)); }
+export function listenPro(db: any) {
+  db.collection("so_pro").onSnapshot((s: any) => {
+    const m = new Map(PRO.list.map((p) => [p.no, p])); let changed = false;
+    s.docs.forEach((d: any) => {
+      const r = d.data(); if (!r || !r.no) return; known.set(r.no, r.upd);
+      const l = m.get(r.no), g = GONE[r.no];
+      if (r.del) { if (l && l.upd <= r.upd) { m.delete(r.no); changed = true; } if (!g || g < r.upd) { GONE[r.no] = r.upd; changed = true; } return; }
+      if (g && g >= r.upd) return; /* sudah dihapus di sini setelah versi itu */
+      if (!l || l.upd < r.upd) { m.set(r.no, r); if (g) delete GONE[r.no]; changed = true; }
+    });
+    if (changed) { PRO.list = [...m.values()]; saveLocal(); }
+    pushPending(); repaint();
+  }, () => {});
+  setInterval(() => { if (proCloud() && R.sync.state === "ok") pushPending(); }, 20000);
+}
 const by = () => me()?.name || "Admin";
 export const proOf = (no: string) => PRO.list.find((p) => p.no === no);
 const nowIso = () => new Date().toISOString();
@@ -56,7 +86,7 @@ export function setProg(no: string, prog: string) {
 }
 export async function deletePro(no: string) {
   if (!(await ask(`Hapus Pra RO ${no} dari aplikasi?\nData di sistem asal tidak berubah. Kalau diimpor lagi, Pra RO ini muncul kembali.`, { ok: "Hapus", danger: true }))) return false;
-  PRO.list = PRO.list.filter((p) => p.no !== no); savePro(); S.sheet = null; repaint(); notify("in", "Pra RO dihapus", { detail: no, key: "pro" }); return true;
+  GONE[no] = nowIso(); PRO.list = PRO.list.filter((p) => p.no !== no); savePro(); S.sheet = null; repaint(); notify("in", "Pra RO dihapus", { detail: no, key: "pro" }); return true;
 }
 export async function dlPro() {
   const L = PRO.list.slice().sort(sortPro); if (!L.length) return;

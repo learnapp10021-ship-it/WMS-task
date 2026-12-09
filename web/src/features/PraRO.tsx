@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fdy } from "../lib/util.ts";
 import { STAGES, ageDays, dateMs, isDone, lastStep, overdue, sortPro, stageTone } from "../domain/pro.ts";
-import { PRO, countBy, dlPro, importPro, openPro } from "../store/pro.ts";
+import { PRO, countBy, dlPro, importPro, openPro, proCloud } from "../store/pro.ts";
 import { warmXlsx } from "../store/files.ts";
 import { repaint } from "../store/state.ts";
 import { Btn, Card, Chip, ChipRow, Empty, FilterBar, Note, SearchBox, Seg, Table } from "../components/ui.tsx";
@@ -32,7 +32,7 @@ function Monitoring() {
     (!q || [p.no, p.ro, p.pemohon, p.dept, p.ket, ...p.items.map((i) => i.kode + " " + i.nama)].join(" ").toLowerCase().includes(q))).sort(sortPro), [L, PRO.f, PRO.od, q]);
   return (
     <>
-      <Card title="Pra RO" desc="Impor Report Pra RO (.xls, .xlsx, .csv) dari EAM/QAD atau input manual. Impor ulang file terbaru untuk memperbarui status; perubahan status tercatat."
+      <Card title="Pra RO" desc={"Impor Report Pra RO (.xls, .xlsx, .csv) dari EAM/QAD atau input manual. Impor ulang file terbaru untuk memperbarui status; perubahan status tercatat. " + (proCloud() ? "Data dibagikan ke semua admin (data bersama)." : "Data tersimpan di perangkat ini.")}
         actions={<div className="flex flex-wrap gap-2">
           <label htmlFor="pro-f" className={`btn sm m-0! w-auto! cursor-pointer ${FOCUS}`}><Icon name="up" />Import
             <input type="file" id="pro-f" accept=".xls,.xlsx,.csv" aria-label="Import Report Pra RO" className="sr-only" onChange={(e) => { importPro(e.target.files?.[0]); e.target.value = ""; }} /></label>
