@@ -43,7 +43,7 @@ for (let i = 0; i < 1500; i++) {
 }
 /* parser */
 const atoms = ["1", "2", "0", ",", ".", ";", "\t", '"', "\n", "\r\n", " ", "a", "-", "Rak", "﻿"];
-for (let i = 0; i < 4000; i++) { const s = Array.from({ length: rnd(18) }, () => pick(atoms)).join(""); same(A.txt(s), B.txt(s), "txt " + JSON.stringify(s)); same(A.qtyNum(s), B.qtyNum(s), "qty " + JSON.stringify(s)); }
+for (let i = 0; i < 4000; i++) { const s = Array.from({ length: rnd(18) }, () => pick(atoms)).join(""); /* pemilihan pemisah teks MULTI-baris sengaja berbeda dari HTML lama (lihat tests/import.mjs); satu baris harus identik */ if (!/[\r\n]/.test(s)) same(A.txt(s), B.txt(s), "txt " + JSON.stringify(s)); same(A.qtyNum(s), B.qtyNum(s), "qty " + JSON.stringify(s)); }
 /* jadwal */
 for (let i = 0; i < 3000; i++) {
   const s = { freq: pick(["harian", "mingguan", "bulanan", "sekali"]), weekStart: rnd(7), weekday: rnd(7), time: pick(["00:00", "17:00", "23:59"]), monthDay: 1 + rnd(31), startDate: pick(["", "2026-02-28"]), dueDate: pick(["", "2026-12-31"]), since: pick([0, NOW]) };

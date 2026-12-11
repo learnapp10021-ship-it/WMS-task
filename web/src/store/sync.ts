@@ -53,15 +53,25 @@ export async function flushWait() { await flush(); for (let i = 0; flushing && i
 export const uploadPending = (a: string) => upFail.has(a);
 const upQ: Record<string, Promise<void>> = {}, upFail = new Map<string, number>(), upT: Record<string, ReturnType<typeof setTimeout>> = {};
 function retryUploads() { [...upFail.keys()].forEach((a) => { clearTimeout(upT[a]); delete upT[a]; uploadArea(a); }); }
-export function uploadArea(a: string): Promise<void> {
+/* Versi data rak di server = upd pada dokumen potongan ke-0 (selalu ditulis pertama, jadi selalu yang terbaru). 0 = belum ada; null = tak terbaca. */
+async function remoteUpd(a: string): Promise<number | null> {
+  try { const d = await R.db.doc(`so_racks/${a}_0`).get(); return d && d.exists ? +d.data()?.upd || 0 : 0; } catch { return null; }
+}
+const upForce = new Set<string>();
+/* force = penggantian yang disengaja (import, pulihkan cadangan): menang atas versi lebih baru di server dengan menaikkan versinya.
+   Tanpa force (kirim ulang, coba lagi, pengiriman awal): data lokal yang LEBIH LAMA dari server tidak pernah menimpanya. */
+export function uploadArea(a: string, force = false): Promise<void> {
   if (!R.db || !/^[A-Z0-9]{1,8}$/.test(a)) return Promise.resolve();
+  if (force) upForce.add(a);
   const run = async () => {
     if (!NET.online) { upFail.set(a, upFail.get(a) || 0); return; } /* menunggu online; syncNow() mengulang */
     try {
-      const upd = D.rackUpd[a] || 1, list = Object.entries(D.racks).filter(([, r]) => r.area === a); D.rackUpd[a] = upd;
+      let upd = D.rackUpd[a] || 1; const rem = await remoteUpd(a);
+      if (rem !== null && rem > upd) { if (!upForce.has(a)) { upFail.delete(a); return; } upd = rem + 1; } /* server lebih baru: tunggu/terima, atau menang bila disengaja */
+      const list = Object.entries(D.racks).filter(([, r]) => r.area === a); D.rackUpd[a] = upd; save();
       const parts = chunks(list); for (let i = 0; i < parts.length; i++) await R.db.doc(`so_racks/${a}_${i}`).set({ area: a, i, n: parts.length, upd, racks: Object.fromEntries(parts[i]) });
       if (upFail.get(a)) notify("ok", `Data rak area ${a} terkirim`, { key: "up-" + a });
-      upFail.delete(a);
+      upFail.delete(a); upForce.delete(a);
     } catch (e: any) {
       if (e && e.code === "invalid_argument") { tolak(); R.blocked = true; }
       else { const n = (upFail.get(a) || 0) + 1; upFail.set(a, n); if (n === 1) notify("wa", `Data rak area ${a} belum terkirim`, { detail: "Dicoba lagi otomatis.", key: "up-" + a }); if (n <= 6 && !upT[a]) upT[a] = setTimeout(() => { delete upT[a]; uploadArea(a); }, backoff(n)); }
@@ -70,19 +80,28 @@ export function uploadArea(a: string): Promise<void> {
   return (upQ[a] = (upQ[a] || Promise.resolve()).then(run));
 }
 let racksFirst = true;
+/* Penerima hanya memakai satu versi bila SEMUA potongannya (n dokumen) sudah ada. Potongan ditulis di dokumen yang sama dengan versi sebelumnya
+   (so_racks/AREA_i), jadi unggahan yang terputus tidak meninggalkan set lama yang utuh: penerima menunggu, dan PEMILIK data memperbaikinya
+   (lihat pemeriksaan awal di bawah). */
+const lengkap = (docs: any[], v: number) => { const g = docs.filter((d) => (+d.upd || 0) === v); return g.length > 0 && new Set(g.map((d) => +d.i)).size >= (+g[0].n || 1); };
 export function onRacks(snap: any) {
   const by: Record<string, any[]> = {}; snap.docs.forEach((d: any) => { const x = d.data(); if (x && x.racks && /^[A-Z0-9]{1,8}$/.test(x.area)) (by[x.area] = by[x.area] || []).push(x); });
   let changed = false;
   Object.entries(by).forEach(([a, docs]) => {
-    const upd = Math.max(...docs.map((d) => +d.upd || 0)), set = docs.filter((d) => +d.upd === upd);
-    if (set.length < (+set[0].n || 1) || upd <= (D.rackUpd[a] || 0)) return;
+    const vers = [...new Set(docs.map((d) => +d.upd || 0))].sort((x, y) => y - x); let upd = 0, set: any[] = [];
+    for (const v of vers) if (lengkap(docs, v)) { upd = v; set = docs.filter((d) => (+d.upd || 0) === v); break; }
+    if (!set.length || upd <= (D.rackUpd[a] || 0)) return;
     Object.keys(D.racks).forEach((c) => { if (D.racks[c].area === a) delete D.racks[c]; });
     set.forEach((d) => Object.entries<any>(d.racks).forEach(([c, r]) => { if (r && Array.isArray(r.items)) D.racks[c] = clone(Object.assign({}, r, { area: a })); }));
     D.rackUpd[a] = upd; changed = true;
   });
   if (racksFirst && !snap.metadata.fromCache) {
     racksFirst = false;
-    [...new Set(Object.values(D.racks).map((r) => r.area))].forEach((a) => { const remote = Math.max(0, ...(by[a] || []).map((d) => +d.upd || 0)); if (!remote || (D.rackUpd[a] || 0) > remote) uploadArea(a); });
+    [...new Set(Object.values(D.racks).map((r) => r.area))].forEach((a) => {
+      const remote = Math.max(0, ...(by[a] || []).map((d) => +d.upd || 0)), lokal = D.rackUpd[a] || 0;
+      /* kirim bila server kosong / lebih lama, ATAU versinya sama tetapi setengah jadi (unggahan sebelumnya terputus): pemiliknya melengkapi */
+      if (!remote || lokal > remote || (lokal === remote && !lengkap(by[a] || [], remote))) uploadArea(a);
+    });
   }
   if (changed) { save(); emit(); }
 }
