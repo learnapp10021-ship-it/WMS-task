@@ -4,7 +4,7 @@ import { clone, fdt, hashPin, r6, rid, nat } from "../lib/util.ts";
 import { allRacks, canWork, curDone, cycle, dq, hasDif, me, mine, person, progress, savedBy, staleAreas } from "../domain/derive.ts";
 import { ROLE } from "../domain/config.ts";
 import { NET } from "../lib/net.ts";
-import { D, R, S, emit, repaint, save, type Sheet } from "./state.ts";
+import { D, K, R, S, emit, repaint, save, type Sheet } from "./state.ts";
 import { ask, clearNotes, dismissKey, info, notify } from "./ui.ts";
 import { flush, notifyCheck, writeAccount } from "./sync.ts";
 import { M } from "./master.ts";
@@ -32,11 +32,28 @@ export function closeSheet() { S.sheet = null; S.auto = false; bersihkan(); repa
 
 type RackSheet = Extract<Sheet, { kind: "rack" }>;
 let seq = 0;
+/* Draft hitungan: isian yang belum disimpan tersimpan di perangkat per rak (kunci = kode item, bukan urutan), supaya tidak hilang saat tab tertutup, HP mati, atau baterai habis. Berlaku 3 hari. */
+type Draft = { t: number; val: Record<string, string | number>; gone: Record<string, boolean>; extra: Item[]; type: "stock" | "item"; base: "stock" | "item" };
+const DK = K + "_draft", DMAX = 3 * 864e5;
+const drafts = (): Record<string, Draft> => { try { return JSON.parse(localStorage.getItem(DK) || "{}") || {}; } catch { return {}; } };
+const putDrafts = (x: Record<string, Draft>) => { try { localStorage.setItem(DK, JSON.stringify(x)); } catch { /* penyimpanan penuh: abaikan */ } };
+export function clearDraft(c: string) { const x = drafts(); if (c in x) { delete x[c]; putDrafts(x); } }
+function saveDraft() {
+  const sh = sheet(); if (!sh) return; const x = drafts(), val: Draft["val"] = {}, gone: Draft["gone"] = {};
+  sh.items.forEach((i, n) => { if (String(sh.val[n] ?? "") !== "") val[i.s] = sh.val[n]; if (sh.gone[n] !== undefined) gone[i.s] = sh.gone[n]; });
+  if (!Object.keys(val).length && !sh.items.some((i) => i.x)) { clearDraft(sh.c); return; }
+  const now = Date.now(); Object.keys(x).forEach((k) => { if (now - x[k].t > DMAX) delete x[k]; });
+  x[sh.c] = { t: now, val, gone, extra: sh.items.filter((i) => i.x), type: sh.type, base: sh.base }; putDrafts(x);
+}
+/* getar singkat sebagai tanda di lapangan yang bising (diabaikan bila perangkat tidak mendukung) */
+export const vib = (ms: number | number[] = 15) => { try { navigator.vibrate?.(ms); } catch { /* tidak didukung */ } };
+/* selisih yang patut dicek ulang: sedikitnya 10 dan lebih dari separuh stok sistem */
+export const suspicious = (sys: number, act: number) => Math.abs(act - sys) >= 10 && Math.abs(act - sys) > Math.max(sys, 1) * 0.5;
 export function openRack(c: string) {
   if (!canWork(c)) { notify("er", "Rak ini bukan area tugasmu", { key: "rack" }); return; }
   const r = allRacks()[c], d = curDone()[c]?.e;
   if (!d && staleAreas().has(r.area)) { void mintaImport([r.area]); return; }
-  const items: Item[] = clone(r.items), val: Record<number, number> = {};
+  const items: Item[] = clone(r.items), val: Record<number, string | number> = {};
   if (d) {
     d.rows.filter((x) => x.x).forEach((x) => { if (!items.some((i) => i.s === x.sku)) items.push({ s: x.sku, n: x.name, q: 0, x: 1 }); });
     const used = new Set<number>(); items.forEach((i, n) => { const k = d.rows.findIndex((x, j) => x.sku === i.s && !used.has(j)); if (k >= 0) { used.add(k); val[n] = d.rows[k].act; } });
@@ -44,13 +61,21 @@ export function openRack(c: string) {
   /* hasil lama dengan barang lain: barang WMS yang fisiknya 0 ditampilkan ringkas lagi */
   const swapped = items.some((i) => i.x), gone: Record<number, boolean> = {};
   if (swapped) items.forEach((i, n) => { if (!i.x && val[n] === 0) gone[n] = true; });
-  bersihkan(); S.sheet = { kind: "rack", n: ++seq, c, items, val, type: d ? d.type! : "stock", was: !!d, gone, base: d && !swapped ? d.type! : "stock" }; repaint();
+  let type: "stock" | "item" = d ? d.type! : "stock", base: "stock" | "item" = d && !swapped ? d.type! : "stock", pulih = false;
+  const dr = !d ? drafts()[c] : null;
+  if (dr && Date.now() - dr.t < DMAX) {
+    dr.extra.forEach((x) => { if (!items.some((i) => i.s === x.s)) items.push(x); });
+    items.forEach((i, n) => { if (dr.val[i.s] !== undefined) val[n] = dr.val[i.s]; if (dr.gone[i.s] !== undefined) gone[n] = dr.gone[i.s]; });
+    type = dr.type; base = dr.base; pulih = Object.keys(dr.val).length > 0 || dr.extra.length > 0;
+  }
+  bersihkan(); S.sheet = { kind: "rack", n: ++seq, c, items, val, type, was: !!d, gone, base }; repaint();
+  if (pulih) notify("in", "Isian dipulihkan", { detail: "Hitungan rak ini yang belum disimpan kamu lanjutkan.", key: "rack" });
 }
 const sheet = () => (S.sheet?.kind === "rack" ? (S.sheet as RackSheet) : null);
-export function setVal(n: number, v: string | number) { const sh = sheet(); if (!sh) return; sh.val[n] = v; repaint(); }
+export function setVal(n: number, v: string | number) { const sh = sheet(); if (!sh) return; sh.val[n] = v; saveDraft(); repaint(); }
 export function step(n: number, d: number) { const sh = sheet()!, v = String(sh.val[n] ?? ""), b = v === "" ? +sh.items[n].q || 0 : +v; setVal(n, Math.max(0, r6(b + d))); }
-export const same = (n: number) => setVal(n, +sheet()!.items[n].q || 0);
-export function setType(t: "stock" | "item") { const sh = sheet()!; sh.type = sh.base = t; repaint(); }
+export const same = (n: number) => { vib(); setVal(n, +sheet()!.items[n].q || 0); };
+export function setType(t: "stock" | "item") { const sh = sheet()!; sh.type = sh.base = t; saveDraft(); repaint(); }
 /* Ada barang lain di rak: barang WMS yang belum disentuh dianggap tidak ada (fisik 0) dan diringkas. Yang sudah diisi atau dikembalikan tidak diubah.
    Mengembalikan jumlah barang berstok yang baru saja diringkas. */
 function swapIn(sh: RackSheet) {
@@ -59,7 +84,7 @@ function swapIn(sh: RackSheet) {
   sh.type = "item"; return n0;
 }
 export function restoreItem(n: number) {
-  const sh = sheet(); if (!sh) return; sh.gone[n] = false; delete sh.val[n]; repaint();
+  const sh = sheet(); if (!sh) return; sh.gone[n] = false; delete sh.val[n]; saveDraft(); repaint();
   notify("in", "Barang dikembalikan", { detail: `${sh.items[n].n} · isi jumlah yang ada di rak.`, key: "item" });
 }
 /* hapus barang lain yang salah pilih; bila tidak ada lagi, barang WMS dan cara koreksi kembali seperti semula */
@@ -69,7 +94,7 @@ export function removeItem(n: number) {
   const name = sh.items[n].n; sh.items.splice(n, 1); sh.val = shift(sh.val); sh.gone = shift(sh.gone);
   const balik = !sh.items.some((i) => i.x) && Object.values(sh.gone).some(Boolean);
   if (!sh.items.some((i) => i.x)) { Object.entries(sh.gone).forEach(([k, g]) => { if (g) delete sh.val[+k]; }); sh.gone = {}; sh.type = sh.base; }
-  repaint();
+  saveDraft(); repaint();
   notify("in", "Barang dihapus", { detail: balik ? `${name} · barang sistem ditampilkan lagi.` : name, key: "item" });
 }
 /* SO sudah disimpan, data WMS belum diperbarui: arahkan ke halaman import */
@@ -110,8 +135,14 @@ export async function finishRack(auto: boolean) {
   const lama = curDone()[c]?.e, simpanan = lama && savedBy(lama.id);
   if (simpanan && !(await ask(`Rak ini sudah masuk SO yang disimpan ${fdt(simpanan.t)}.\nSimpan ulang hanya bila file simpanan itu belum di-upload ke WMS.`, { ok: "Simpan ulang" }))) return;
   if (S.sheet !== sh) return;
+  if (!auto && !sh.items.some((i) => i.x)) { /* rak dengan barang lain sudah punya konfirmasi sendiri */
+    const sus = rows.filter((x, n) => !x.x && !sh.gone[n] && x.act !== null && suspicious(x.sys, x.act));
+    if (sus.length && !(await ask(`Selisih besar, cek lagi sebelum disimpan:\n${sus.slice(0, 5).map((x) => `• ${x.name}: sistem ${x.sys}, hitung ${x.act}`).join("\n")}${sus.length > 5 ? `\n… dan ${sus.length - 5} lainnya` : ""}\n\nSudah benar dan tetap simpan?`, { ok: "Ya, simpan" }))) { document.getElementById("a" + rows.indexOf(sus[0]))?.focus(); return; }
+    if (S.sheet !== sh) return;
+  }
   const done = rows.map((x) => ({ ...x, act: x.act ?? 0 }));
   if (done.some((x) => x.x) && sh.type === "stock") { sh.type = "item"; emit(); await info("Ada barang yang berbeda dengan sistem, jadi otomatis memakai Hitung ulang dari nol (Item)."); }
+  clearDraft(c); vib([20, 40, 20]);
   const e = addLog({ a: "ok", rack: c, area: allRacks()[c].area, type: sh.type, rows: done, cycle: cycle().start });
   const hasil = hasDif(e) ? `Selisih ${dq(e)} pcs · koreksi ${e.type === "item" ? "Item" : "Stock"}` : "Semua sesuai sistem";
   notify("ok", `Rak ${c} tersimpan`, { detail: R.db && !NET.online ? `${hasil} · dikirim saat online` : hasil, key: "rack" }); if (S.auto) nextRack(); else closeSheet();
@@ -146,11 +177,11 @@ export async function addItem() {
   }
   if (sh.items.some((i) => i.s === s)) { notify("wa", "Item sudah ada di daftar", { detail: `Kode item ${s}`, key: "item" }); return; }
   const name = list.find(([c]) => c === s)?.[1] || D.names[s] || "(item di luar sistem)";
-  sh.items.push({ s, n: name, q: 0, x: 1 }); const keluar = swapIn(sh); emit();
+  sh.items.push({ s, n: name, q: 0, x: 1 }); const keluar = swapIn(sh); saveDraft(); emit();
   notify("ok", "Barang ditambahkan", { detail: keluar ? `${name} · ${keluar} barang sistem ditandai tidak ada di rak.` : `${name} · isi jumlah yang ada di rak.`, key: "item" });
 }
 export async function undoRack() {
   const sh = sheet()!; if (!(await ask("Batalkan hasil SO rak ini?\nPembatalan tetap tercatat di riwayat.", { ok: "Batalkan SO", danger: true }))) return;
-  if (!canWork(sh.c)) return closeSheet(); addLog({ a: "batal", rack: sh.c, area: allRacks()[sh.c].area, rows: [], from: cycle().start }); closeSheet();
+  clearDraft(sh.c); if (!canWork(sh.c)) return closeSheet(); addLog({ a: "batal", rack: sh.c, area: allRacks()[sh.c].area, rows: [], from: cycle().start }); closeSheet();
   notify("in", `SO rak ${sh.c} dibatalkan`, { detail: "Pembatalan tercatat di riwayat.", key: "rack" });
 }

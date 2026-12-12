@@ -5,3 +5,5 @@ export * from "../src/domain/adjust.ts";
 export { D, R, S, dirty } from "../src/store/state.ts";
 export { proc } from "../src/store/data.ts";
 export { nat } from "../src/lib/util.ts";
+export { uploadArea, onRacks } from "../src/store/sync.ts";
+export { dropPlan, parseRack } from "../src/store/data.ts";

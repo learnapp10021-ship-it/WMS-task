@@ -10,12 +10,13 @@ import { UI, ask, notify } from "./ui.ts";
 export const xlsx = (): any => (globalThis as any).XLSX;
 export const XLSX_MSG = "Library Excel belum termuat. Periksa koneksi internet, lalu coba lagi.";
 /* SheetJS (±900 KB) dimuat saat dibutuhkan, bukan di <head> (dulu memblokir render awal). Dicoba 2x; hasilnya di-cache oleh browser. */
-const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+/* disajikan dari situs sendiri (public/vendor) agar impor/ekspor Excel tetap jalan tanpa sinyal setelah pernah dibuka */
+const xlsxUrl = () => new URL("./vendor/xlsx.full.min.js", document.baseURI).href;
 let xlP: Promise<any> | null = null;
 const XLSX_TIMEOUT = 20000;
 export function loadXlsx(): Promise<any> {
   if (xlsx()) return Promise.resolve(xlsx()); if (xlP) return xlP;
-  const once = () => new Promise<any>((ok, no) => { const s = document.createElement("script"); s.src = XLSX_URL; s.async = true; const gagal = () => { clearTimeout(t); s.remove(); no(new Error("xlsx")); }, t = setTimeout(gagal, XLSX_TIMEOUT); s.onload = () => { clearTimeout(t); if (xlsx()) ok(xlsx()); else gagal(); }; s.onerror = gagal; document.head.appendChild(s); });
+  const once = () => new Promise<any>((ok, no) => { const s = document.createElement("script"); s.src = xlsxUrl(); s.async = true; const gagal = () => { clearTimeout(t); s.remove(); no(new Error("xlsx")); }, t = setTimeout(gagal, XLSX_TIMEOUT); s.onload = () => { clearTimeout(t); if (xlsx()) ok(xlsx()); else gagal(); }; s.onerror = gagal; document.head.appendChild(s); });
   return (xlP = once().catch(() => new Promise((r) => setTimeout(r, 1500)).then(once)).catch(() => { xlP = null; const e: any = new Error(XLSX_MSG); e.xlsx = true; throw e; }));
 }
 /* panggil saat halaman yang akan mengunduh/mengimpor Excel dibuka, agar library sudah siap saat tombol diketuk */
