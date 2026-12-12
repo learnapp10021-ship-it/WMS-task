@@ -67,7 +67,7 @@ export function restore(f?: File) {
     const have = new Set(entries().map((q) => q.id));
     const sebelum = D.log.length;
     list.filter(validEntry).map(fixEntry).filter((q: Entry) => !have.has(q.id)).forEach((q: Entry) => D.log.push(Object.assign({}, q, { s: 0 })));
-    const tambah = D.log.slice(sebelum).filter((q) => q.a !== "simpan").length;
+    const tambah = D.log.slice(sebelum).filter((q) => q.a === "ok" || q.a === "batal").length;
     const okR = Object.entries<any>(x.racks).filter(([c, r]) => c !== "__proto__" && r && Array.isArray(r.items)), vis = new Set(visibleAreas()), allow = new Set<string>(okR.map(([, r]) => r.area).filter((a) => vis.has(a)));
     Object.keys(D.racks).forEach((c) => { if (allow.has(D.racks[c].area)) delete D.racks[c]; });
     okR.forEach(([c, r]) => { if (allow.has(r.area)) { D.racks[c] = r; D.rackUpd[r.area] = Date.now(); } });

@@ -161,11 +161,40 @@ export function batches() {
 /* Isi halaman dan file Hasil. S.batch: "" = otomatis, "all", "new", atau id simpanan. Otomatis untuk PIC: yang belum disimpan,
    atau simpanan terakhir, supaya hasil hari sebelumnya tidak ikut di-upload dua kali. Admin/Supervisor: semua. */
 export function scope() {
-  const b = batches(), auto = role() !== "pic" || !b.items.length ? "all" : b.fresh.length ? "new" : b.items[0].m.id;
-  const ada = (k: string) => k === "all" || (k === "new" && b.fresh.length > 0) || b.items.some((x) => x.m.id === k);
-  const key = b.items.length && S.batch && ada(S.batch) ? S.batch : auto;
+  const b = batches(), led = adjLedger(), staf = role() !== "pic", belum = b.list.filter(([, e]) => !led.has(e.id));
+  /* Admin: bawaan "Belum di-adjust" (semua PIC, tidak tergantung PIC sudah menekan Simpan). Supervisor: semua. PIC: seperti di atas */
+  const auto = staf ? (role() === "admin" ? "belum" : "all") : !b.items.length ? "all" : b.fresh.length ? "new" : b.items[0].m.id;
+  const ada = (k: string) => k === "all" || (k === "belum" && staf) || (k === "new" && !staf && b.fresh.length > 0) || b.items.some((x) => x.m.id === k);
+  const key = (b.items.length || staf) && S.batch && ada(S.batch) ? S.batch : auto;
   const batch = b.items.find((x) => x.m.id === key);
-  return { ...b, key, batch, sel: batch ? batch.list : key === "new" ? b.fresh : b.list };
+  return { ...b, belum, key, batch, sel: batch ? batch.list : key === "new" ? b.fresh : key === "belum" ? belum : b.list };
+}
+/* ---- Adjustment oleh Admin: hasil mana yang sudah di-upload ke WMS (entri a:"adj", bisa dibuka lagi) ---- */
+let LK: Entry[] | null = null, LM = new Map<string, Entry>();
+export function adjLedger() {
+  const es = entries(); if (LK === es) return LM;
+  LM = new Map(); for (const e of es) if (e.a === "adj") for (const id of e.ids || []) { if (e.buka) LM.delete(id); else LM.set(id, e); }
+  LK = es; return LM;
+}
+export const adjustedBy = (id: string) => adjLedger().get(id);
+/* catatan adjustment yang masih berlaku (terbaru di atas) */
+export function adjBatches() { const led = adjLedger(); return entries().filter((e) => e.a === "adj" && !e.buka).map((e) => ({ e, n: (e.ids || []).filter((i) => led.get(i) === e).length })).filter((x) => x.n > 0).reverse(); }
+/* rak yang di-SO ulang setelah hasil sebelumnya di-adjust: selisihnya dihitung dari stok WMS lama kecuali data sudah di-import */
+export function soUlang(): string[] {
+  const led = adjLedger(), had = new Set(entries().filter((e) => e.a === "ok" && led.has(e.id)).map((e) => e.rack));
+  return scope().belum.map(([c]) => c).filter((c) => had.has(c));
+}
+/* papan kontrol: progres adjustment per PIC pada siklus terpilih (tidak dipengaruhi filter PIC) */
+export function adjBoard() {
+  const p = cycle(S.per), led = adjLedger(), by = new Map<string, { id: string; n: number; belum: number; dif: number; last: string }>();
+  for (const g of Object.values(doneIn(p.start, p.end))) {
+    const e = g.e, r = by.get(e.pic) || { id: e.pic, n: 0, belum: 0, dif: 0, last: "" }; r.n++; if (!led.has(e.id)) { r.belum++; r.dif += dq(e); } if (e.t > r.last) r.last = e.t; by.set(e.pic, r);
+  }
+  const rows = [...by.values()].sort((a, b) => b.belum - a.belum || nat(pname(a.id), pname(b.id)));
+  const t = rows.reduce((s, r) => ({ n: s.n + r.n, belum: s.belum + r.belum }), { n: 0, belum: 0 });
+  /* siklus lalu yang masih punya hasil belum di-adjust (tim 24 jam bisa melewati pergantian siklus) */
+  const lalu = S.per === 0 && primary().freq !== "sekali" ? (() => { const q = cycle(1); return Object.values(doneIn(q.start, q.end)).filter((g) => !led.has(g.e.id)).length; })() : 0;
+  return { rows, ...t, sudah: t.n - t.belum, lalu };
 }
 /* rak yang sudah masuk simpanan: id hasil -> catatan simpanan */
 export const savedBy = (id: string) => saves().find((m) => m.ids?.includes(id));

@@ -143,9 +143,9 @@ const SEED = { conf: { areas: [{ code: "G", master: 0, pic: "p_e", active: true,
   refresh.clear(); await M.waitForSelector("#cloud-login", { timeout: 30000 }); assert.match(await M.locator("#ab").innerText(), /Belum tersambung/);
   expiresIn = 3600; await connect(M); await M.waitForSelector("#cloud-login", { state: "detached" }); await M.waitForSelector('#live[data-state="ok"]');
 
-  /* putuskan perangkat */
+  /* menu login: tidak ada tombol Putuskan, jadi sambungan database tidak terputus tak sengaja */
   await P.getByRole("button", { name: "Ganti" }).first().click().catch(async () => { await P.locator('[data-act="menu"]').click(); await P.getByRole("button", { name: /Ganti/ }).first().click(); });
-  await P.click('[data-act="cloud-out"]'); await P.waitForSelector("#cloud-login"); assert.equal(await P.evaluate(() => localStorage.getItem("so_sync_v1")), null);
+  assert.equal(await P.locator('[data-act="cloud-out"]').count(), 0, "menu login tidak punya tombol Putuskan"); assert.notEqual(await P.evaluate(() => localStorage.getItem("so_sync_v1")), null, "sambungan database tetap ada");
 
   /* pindah dari perangkat lama: Batal saat masuk, pulihkan cadangan di HP baru, lalu bagikan pengaturan dari cadangan */
   if (!REAL) {

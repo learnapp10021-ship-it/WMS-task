@@ -35,3 +35,10 @@ Versi aplikasi lama mengabaikan catatan ini. "Data baru" dikenali dari versi dat
 
 ## Tes
 `npm run test:harian` (36 rak, dua hari, di ukuran HP dan desktop; butuh `build:offline` + Playwright). Ikut dalam `npm run test:ui`.
+
+## Adjustment oleh Admin (tim SO 24 jam)
+- Hasil > Admin: bawaan **Belum di-adjust** = semua rak selesai SO dari semua PIC yang belum ditandai di-upload, tanpa menunggu PIC menekan Simpan SO hari ini. Papan per PIC menunjukkan selesai / belum / sudah di-adjust / selisih; ketuk nama PIC untuk menyaring.
+- Setelah Tahap 1 lalu Tahap 2 di-upload ke WMS, Admin menekan **Tandai sudah di-upload**. Rak itu tidak ikut file berikutnya. **Buka lagi** (Riwayat adjustment) membatalkan tanda bila file belum jadi di-upload.
+- Tanda disimpan sebagai entri log `a:"adj"` (`ids`, `buka`), terlihat di Riwayat dan ikut cadangan. Versi aplikasi lama mengabaikannya. Supervisor hanya melihat.
+- Rak yang di-SO ulang setelah di-adjust diberi peringatan: selisihnya dihitung dari stok WMS yang tersimpan, jadi import data terbaru dulu.
+- Siklus lalu yang masih punya rak belum di-adjust diberi pengingat.

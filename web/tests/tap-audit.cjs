@@ -10,8 +10,8 @@ const scan = () => {
     if (!vis(e) || e.closest("#demobar") || e.closest("[aria-hidden='true']")) return; const r = e.getBoundingClientRect();
     const txt = (e.innerText || e.getAttribute("aria-label") || e.placeholder || e.value || "").trim().replace(/\s+/g, " ");
     let lines = 1; /* baris teks = jumlah posisi-atas berbeda dari NODE TEKS (ikon/spasi tidak dihitung) */
-    if (e.matches("button, label.btn, a[href], summary") && txt) { const tops = new Set(), tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n; (n = tw.nextNode()); ) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); [...rg.getClientRects()].filter((x) => x.width > 1 && x.height > 1).forEach((x) => tops.add(Math.round(x.top / 6))); } lines = Math.max(1, tops.size); }
-    out.push({ row: e.matches(".rk, .uc, .it") || !!e.closest(".rk, .uc"), tag: e.tagName.toLowerCase(), txt: txt.slice(0, 70), w: Math.round(r.width), h: Math.round(r.height), lines, id: e.id || e.getAttribute("data-act") || e.getAttribute("data-tab") || "" });
+    if (e.matches("button, label.btn, a[href], summary") && txt) { const tops = new Set(), tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n; (n = tw.nextNode()); ) { if (!n.textContent.trim() || getComputedStyle(n.parentElement).position === "absolute") continue; /* lencana angka di ikon bukan baris label */ const rg = document.createRange(); rg.selectNodeContents(n); [...rg.getClientRects()].filter((x) => x.width > 1 && x.height > 1).forEach((x) => tops.add(Math.round(x.top / 6))); } lines = Math.max(1, tops.size); }
+    out.push({ row: e.matches(".rk, .uc, .it, button.tr") || !!e.closest(".rk, .uc"), tag: e.tagName.toLowerCase(), txt: txt.slice(0, 70), w: Math.round(r.width), h: Math.round(r.height), lines, id: e.id || e.getAttribute("data-act") || e.getAttribute("data-tab") || "" });
   }); return out;
 };
 (async () => {

@@ -99,8 +99,8 @@
   .note.wa{@apply border-wbd} .note.er{@apply border-ebd}
   .note b{@apply block leading-snug}
   .note-d{@apply line-clamp-3 text-[13px] leading-snug whitespace-pre-line text-mut}
-  .note-a{@apply pointer-events-auto mt-1 min-h-7!}
-  .note-x{@apply pointer-events-auto -mr-1 grid size-8 flex-none cursor-pointer place-items-center rounded-md text-mut hover:bg-sub hover:text-tx}
+  .note-a{@apply pointer-events-auto mt-1 min-h-11! compact:min-h-7!}
+  .note-x{@apply pointer-events-auto -my-1.5 -mr-2 grid size-11 flex-none compact:-my-0 compact:-mr-1 compact:size-8 cursor-pointer place-items-center rounded-md text-mut hover:bg-sub hover:text-tx}
   /* HP: paling banyak 2 kartu sekaligus, dan 1 saat panel/dialog terbuka supaya isinya tetap terbaca; sisanya menyusul */
   @media (max-width:639.98px){#toasts>.note:nth-child(n+3){display:none} html.lock #toasts>.note:nth-child(n+2){display:none}}
 
