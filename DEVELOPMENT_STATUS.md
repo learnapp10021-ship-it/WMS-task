@@ -111,3 +111,6 @@ Lihat docs/DEPLOY_VERCEL_SUPABASE.md. Koneksi dibuat dari env saat build (`web/s
 
 ## Ketukan di HP (aturan UI)
 Semua yang bisa diketuk di HP minimal 44 px (tombol utama 52; chip, filter, dan segmen 44), dan label tombol aksi satu baris (baris daftar rak/item/pengguna boleh dua baris). Dijaga oleh `npm run test:tap` (`tests/tap-audit.cjs --strict`: memindai semua halaman, sheet, dialog, dan drawer untuk PIC/Supervisor/Admin di 390x844 dan 360x640). Halaman Data PIC dibuat ringkas (tempel dari Excel serta Cadangan & pemeliharaan dilipat); Admin/Supervisor tetap lengkap.
+
+## Deviasi stock
+Tab Deviasi (Supervisor/Admin): deviasi kurang/lebih terhadap stok sistem per area, barang, rak, dan hari, plus Excel rincian. Rumus dan batas warna: docs/DEVIASI.md. Tes: `npm run test:deviasi`.

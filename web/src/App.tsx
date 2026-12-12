@@ -26,13 +26,14 @@ const Monitor = lazyPage(() => import("./features/Monitor.tsx"), (m) => m.Monito
 const Dashboard = lazyPage(() => import("./features/Dashboard.tsx"), (m) => m.Dashboard);
 const Diff = lazyPage(() => import("./features/Results.tsx"), (m) => m.Diff);
 const Results = lazyPage(() => import("./features/Results.tsx"), (m) => m.Results);
+const Deviasi = lazyPage(() => import("./features/Deviasi.tsx"), (m) => m.Deviasi);
 const History = lazyPage(() => import("./features/History.tsx"), (m) => m.History);
 const PraRO = lazyPage(() => import("./features/PraRO.tsx"), (m) => m.PraRO);
 const DataPage = lazyPage(() => import("./features/DataPage.tsx"), (m) => m.DataPage);
 const Settings = lazyPage(() => import("./features/settings/Settings.tsx"), (m) => m.Settings);
 const idle = (f: () => void) => ((globalThis as any).requestIdleCallback || ((g: () => void) => setTimeout(g, 1500)))(f);
 let warmed = false;
-function warmPages() { if (warmed) return; warmed = true; idle(() => [Monitor, Dashboard, Diff, Results, History, DataPage, Settings, PraRO].forEach((pg) => pg.preload().catch(() => { warmed = false; }))); }
+function warmPages() { if (warmed) return; warmed = true; idle(() => [Monitor, Dashboard, Diff, Deviasi, Results, History, DataPage, Settings, PraRO].forEach((pg) => pg.preload().catch(() => { warmed = false; }))); }
 
 /* kerangka sementara selagi menunggu sambungan ke penyimpanan bersama */
 const Waiting = () => (
@@ -69,6 +70,7 @@ export function App() {
       case "mon": return <Monitor al={al} />;
       case "dash": return <Dashboard al={al} />;
       case "sel": return <Diff />;
+      case "dev": return <Deviasi />;
       case "adj": return <Results />;
       case "data": return <DataPage />;
       case "pro": return <PraRO />;
@@ -84,7 +86,7 @@ export function App() {
         <Header />
         <main className="w">
           {p ? <>
-            {R.sync.on && R.sync.state === "login" ? <CloudLogin /> : ["mon", "dash", "sel", "adj"].includes(S.tab) && p.role !== "pic" ? <LiveStatus /> : null}
+            {R.sync.on && R.sync.state === "login" ? <CloudLogin /> : ["mon", "dash", "sel", "dev", "adj"].includes(S.tab) && p.role !== "pic" ? <LiveStatus /> : null}
             <ErrorBoundary key={S.tab}><Suspense fallback={<Loading />}>{page()}</Suspense></ErrorBoundary>
           </> : who.wait ? <Waiting /> : who.block ? <div className="cd mx-auto max-w-md"><b>Akses belum tersedia</b><div className="mut mt">{who.block}</div></div> : <Login />}
         </main>
