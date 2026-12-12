@@ -18,11 +18,11 @@ const login = async (p, who) => { await p.selectOption("#lg-user", { label: who 
   const browser = await chromium.launch(); const ok = (m) => console.log("  ✓ " + m);
   const mk = async (o = {}) => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: "allow", ...o }), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(8000); p.on("pageerror", (e) => errs.push(e.message)); return { ctx, p, errs }; };
 
-  /* 1. Muat awal: tanpa xlsx di <head>; xlsx baru diminta saat halaman Data dibuka */
-  { const { ctx, p, errs } = await mk(); let xl = 0; await ctx.route("**/cdnjs.cloudflare.com/**", (r) => { xl++; r.fulfill({ contentType: "text/javascript", body: "window.XLSX={};" }); });
+  /* 1. Muat awal: tanpa xlsx di <head>; SheetJS (berkas lokal vendor/xlsx.full.min.js) baru diminta saat halaman Data dibuka */
+  { const { ctx, p, errs } = await mk(); const xl = () => hits.filter((h) => /xlsx\.full\.min\.js/.test(h)).length; hits.length = 0;
     await p.addInitScript((s) => { if (!localStorage.getItem("so_rak_v3")) localStorage.setItem("so_rak_v3", JSON.stringify(s)); }, SEED);
-    await p.goto(URL0); await p.waitForSelector("#lg-user"); await p.waitForTimeout(500); assert.equal(xl, 0, "xlsx tidak diminta saat start"); ok("xlsx tidak dimuat saat start");
-    await login(p, "Andi"); await p.click('#nav [data-tab="data"]'); await p.waitForTimeout(1500); assert.equal(xl, 1, "xlsx dimuat saat halaman Data dibuka"); ok("xlsx dimuat otomatis saat halaman Data dibuka (1x)");
+    await p.goto(URL0); await p.waitForSelector("#lg-user"); await p.waitForTimeout(500); assert.equal(xl(), 0, "xlsx tidak diminta saat start"); ok("xlsx tidak dimuat saat start");
+    await login(p, "Andi"); await p.click('#nav [data-tab="data"]'); await p.waitForTimeout(1500); assert.equal(xl(), 1, "xlsx dimuat saat halaman Data dibuka"); ok("xlsx dimuat otomatis saat halaman Data dibuka (1x)");
     assert.deepEqual(errs, []); await ctx.close(); }
 
   /* 2. Daftar rak 5.000: DOM terbatas, bisa scroll sampai akhir, pencarian di-debounce */
