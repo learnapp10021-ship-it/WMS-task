@@ -14,11 +14,12 @@ import { Icon, Logo, type IconName } from "./icons.tsx";
 import { RackSheet } from "../features/RackSheet.tsx";
 import { AreaSheet, DueSheet, PicSheet, RackCfgSheet } from "../features/settings/Sheets.tsx";
 import { ProSheet } from "../features/ProSheet.tsx";
+import { WatchSheet } from "../features/WatchSheet.tsx";
 
 export const TABS: Record<Role, [IconName, string][]> = {
   pic: [["home","Beranda"],["rak","Rak"],["adj","Hasil"],["data","Data"]],
-  supervisor: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["hist","Riwayat"]],
-  admin: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["pro","Pra RO"],["data","Data"],["set","Pengaturan"]],
+  supervisor: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["eye","Pantauan"],["hist","Riwayat"]],
+  admin: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["eye","Pantauan"],["pro","Pra RO"],["data","Data"],["set","Pengaturan"]],
 };
 export function Header() {
   const who = identity(), p = who.p, pend = D.log.filter((e) => !e.s).length;
@@ -184,7 +185,7 @@ function SheetPanel() {
   return (
     <div id="sh" className="ov">
       <div ref={ref} tabIndex={-1} className="pn" id="shc" role="dialog" aria-modal="true" aria-label="Detail">
-        {s.kind === "rack" ? <RackSheet sh={s} /> : s.kind === "pic" ? <PicSheet id={s.id} preset={s.role} /> : s.kind === "area" ? <AreaSheet code={s.code} /> : s.kind === "rackcfg" ? <RackCfgSheet code={s.code} /> : s.kind === "pro" ? <ProSheet id={s.id} /> : <DueSheet id={s.id} />}
+        {s.kind === "rack" ? <RackSheet sh={s} /> : s.kind === "pic" ? <PicSheet id={s.id} preset={s.role} /> : s.kind === "area" ? <AreaSheet code={s.code} /> : s.kind === "rackcfg" ? <RackCfgSheet code={s.code} /> : s.kind === "pro" ? <ProSheet id={s.id} /> : s.kind === "watch" ? <WatchSheet id={s.id} /> : <DueSheet id={s.id} />}
       </div>
     </div>
   );

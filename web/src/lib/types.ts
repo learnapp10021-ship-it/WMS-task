@@ -13,9 +13,12 @@ export interface Sched {
   warn: number; active: boolean; since: number;
 }
 export type AdjKey = "site" | "loc" | "ketN" | "ketA" | "ketS" | "kat";
+/* Area yang sedang dipantau: SO ulang dengan deadline sendiri, terpisah dari jadwal rutin (Sched). Tanggal "YYYY-MM-DD" waktu setempat; due berlaku sampai akhir hari. */
+export interface Watch { id: string; area: string; start: string; due: string; note: string; active: boolean; closed: string; by: string }
 export interface Conf {
   rev: number; people: Person[]; areas: Area[]; racks: Record<string, RackCfg>; sched: Sched[];
   primary: string; strict: boolean; adj: Record<AdjKey, string>;
+  watch: Watch[]; watchDays: number; watchWarn: number; /* pantauan area; durasi bawaan (hari); peringatan H-n sebelum deadline */
 }
 export interface Item { s: string; n: string; q: number; x?: number; ag?: number | null; sg?: string; bs?: number; bm?: number }
 export interface Rack { area: string; status: string; items: Item[] }

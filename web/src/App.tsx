@@ -27,12 +27,13 @@ const Dashboard = lazyPage(() => import("./features/Dashboard.tsx"), (m) => m.Da
 const Diff = lazyPage(() => import("./features/Results.tsx"), (m) => m.Diff);
 const Results = lazyPage(() => import("./features/Results.tsx"), (m) => m.Results);
 const History = lazyPage(() => import("./features/History.tsx"), (m) => m.History);
+const Pantauan = lazyPage(() => import("./features/Pantauan.tsx"), (m) => m.Pantauan);
 const PraRO = lazyPage(() => import("./features/PraRO.tsx"), (m) => m.PraRO);
 const DataPage = lazyPage(() => import("./features/DataPage.tsx"), (m) => m.DataPage);
 const Settings = lazyPage(() => import("./features/settings/Settings.tsx"), (m) => m.Settings);
 const idle = (f: () => void) => ((globalThis as any).requestIdleCallback || ((g: () => void) => setTimeout(g, 1500)))(f);
 let warmed = false;
-function warmPages() { if (warmed) return; warmed = true; idle(() => [Monitor, Dashboard, Diff, Results, History, DataPage, Settings, PraRO].forEach((pg) => pg.preload().catch(() => { warmed = false; }))); }
+function warmPages() { if (warmed) return; warmed = true; idle(() => [Monitor, Dashboard, Diff, Results, History, DataPage, Settings, PraRO, Pantauan].forEach((pg) => pg.preload().catch(() => { warmed = false; }))); }
 
 /* kerangka sementara selagi menunggu sambungan ke penyimpanan bersama */
 const Waiting = () => (
@@ -72,6 +73,7 @@ export function App() {
       case "adj": return <Results />;
       case "data": return <DataPage />;
       case "pro": return <PraRO />;
+      case "eye": return <Pantauan />;
       case "hist": return <History />;
       default: return <Settings />;
     }
