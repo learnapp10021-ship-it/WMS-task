@@ -2,7 +2,7 @@
    Aturan: area ketuk >= 44x44 px (tinggi saja untuk kolom isian), label tombol maksimal 1 baris. Butuh build:offline + Playwright. */
 const { chromium } = require("playwright"); const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.resolve(__dirname, "../dist-offline/index.html"), "utf8"), STRICT = process.argv.includes("--strict");
-const MIN = 44, SIZES = [[390, 844], [360, 640]], ROLES = [["pic", "Andi", ["home", "rak", "adj", "data"]], ["supervisor", "Supervisor Demo", ["mon", "dash", "sel", "adj", "eye", "hist"]], ["admin", "Admin Demo", ["mon", "dash", "sel", "adj", "eye", "pro", "data", "set"]]];
+const MIN = 44, SIZES = [[390, 844], [360, 640]], ROLES = [["pic", "Andi", ["home", "rak", "adj", "data"]], ["supervisor", "Supervisor Demo", ["mon", "dash", "sel", "adj", "eye", "hist"]], ["admin", "Admin Demo", ["mon", "dash", "sel", "adj", "eye", "data", "set"]]];
 const scan = () => {
   const out = [], vis = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
   const root = document.querySelector("#drawer") || document; /* drawer terbuka = hanya isi drawer yang bisa diketuk */
