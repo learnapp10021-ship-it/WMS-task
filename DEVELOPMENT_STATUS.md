@@ -114,3 +114,8 @@ Semua yang bisa diketuk di HP minimal 44 px (tombol utama 52; chip, filter, dan 
 
 ## Pantauan area
 Menu **Pantauan** (Admin mengatur, Supervisor melihat; PIC menerima peringatan): area yang diperiksa ulang dengan deadline sendiri, bawaan 7 hari. Lihat docs/PANTAUAN.md. Tes: `tests/watch.mjs` (logika) dan `npm run test:watch` (UI).
+
+## Kenyamanan di HP (UX)
+- **Tombol Kembali** (Android/iOS/browser) menutup lapisan paling atas dulu: dialog → panel → drawer menu (`store/backstack.ts`, dipasang di `main.tsx`). Setiap lapisan terbuka = 1 entri riwayat; menutup lewat tombol/Escape/latar mengembalikan riwayat (tanpa entri sisa). Pindah halaman/tab tidak masuk riwayat; Kembali di layar utama keluar seperti biasa. Sidebar lebar (>=1024px) bukan lapisan. Tes: `npm run test:back`.
+- **Keterbacaan**: teks minimal 12 px dan kontras WCAG AA (4,5:1; teks besar 3:1) di semua halaman PIC/Supervisor/Admin. Dijaga `npm run test:a11y` (`tests/a11y-audit.cjs --strict`), selain `test:tap` untuk ukuran ketuk 44 px.
+

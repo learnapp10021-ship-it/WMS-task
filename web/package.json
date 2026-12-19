@@ -26,7 +26,9 @@
     "test:version": "node tests/version.cjs",
     "test:tap": "node tests/tap-audit.cjs --strict",
     "test:import": "node tests/import-ui.cjs",
-    "test:watch": "node tests/watch-ui.cjs"
+    "test:watch": "node tests/watch-ui.cjs",
+    "test:back": "node tests/back.cjs",
+    "test:a11y": "node tests/a11y-audit.cjs --strict"
   },
   "dependencies": {
     "react": "^19.2.0",
