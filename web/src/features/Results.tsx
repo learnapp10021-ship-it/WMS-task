@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { fdt, r6 } from "../lib/util.ts";
 import { build, type AdjFile } from "../domain/adjust.ts";
-import { activePics, adjBatches, adjBoard, adjustedBy, cycle, dq, doneList, hasDif, pname, primary, role, scope, soUlang } from "../domain/derive.ts";
+import { activePics, adjBatches, adjBoard, adjustedBy, cycle, dlOf, dq, doneList, hasDif, pname, primary, role, scope, soUlang } from "../domain/derive.ts";
 import { S, repaint } from "../store/state.ts";
 import { copyAdj, dlAdj } from "../store/files.ts";
-import { bukaAdj, tandaiAdj } from "../store/adj.ts";
+import { bukaAdj, bukaUnduh, tandaiAdj } from "../store/adj.ts";
 import { Btn, Card, Empty, FilterBar, FilterSelect, Note, Seg, Table } from "../components/ui.tsx";
 import { Icon } from "../components/icons.tsx";
 import { VirtualList } from "../components/VirtualList.tsx";
@@ -80,17 +80,20 @@ export function Results() {
   const kosong = !b.cs && !b.ci, ada = staf && sc.list.length > 0;
   if (kosong && !ada) return <><ResultFilters /><div className="cd"><Empty icon="file" title="Belum ada rak yang selesai SO pada siklus ini.">File adjustment muncul setelah ada rak yang disimpan.</Empty></div></>;
   const sudah = sc.sel.filter(([, e]) => adjustedBy(e.id)).length, baru = sc.sel.length - sudah, ulang = staf ? soUlang() : [], bd = staf ? adjBoard() : null, riwayat = staf ? adjBatches() : [];
-  const file = (k: AdjFile, t: string, d: string, n: number, cl: string) => (
+  /* Admin: file yang sudah diunduh/disalin untuk semua hasil di pilihan ini dikunci sampai dibuka lagi */
+  const kunci = (k: AdjFile, n: number) => adm && n === 0 && sc.sel.some(([, e]) => dlOf(k, e.id));
+  const file = (k: AdjFile, t: string, d: string, n: number, cl: string) => { const lk = kunci(k, n), dl = lk ? sc.sel.map(([, e]) => dlOf(k, e.id)).filter(Boolean).reduce((a, b) => (a!.t > b!.t ? a : b)) : null; return (
     <div className="it flex flex-wrap items-center gap-x-4 gap-y-2.5 px-3.5 py-3 compact:px-4">
       <span className="hidden size-9 flex-none place-items-center rounded-lg border border-bd bg-sub text-mut sm:grid"><Icon name="file" className="size-4.5" /></span>
-      <div className="min-w-52 flex-1"><b>{t}</b><div className="mut">{d}</div></div>
-      <span className={`tg num ${n ? "" : "text-mut!"}`}>{n} baris</span>
+      <div className="min-w-52 flex-1"><b>{t}</b><div className="mut">{d}</div>{dl && <div className="mut" data-dl-info={k}>Sudah diunduh {fdt(dl.t)} oleh {pname(dl.pic) || dl.name}</div>}</div>
+      <span className={`tg num ${n ? "" : "text-mut!"}`}>{lk ? "Sudah diunduh" : `${n} baris`}</span>
       <div className="flex w-full gap-2 sm:w-auto">
-        <Btn cls={`${cl} flex-1`} icon="down" disabled={!n} data-dl={k} aria-label={`Unduh ${t}`} onClick={() => dlAdj(k)}>Unduh</Btn>
+        <Btn cls={`${cl} flex-1`} icon={lk ? "check" : "down"} disabled={!n} data-dl={k} aria-label={lk ? `${t} sudah diunduh` : `Unduh ${t}`} onClick={() => dlAdj(k)}>{lk ? "Sudah diunduh" : "Unduh"}</Btn>
         <Btn cls="s flex-1" icon="copy" disabled={!n} data-copy={k} onClick={async () => { const tx = await copyAdj(k); if (tx !== null) { setCopy(tx); setTimeout(() => (document.getElementById("cp") as HTMLTextAreaElement | null)?.select(), 0); } }}>Salin</Btn>
       </div>
+      {lk && <Btn cls="s sm w-full sm:w-auto" data-act="dl-buka" data-k={k} onClick={() => bukaUnduh(k)}>Unduh ulang…</Btn>}
     </div>
-  );
+  ); };
   return (
     <>
       <ResultFilters />

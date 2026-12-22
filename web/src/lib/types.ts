@@ -27,6 +27,8 @@ export interface Entry {
   ids?: string[]; upd?: Record<string, number>;
   /* a = "adj" (Admin menandai hasil sudah di-upload ke WMS): ids = hasil rak; buka = tanda dicabut lagi */
   buka?: boolean;
+  /* a = "adj" + dl: file Tahap 1 (n0) / Tahap 2 (st) sudah diunduh/disalin untuk hasil di ids; buka = kunci dibuka lagi */
+  dl?: "n0" | "st";
 }
 export interface Hist { t: string; by: string; sec: string; text: string }
 export interface LocalData {

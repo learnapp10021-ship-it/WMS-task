@@ -47,6 +47,15 @@ const SEED = {
     let f = await unduh("st"); assert.deepEqual(f.rows.map((r) => r[3]), ["A1-09A"], "Tahap 2 hanya rak yang selisih"); assert.match(f.name, /^adjust_stock_semua_2026-12-01_\d{4}\.xlsx$/, "nama file ada jam");
     ok(`${tag}: Admin melihat hasil PIC tanpa harus Simpan SO hari ini`);
 
+    /* kunci unduh: setelah diunduh tombol mati, bertahan setelah muat ulang, bisa dibuka lagi dengan konfirmasi */
+    const st = p.locator('[data-dl="st"]'); assert.equal(await st.isDisabled(), true, "Tahap 2 terkunci setelah diunduh"); assert.match(await st.innerText(), /Sudah diunduh/);
+    assert.equal(await p.locator('[data-copy="st"]').isDisabled(), true, "Salin ikut terkunci"); assert.match(await p.locator('[data-dl-info="st"]').innerText(), /oleh Admin/);
+    assert.equal(await p.locator('[data-dl="n0"]').isDisabled(), true, "Tahap 1 kosong tetap mati"); assert.equal(await p.locator('[data-dl-info="n0"]').count(), 0, "Tahap 1 belum pernah diunduh");
+    await p.reload(); await p.waitForSelector("#nav"); await tab("adj"); assert.equal(await p.locator('[data-dl="st"]').isDisabled(), true, "kunci bertahan setelah muat ulang");
+    await p.click('[data-act="dl-buka"][data-k="st"]'); assert.match(await p.locator("#dlgc").innerText(), /sudah diunduh[\s\S]*Upload dua kali/); await p.click('[data-dlg="no"]'); await wait(); assert.equal(await st.isDisabled(), true, "batal = tetap terkunci");
+    await p.click('[data-act="dl-buka"][data-k="st"]'); await ya(); assert.equal(await st.isEnabled(), true, "kunci dibuka"); f = await unduh("st"); assert.equal(f.rows.length, 1); assert.equal(await st.isDisabled(), true, "terkunci lagi setelah unduh ulang");
+    ok(`${tag}: tombol unduh terkunci setelah diunduh, dibuka lagi dengan konfirmasi`);
+
     /* tandai sudah di-upload */
     await p.click('[data-act="adj-done"]'); assert.match(await p.locator("#dlgc").innerText(), /Tandai 4 rak sudah di-upload/); await ya();
     assert.deepEqual(await angka(), { selesai: 4, belum: 0, sudah: 4 }); assert.match(await p.locator("main").innerText(), /Semua hasil sudah di-adjust/);
@@ -64,7 +73,8 @@ const SEED = {
     await ganti(); await login("Wirja"); await buka(kode(9)); await p.fill("#a0", "80"); await p.click('[data-act="saveRack"]'); await wait(250);
     await p.click('[data-dlg="yes"]').catch(() => {}); await wait(250);
     await ganti(); await login("Admin"); await tab("adj");
-    assert.deepEqual(await angka(), { selesai: 4, belum: 1, sudah: 3 }); assert.match(await p.locator("#so-ulang").innerText(), /1 rak di-SO ulang setelah di-adjust[\s\S]*A1-09-A/);
+    assert.deepEqual(await angka(), { selesai: 4, belum: 1, sudah: 3 });
+    assert.equal(await p.locator('[data-dl="st"]').isEnabled(), true, "hasil baru = tombol aktif lagi"); f = await unduh("st"); assert.deepEqual(f.rows.map((r) => r[3]), ["A1-09A"], "hanya hasil yang belum pernah diunduh"); assert.match(await p.locator("#so-ulang").innerText(), /1 rak di-SO ulang setelah di-adjust[\s\S]*A1-09-A/);
     ok(`${tag}: SO ulang setelah di-adjust diberi peringatan`);
 
     /* Supervisor: hanya melihat, tanpa tombol tandai */

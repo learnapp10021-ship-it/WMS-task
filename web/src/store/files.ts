@@ -6,6 +6,7 @@ import { adjXlsx } from "../lib/xlsxAdj.ts";
 import { isOutdated } from "../lib/version.ts";
 import { D, R, S, emit } from "./state.ts";
 import { UI, ask, notify } from "./ui.ts";
+import { catatUnduh } from "./adj.ts";
 
 export const xlsx = (): any => (globalThis as any).XLSX;
 export const XLSX_MSG = "Library Excel belum termuat. Periksa koneksi internet, lalu coba lagi.";
@@ -34,9 +35,10 @@ function browserSave(filename: string, data: any) {
   a.href = url; a.download = filename; a.rel = "noopener"; a.style.display = "none"; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000); notify("ok", "File diunduh", { detail: filename, key: "file" });
 }
-export async function saveFile(filename: string, data: any) {
-  if (!R.dl) { try { browserSave(filename, data); } catch (e) { console.error(e); gagalSimpan(filename); } return; }
-  try { await R.dl.save({ filename, data }); notify("ok", "File siap", { detail: filename, key: "file" }); } catch (e: any) { if (e && e.code !== "declined") gagalSimpan(filename); }
+/* true bila berkas benar-benar disimpan/diunduh */
+export async function saveFile(filename: string, data: any): Promise<boolean> {
+  if (!R.dl) { try { browserSave(filename, data); return true; } catch (e) { console.error(e); gagalSimpan(filename); return false; } }
+  try { await R.dl.save({ filename, data }); notify("ok", "File siap", { detail: filename, key: "file" }); return true; } catch (e: any) { if (e && e.code !== "declined") gagalSimpan(filename); return false; }
 }
 /* Berkas adjustment hanya boleh dibuat dari versi aplikasi terbaru: logikanya bisa berubah (mis. Qty file NOL). Gagal cek (offline) = lanjut. */
 async function freshOrReload(): Promise<boolean> {
@@ -46,18 +48,18 @@ async function freshOrReload(): Promise<boolean> {
   return false;
 }
 export async function dlAdj(k: AdjFile) { if (!(await freshOrReload())) return; const a = build()[k]; if (!a.length) return; const who = role() === "pic" ? me()!.name : pname(S.hpic) || "semua"; const sc = scope(), b = sc.batch, jam = b ? "_" + new Date(b.m.t).toTimeString().slice(0, 5).replace(":", "") : sc.key === "belum" ? "_" + new Date().toTimeString().slice(0, 5).replace(":", "") : ""; /* beberapa simpanan sehari: nama berbeda */
-  return saveFile(`${NM[k]}_${who.replace(/[^\w]+/g, "")}_${today()}${jam}.xlsx`, adjXlsx(HEAD, a)); }
+  const ok = await saveFile(`${NM[k]}_${who.replace(/[^\w]+/g, "")}_${today()}${jam}.xlsx`, adjXlsx(HEAD, a)); if (ok) catatUnduh(k); return ok; }
 const LABEL: Record<AdjFile, string> = { n0: "Tahap 1 · NOL", st: "Tahap 2 · Stock" };
 /* teks tab-separated; mengembalikan null bila sudah tersalin, atau teks untuk disalin manual */
 export async function copyAdj(k: AdjFile): Promise<string | null> {
   if (!(await freshOrReload())) return null;
   const a = build()[k], tgl = today().split("-").reverse().join("/"), tx = [HEAD, ...a.map((r) => { const c = r.slice(); c[0] = tgl; return c; })].map((r) => r.join("\t")).join("\n");
-  try { await navigator.clipboard.writeText(tx); notify("ok", "Tersalin", { detail: `${LABEL[k]} · ${a.length} baris`, key: "copy" }); return null; }
-  catch { notify("wa", "Salin manual", { detail: "Tekan lama teksnya, lalu pilih Salin.", key: "copy" }); return tx; }
+  try { await navigator.clipboard.writeText(tx); notify("ok", "Tersalin", { detail: `${LABEL[k]} · ${a.length} baris`, key: "copy" }); catatUnduh(k); return null; }
+  catch { notify("wa", "Salin manual", { detail: "Tekan lama teksnya, lalu pilih Salin.", key: "copy" }); catatUnduh(k); return tx; }
 }
 export const histList = () => (R.db ? R.hist : D.hist);
 export async function dlWork() {
-  const rows = entries().map((e) => { const so = e.a === "ok"; return [new Date(e.t).toLocaleString("id-ID"), (e.a === "simpan" || e.a === "adj") ? `${e.ids?.length || 0} rak` : e.rack, e.area, pname(e.pic) || e.name, e.a === "batal" ? "Batal" : so ? "Selesai" : e.a === "adj" ? (e.buka ? "Adjustment dibuka lagi" : "Adjustment di-upload ke WMS") : "Simpan SO harian", so ? e.type : "", so ? dq(e) : ""]; });
+  const rows = entries().map((e) => { const so = e.a === "ok"; return [new Date(e.t).toLocaleString("id-ID"), (e.a === "simpan" || e.a === "adj") ? `${e.ids?.length || 0} rak` : e.rack, e.area, pname(e.pic) || e.name, e.a === "batal" ? "Batal" : so ? "Selesai" : e.a === "adj" ? (e.dl ? (e.buka ? "Kunci unduh dibuka" : "Unduh " + (e.dl === "n0" ? "Tahap 1" : "Tahap 2")) : e.buka ? "Adjustment dibuka lagi" : "Adjustment di-upload ke WMS") : "Simpan SO harian", so ? e.type : "", so ? dq(e) : ""]; });
   return saveFile(`riwayat_so_${today()}.xlsx`, await sheetFile(["Waktu","Rak","Area","PIC","Aksi","Tipe koreksi","Selisih pcs"], rows, "Pekerjaan"));
 }
 export async function dlHist() { return saveFile(`riwayat_pengaturan_${today()}.xlsx`, await sheetFile(["Waktu","Oleh","Bagian","Perubahan"], histList().map((x) => [new Date(x.t).toLocaleString("id-ID"), x.by, x.sec, x.text]), "Perubahan")); }

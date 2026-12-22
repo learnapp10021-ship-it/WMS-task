@@ -1,6 +1,6 @@
 /* Dua berkas adjustment untuk logika 2 tahap. Format kolom adalah kontrak dengan WMS: jangan diubah.
    Qty SELALU penambah/pengurang stok WMS (delta): file NOL = minus stok sistem; file Stock = aktual − sistem, atau + qty aktual untuk item baru. */
-import { conf, scope } from "./derive.ts";
+import { conf, dlOf, role, scope } from "./derive.ts";
 import { r6 } from "../lib/util.ts";
 
 export const HEAD = ["Tanggal","Site","Location","Rak","Kode Item","Keterangan","Qty","Kode Kategori"];
@@ -34,4 +34,10 @@ export function buildFrom(list: [string, AdjEntry][], C: ReturnType<typeof conf>
   return { st, n0, cs, ci };
 }
 /* hanya rak pada cakupan yang dipilih di halaman Hasil (semua, belum disimpan, atau satu simpanan) */
-export const build = () => buildFrom(scope().sel.map(([c, d]) => [c, d] as [string, AdjEntry]), conf().adj);
+export function build() {
+  const sel = scope().sel.map(([c, d]) => [c, d] as [string, AdjEntry & { id: string }]), all = buildFrom(sel, conf().adj);
+  if (role() !== "admin") return all;
+  /* Admin: hasil yang filenya sudah diunduh/disalin tidak ikut lagi; file kosong = sudah diunduh semua */
+  const f = (k: AdjFile) => buildFrom(sel.filter(([, e]) => !dlOf(k, e.id)), conf().adj)[k];
+  return { ...all, n0: f("n0"), st: f("st") };
+}

@@ -173,12 +173,20 @@ export function scope() {
 let LK: Entry[] | null = null, LM = new Map<string, Entry>();
 export function adjLedger() {
   const es = entries(); if (LK === es) return LM;
-  LM = new Map(); for (const e of es) if (e.a === "adj") for (const id of e.ids || []) { if (e.buka) LM.delete(id); else LM.set(id, e); }
+  LM = new Map(); for (const e of es) if (e.a === "adj" && !e.dl) for (const id of e.ids || []) { if (e.buka) LM.delete(id); else LM.set(id, e); }
   LK = es; return LM;
 }
 export const adjustedBy = (id: string) => adjLedger().get(id);
+/* Kunci unduh (Admin): file Tahap 1/2 yang sudah diunduh atau disalin untuk suatu hasil tidak dibuat dua kali, supaya tidak ter-upload ganda ke WMS */
+let DK: Entry[] | null = null, DM = new Map<string, Entry>();
+export function dlLedger() {
+  const es = entries(); if (DK === es) return DM;
+  DM = new Map(); for (const e of es) if (e.a === "adj" && e.dl) for (const id of e.ids || []) { const k = e.dl + "|" + id; if (e.buka) DM.delete(k); else DM.set(k, e); }
+  DK = es; return DM;
+}
+export const dlOf = (k: string, id: string) => dlLedger().get(k + "|" + id);
 /* catatan adjustment yang masih berlaku (terbaru di atas) */
-export function adjBatches() { const led = adjLedger(); return entries().filter((e) => e.a === "adj" && !e.buka).map((e) => ({ e, n: (e.ids || []).filter((i) => led.get(i) === e).length })).filter((x) => x.n > 0).reverse(); }
+export function adjBatches() { const led = adjLedger(); return entries().filter((e) => e.a === "adj" && !e.buka && !e.dl).map((e) => ({ e, n: (e.ids || []).filter((i) => led.get(i) === e).length })).filter((x) => x.n > 0).reverse(); }
 /* rak yang di-SO ulang setelah hasil sebelumnya di-adjust: selisihnya dihitung dari stok WMS lama kecuali data sudah di-import */
 export function soUlang(): string[] {
   const led = adjLedger(), had = new Set(entries().filter((e) => e.a === "ok" && led.has(e.id)).map((e) => e.rack));
