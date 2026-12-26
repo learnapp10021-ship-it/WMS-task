@@ -1,4 +1,5 @@
 node_modules
 dist
 dist-offline
-.test-build
+.test-build/*
+!.test-build/.gitkeep

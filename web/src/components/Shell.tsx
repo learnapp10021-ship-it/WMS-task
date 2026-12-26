@@ -13,12 +13,12 @@ import { Btn, SearchBox, run, useModal } from "./ui.tsx";
 import { Icon, Logo, type IconName } from "./icons.tsx";
 import { RackSheet } from "../features/RackSheet.tsx";
 import { AreaSheet, DueSheet, PicSheet, RackCfgSheet } from "../features/settings/Sheets.tsx";
-import { ProSheet } from "../features/ProSheet.tsx";
+import { WatchSheet } from "../features/WatchSheet.tsx";
 
 export const TABS: Record<Role, [IconName, string][]> = {
   pic: [["home","Beranda"],["rak","Rak"],["adj","Hasil"],["data","Data"]],
-  supervisor: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["dev","Deviasi"],["hist","Riwayat"]],
-  admin: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["dev","Deviasi"],["pro","Pra RO"],["data","Data"],["set","Pengaturan"]],
+  supervisor: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["dev","Deviasi"],["eye","Pantauan"],["hist","Riwayat"]],
+  admin: [["mon","Monitor"],["dash","Dashboard"],["sel","Selisih"],["adj","Hasil"],["dev","Deviasi"],["eye","Pantauan"],["data","Data"],["set","Pengaturan"]],
 };
 export function Header() {
   const who = identity(), p = who.p, pend = D.log.filter((e) => !e.s).length;
@@ -87,7 +87,7 @@ function RailBtn({ label, icon, onClick, expanded }: { label: string; icon: Icon
 const go = (k: string) => run(() => { S.tab = k; S.msg = ""; if (S.nav && !isWide()) S.nav = false; repaint(); });
 /* pemisah kelompok menu administrasi */
 const startsGroup = (role: Role, k: string) => role === "admin" && k === "data";
-const Count = ({ n, cls }: { n: number; cls: string }) => <em className={`min-w-4.5 rounded-full bg-er px-1 text-center text-[11px] leading-4.5 font-semibold not-italic tabular-nums text-onp ${cls}`}>{n}</em>;
+const Count = ({ n, cls }: { n: number; cls: string }) => <em className={`min-w-4.5 rounded-full bg-er px-1 text-center text-xs leading-4.5 font-semibold not-italic tabular-nums text-onp ${cls}`}>{n}</em>;
 /* HP: bilah tab di bawah (maks. 4 tab utama) + drawer menu penuh dari bilah atas (☰). Tablet/desktop: sidebar kiri (rail ikon+label, bisa dilebarkan). Satu elemen <nav>, tampilan dibedakan CSS. */
 export function Nav({ role, badge }: { role: Role; badge: number }) {
   const open = S.nav, tabs = TABS[role];
@@ -115,7 +115,7 @@ export function Nav({ role, badge }: { role: Role; badge: number }) {
               <div key={k} className="contents">
                 {startsGroup(role, k) && <hr aria-hidden="true" className="mx-2 my-1.5 hidden border-bd md:block" />}
                 <button type="button" data-tab={k} aria-label={l} aria-current={on ? "page" : undefined} title={l}
-                  className={`relative min-w-0 cursor-pointer select-none items-center justify-center font-medium transition-colors ${hide ? "hidden md:flex" : "flex"} min-h-14 flex-1 flex-col gap-0.5 px-1 text-[11px] md:flex-none md:rounded-lg ${open ? "md:min-h-11 md:w-full md:compact:min-h-10 md:flex-row md:justify-start md:gap-3 md:px-3 md:text-sm" : "md:min-h-13 md:w-full md:px-0.5 md:py-1.5 md:text-[11px]"} ${on ? "font-semibold text-pri md:bg-pbg" : "text-mut md:hover:bg-bg md:hover:text-tx"}`}
+                  className={`relative min-w-0 cursor-pointer select-none items-center justify-center font-medium transition-colors ${hide ? "hidden md:flex" : "flex"} min-h-14 flex-1 flex-col gap-0.5 px-1 text-xs md:flex-none md:rounded-lg ${open ? "md:min-h-11 md:w-full md:compact:min-h-10 md:flex-row md:justify-start md:gap-3 md:px-3 md:text-sm" : "md:min-h-13 md:w-full md:px-0.5 md:py-1.5 md:text-xs"} ${on ? "font-semibold text-pri md:bg-pbg" : "text-mut md:hover:bg-bg md:hover:text-tx"}`}
                   onClick={() => go(k)}>
                   <span className="relative grid flex-none place-items-center">
                     <Icon name={k} className="size-5" />
@@ -184,7 +184,7 @@ function SheetPanel() {
   return (
     <div id="sh" className="ov">
       <div ref={ref} tabIndex={-1} className="pn" id="shc" role="dialog" aria-modal="true" aria-label="Detail">
-        {s.kind === "rack" ? <RackSheet sh={s} /> : s.kind === "pic" ? <PicSheet id={s.id} preset={s.role} /> : s.kind === "area" ? <AreaSheet code={s.code} /> : s.kind === "rackcfg" ? <RackCfgSheet code={s.code} /> : s.kind === "pro" ? <ProSheet id={s.id} /> : <DueSheet id={s.id} />}
+        {s.kind === "rack" ? <RackSheet sh={s} /> : s.kind === "pic" ? <PicSheet id={s.id} preset={s.role} /> : s.kind === "area" ? <AreaSheet code={s.code} /> : s.kind === "rackcfg" ? <RackCfgSheet code={s.code} /> : s.kind === "watch" ? <WatchSheet id={s.id} /> : <DueSheet id={s.id} />}
       </div>
     </div>
   );

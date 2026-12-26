@@ -7,7 +7,7 @@ import { D, R, emit, save } from "./state.ts";
 import { info, notify } from "./ui.ts";
 import { askSeed } from "./sync.ts";
 
-const JUDUL: Record<string, string> = { PIC: "Pengguna", Area: "Area", Rak: "Rak", Deadline: "Deadline", Akses: "Akses", File: "Isi file", Cadangan: "Pengaturan" };
+const JUDUL: Record<string, string> = { PIC: "Pengguna", Area: "Area", Rak: "Rak", Deadline: "Deadline", Akses: "Akses", File: "Isi file", Cadangan: "Pengaturan", Pantauan: "Pantauan" };
 let chain: Promise<unknown> = Promise.resolve();
 /* mutate(konfigTerbaru) mengubah salinan dan mengembalikan teks histori; throw = dibatalkan */
 export function commit(sec: string, mutate: (c: Conf) => string): Promise<boolean> {

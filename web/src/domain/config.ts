@@ -20,7 +20,7 @@ export function defaultConf(adj?: Partial<Record<AdjKey, string>>): Conf {
     people: people.map((p) => Object.assign({ active: true, pin: "", uid: "" }, p)),
     areas: SEED.map(([code, master, p]) => ({ code, master, pic: slug(p), active: true, moves: [] })),
     racks: {}, sched: [baseSched({ id: "mingguan", name: "SO Mingguan" })], primary: "mingguan", strict: false,
-    adj: Object.assign({}, ADJ0, adj),
+    adj: Object.assign({}, ADJ0, adj), watch: [], watchDays: 7, watchWarn: 1,
   };
 }
 
@@ -30,7 +30,8 @@ export function normalize(c: any): Conf {
     own = (o: object, k: any) => Object.prototype.hasOwnProperty.call(o, k), dt = (x: any): string => (/^\d{4}-\d\d-\d\d$/.test(x) ? x : "");
   if (!c || !Array.isArray(c.people) || !Array.isArray(c.areas)) return d;
   const o: Conf = {
-    rev: +c.rev || 0, strict: !!c.strict, primary: str(c.primary), people: [], areas: [], sched: [], racks: {},
+    rev: +c.rev || 0, strict: !!c.strict, primary: str(c.primary), people: [], areas: [], sched: [], racks: {}, watch: [],
+    watchDays: Math.min(60, Math.max(1, Math.floor(+c.watchDays) || 7)), watchWarn: Number.isFinite(+c.watchWarn) && c.watchWarn !== "" && c.watchWarn != null ? Math.min(14, Math.max(0, Math.floor(+c.watchWarn))) : 1,
     adj: Object.fromEntries((Object.keys(ADJ0) as AdjKey[]).map((k) => { const v = c.adj && c.adj[k]; return [k, typeof v === "string" || typeof v === "number" ? str(v, 60) : ADJ0[k]]; })) as Record<AdjKey, string>,
   };
   o.people = c.people.filter((p: any) => p && id(p.id)).map((p: any) => ({ id: p.id, name: str(p.name) || p.id, role: own(ROLE, p.role) ? p.role : "pic", active: p.active !== false, pin: str(p.pin, 80), uid: str(p.uid, 100) }));
@@ -40,6 +41,10 @@ export function normalize(c: any): Conf {
     const t = s.target || {};
     return baseSched({ id: s.id, freq: s.freq, startDate: dt(s.startDate), dueDate: dt(s.dueDate), name: str(s.name) || "Deadline", time: /^\d\d:\d\d$/.test(s.time) ? s.time : "17:00", weekStart: (+s.weekStart || 0) % 7, weekday: (+s.weekday || 0) % 7, monthDay: Math.min(31, Math.max(1, +s.monthDay || 1)), warn: Math.max(0, +s.warn || 0), since: +s.since || 0, active: s.active !== false, who: Array.isArray(s.who) ? s.who.filter(id) : [], target: { mode: t.mode === "rak" ? "rak" : "persen", val: Math.max(1, +t.val || 100) } });
   });
+  /* pantauan: id unik, area valid, tanggal valid dan due >= start */
+  const seen = new Set<string>();
+  o.watch = (Array.isArray(c.watch) ? c.watch : []).filter((w: any) => w && id(w.id) && /^[A-Z0-9]{1,8}$/.test(w.area) && dt(w.start) && dt(w.due) && w.due >= w.start && !seen.has(w.id) && seen.add(w.id))
+    .map((w: any) => ({ id: w.id, area: w.area, start: w.start, due: w.due, note: str(w.note, 120), active: w.active !== false, closed: str(w.closed, 40), by: str(w.by, 60) })).slice(-200);
   if (!o.sched.length) o.sched = d.sched;
   if (!o.sched.some((s) => s.id === o.primary)) o.primary = o.sched[0].id;
   return o;

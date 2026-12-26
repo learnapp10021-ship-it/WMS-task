@@ -28,7 +28,8 @@ let checks = 0; const same = (a, b, msg) => { checks++; assert.deepStrictEqual(J
 let seed = 7; const rnd = (k) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * k); }, pick = (l) => l[rnd(l.length)];
 
 /* konfigurasi */
-const strip = (c) => J(c);
+/* Conf baru punya watch/watchDays/watchWarn (pantauan area, tidak ada di HTML lama): dikeluarkan dari perbandingan */
+const strip = (c) => { const x = J(c); if (x) { delete x.watch; delete x.watchDays; delete x.watchWarn; } return x; };
 same(strip(A.defaultConf()), strip(B.defaultConf()), "defaultConf");
 const junk = [null, 0, 1, -3, "", "x", "constructor", "__proto__", "A1", "2026-01-31", "25:99", true, [], {}, 99.5];
 for (let i = 0; i < 1500; i++) {
@@ -39,7 +40,7 @@ for (let i = 0; i < 1500; i++) {
   c.primary = pick(junk); c.adj = pick([c.adj, { site: pick(junk) }, null]); c.racks = { [pick(["A1-01-A", "z"])]: { area: pick(junk), off: pick(junk) } };
   c[pick(["rev", "strict", "sched", "racks", "x"])] = pick(junk);
   let a, b, ea, eb; try { a = A.normalize(J(c)); } catch (e) { ea = e.constructor.name; } try { b = B.normalize(J(c)); } catch (e) { eb = e.constructor.name; }
-  same(ea, eb, "normalize error " + i); same(a, b, "normalize " + i);
+  same(ea, eb, "normalize error " + i); same(strip(a), strip(b), "normalize " + i);
 }
 /* parser */
 const atoms = ["1", "2", "0", ",", ".", ";", "\t", '"', "\n", "\r\n", " ", "a", "-", "Rak", "﻿"];

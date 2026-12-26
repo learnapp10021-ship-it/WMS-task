@@ -1,6 +1,7 @@
 /* Turunan data, jadwal, status, notifikasi, hak akses. Padanan 1:1 aplikasi asli. */
 import type { Alert, Area, Conf, DoneMap, Entry, Eval, Period, Person, Rack, Sched } from "../lib/types.ts";
 import { addDays, atTime, dateVal, dayStart, dur, fdt, fdy, nat, r6, ymd } from "../lib/util.ts";
+import { byUrgency, evalWatch, startMs, type WEval } from "./watch.ts";
 import { D, R, S, onDirty } from "../store/state.ts";
 
 /* Cache turunan. Prinsip: cache TIDAK PERNAH dipakai bila sumber datanya berubah.
@@ -116,6 +117,11 @@ export function missed(s: Sched, pid: string): Eval | null {
   return r.T && r.A < r.T ? r : null;
 }
 export function remain(r: Pick<Eval, "st" | "late" | "per" | "due">, now = Date.now()) { if (r.st === "ok") return r.late ? "Selesai lewat batas" : "Selesai tepat waktu"; if (r.st === "soon") return "Mulai " + fdy(r.per.begins); return now > r.due ? "Lewat " + dur(now - r.due) : "Sisa " + dur(r.due - now); }
+/* Pantauan area: kemajuan tiap pantauan = rak aktif area itu yang selesai SO sejak tanggal mulai (docs/PANTAUAN.md) */
+export function watchRows(now = Date.now(), onlyActive = false): WEval[] {
+  const by = new Map<string, string[]>(); Object.entries(allRacks()).forEach(([c, r]) => { const l = by.get(r.area); if (l) l.push(c); else by.set(r.area, [c]); });
+  return (conf().watch || []).filter((w) => !onlyActive || w.active).map((w) => evalWatch(w, by.get(w.area) || [], doneIn(startMs(w), Infinity), now)).sort(byUrgency);
+}
 export function alerts(pidOnly?: string): Alert[] {
   const out: Alert[] = [], now = Date.now();
   conf().sched.filter((s) => s.active).forEach((s) => {
@@ -126,6 +132,13 @@ export function alerts(pidOnly?: string): Alert[] {
       else if ((r.st === "ns" || r.st === "ip") && r.due - now <= s.warn * 36e5) out.push({ k: k + "|near", lvl: "", text: `${who}${s.name} mendekati deadline (${dur(r.due - now)} lagi). Kurang ${r.left} rak.` });
       const m = missed(s, p.id); if (m) out.push({ k: k + "|prev", lvl: "er", text: `${who}${s.name} periode lalu tidak tercapai: ${m.A} dari ${m.T} rak (batas ${fdt(m.due)}).` });
     });
+  });
+  const warn = (conf().watchWarn ?? 1) * 864e5; /* konfigurasi lama tanpa field pantauan tetap aman */
+  watchRows(now, true).forEach((e) => {
+    const pic = owner(e.w.area); if (pidOnly && pic?.id !== pidOnly) return;
+    const who = pidOnly ? "" : pic ? pic.name + ": " : "", nm = `Pantauan area ${e.w.area}`, k = `watch|${e.w.id}|${e.w.due}`;
+    if (e.st === "od") out.push({ k: k + "|od", lvl: "er", text: `${who}${nm} MELEWATI deadline ${fdy(e.due)}. Kurang ${e.left} rak.` });
+    else if ((e.st === "ns" || e.st === "ip") && warn > 0 && e.ms <= warn) out.push({ k: k + "|near", lvl: "", text: `${who}${nm} mendekati deadline (${dur(e.ms)} lagi). Kurang ${e.left} rak.` });
   });
   if (!pidOnly) { const cnt = rackCount(), free = conf().areas.filter((a) => a.active && !owner(a.code)); if (free.length) out.push({ k: "free|" + free.map((a) => a.code), lvl: "", text: `Area tanpa PIC: ${free.map((a) => a.code + (cnt[a.code] ? ` (${cnt[a.code]} rak)` : "")).join(", ")}.` }); }
   return out.sort((a, b) => Number(b.lvl === "er") - Number(a.lvl === "er"));

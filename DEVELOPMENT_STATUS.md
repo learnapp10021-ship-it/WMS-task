@@ -117,3 +117,11 @@ Tab Deviasi (Supervisor/Admin): deviasi kurang/lebih terhadap stok sistem per ar
 
 ## Tutup bulan per area
 Admin menutup tiap area secara manual bila 100%: hasil bulan diarsipkan dan area langsung lanjut ke bulan berikutnya walau bulan berjalan belum berakhir. Aturan: docs/TUTUP_BULAN.md. Tes: `npm run test:tutup`.
+
+## Pantauan area
+Menu **Pantauan** (Admin mengatur, Supervisor melihat; PIC menerima peringatan): area yang diperiksa ulang dengan deadline sendiri, bawaan 7 hari. Lihat docs/PANTAUAN.md. Tes: `tests/watch.mjs` (logika) dan `npm run test:watch` (UI).
+
+## Kenyamanan di HP (UX)
+- **Tombol Kembali** (Android/iOS/browser) menutup lapisan paling atas dulu: dialog → panel → drawer menu (`store/backstack.ts`, dipasang di `main.tsx`). Setiap lapisan terbuka = 1 entri riwayat; menutup lewat tombol/Escape/latar mengembalikan riwayat (tanpa entri sisa). Pindah halaman/tab tidak masuk riwayat; Kembali di layar utama keluar seperti biasa. Sidebar lebar (>=1024px) bukan lapisan. Tes: `npm run test:back`.
+- **Keterbacaan**: teks minimal 12 px dan kontras WCAG AA (4,5:1; teks besar 3:1) di semua halaman PIC/Supervisor/Admin. Dijaga `npm run test:a11y` (`tests/a11y-audit.cjs --strict`), selain `test:tap` untuk ukuran ketuk 44 px.
+
