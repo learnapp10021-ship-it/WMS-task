@@ -2,17 +2,18 @@ import { useDeferredValue, useState } from "react";
 import type { Alert, Entry } from "../lib/types.ts";
 import { fdt, nat } from "../lib/util.ts";
 import { ST } from "../domain/config.ts";
-import { activePics, allRacks, areasOf, conf, dq, entries, hasDif, me, owner, pname, primary, remain, summary } from "../domain/derive.ts";
+import { activePics, allRacks, areaBulan, areasOf, arsipTutup, bulanKata, conf, dq, entries, namaPeriode, hasDif, me, owner, pname, primary, remain, summary } from "../domain/derive.ts";
 import { Monitoring } from "./PraRO.tsx";
 import { S, repaint } from "../store/state.ts";
+import { bukaBulan, depan, tutupBulan } from "../store/bulan.ts";
 import { VirtualList } from "../components/VirtualList.tsx";
-import { Alerts, Bar, Card, Chip, ChipRow, Empty, FilterBar, FilterSelect, Note, Pill, SearchBox, Seg, Stats, Table } from "../components/ui.tsx";
+import { Alerts, Bar, Btn, Card, Chip, ChipRow, Empty, FilterBar, FilterSelect, Note, Pill, SearchBox, Seg, Stats, Table } from "../components/ui.tsx";
 
 /* judul baris riwayat: kode rak, atau "Simpan SO" untuk catatan simpan harian */
-export const rackName = (e: Entry) => (e.a === "simpan" ? "Simpan SO" : e.a === "adj" ? "Adjustment" : e.rack);
+export const rackName = (e: Entry) => (e.a === "tutup" ? "Tutup bulan" : e.a === "simpan" ? "Simpan SO" : e.a === "adj" ? "Adjustment" : e.rack);
 /* hasil satu entri riwayat: teks dan warna */
 export const outcome = (e: Entry): [string, string] =>
-  e.a === "adj" && e.dl ? [e.buka ? "Kunci unduh dibuka" : `${e.dl === "n0" ? "Tahap 1" : "Tahap 2"} diunduh · ${e.ids?.length || 0} rak`, e.buka ? "" : "ip"] : e.a === "adj" ? [e.buka ? `${e.ids?.length || 0} rak dibuka lagi` : `${e.ids?.length || 0} rak di-upload ke WMS`, e.buka ? "" : "ok"] : e.a === "simpan" ? [`${e.ids?.length || 0} rak disimpan`, "ip"] : e.a === "batal" ? ["SO dibatalkan", ""] : hasDif(e) ? [`Selisih ${dq(e)} pcs (${e.type === "item" ? "Item" : "Stock"})`, "w"] : ["Sesuai", "ok"];
+  e.a === "tutup" ? [e.buka ? `Area ${e.area}: penutupan dibatalkan` : `Area ${e.area} ditutup · ${e.snap?.a || 0}/${e.snap?.n || 0} rak`, e.buka ? "" : "ok"] : e.a === "adj" && e.dl ? [e.buka ? "Kunci unduh dibuka" : `${e.dl === "n0" ? "Tahap 1" : "Tahap 2"} diunduh · ${e.ids?.length || 0} rak`, e.buka ? "" : "ip"] : e.a === "adj" ? [e.buka ? `${e.ids?.length || 0} rak dibuka lagi` : `${e.ids?.length || 0} rak di-upload ke WMS`, e.buka ? "" : "ok"] : e.a === "simpan" ? [`${e.ids?.length || 0} rak disimpan`, "ip"] : e.a === "batal" ? ["SO dibatalkan", ""] : hasDif(e) ? [`Selisih ${dq(e)} pcs (${e.type === "item" ? "Item" : "Stock"})`, "w"] : ["Sesuai", "ok"];
 export function EntryLine({ e }: { e: Entry; key?: string }) {
   const [text, tone] = outcome(e);
   return (
@@ -55,6 +56,31 @@ function Tasks({ scheduleId }: { scheduleId: string }) {
         {!shown.length && <Empty icon="rak" title="Tidak ada rak pada filter ini." />}
       </div>
     </>
+  );
+}
+
+/* Admin: tutup bulan per area. Area yang rak-nya sudah 100% bisa ditutup manual: hasil diarsipkan, area langsung lanjut ke periode berikutnya. */
+function TutupBulan() {
+  const rows = areaBulan().filter((r) => r.n > 0 || r.closed), k = bulanKata(), arsip = arsipTutup(); if (primary().freq === "sekali" || !rows.length) return null;
+  return (
+    <Card flush id="tutup-bulan" title={`Tutup ${k} per area`} desc={`Area yang sudah 100% bisa ditutup dan langsung lanjut ke ${depan()}, tanpa menunggu ${k} berakhir.`}>
+      {rows.map((r) => (
+        <div className="it flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 compact:px-4" key={r.code} data-area={r.code}>
+          <div className="min-w-0 flex-1 basis-40">
+            <div className="truncate"><b>Area {r.code}</b> · {r.pic}</div>
+            <Bar a={r.a} b={r.n} cls="my-1!" />
+            <div className="mut text-xs!" data-info>{r.closed ? `Ditutup ${fdt(r.closed.t)} · ${r.closed.snap?.a || 0}/${r.closed.snap?.n || 0} rak · ${depan()}: ${r.next}/${r.n} rak` : `${r.a} dari ${r.n} rak${r.dif ? ` · ${r.dif} selisih` : ""}${r.siap ? " · siap ditutup" : ""}`}</div>
+          </div>
+          {r.closed ? <><span className="tg ok" data-st="closed">Ditutup</span><Btn cls="s sm" data-act="tutup-buka" data-area={r.code} onClick={() => bukaBulan(r.code)}>Batalkan</Btn></>
+            : <Btn cls="p sm" data-act="tutup" data-area={r.code} disabled={!r.siap} onClick={() => tutupBulan(r.code)}>Tutup &amp; lanjut</Btn>}
+        </div>
+      ))}
+      {arsip.length > 0 && (
+        <details id="arsip-tutup" className="px-3.5 compact:px-4"><summary className="min-h-11 py-3 text-[13px] text-pri compact:min-h-0 compact:py-0.5">Arsip {k} ditutup ({arsip.length})</summary>
+          {arsip.map((e) => <div className="it py-2" key={e.id} data-arsip={e.area}><b>Area {e.area}</b> · {namaPeriode(e.cycle || 0)}<div className="mut">{e.snap?.a || 0}/{e.snap?.n || 0} rak · {e.snap?.dif || 0} selisih · ditutup {fdt(e.t)} oleh {pname(e.pic) || e.name}</div></div>)}
+        </details>
+      )}
+    </Card>
   );
 }
 
@@ -109,6 +135,7 @@ function SOMonitor({ al, view, setView, admin }: { al: Alert[]; view: string; se
           </Card>
           <Card flush title="Aktivitas terbaru" cls="min-w-0 lg:col-start-2 lg:row-start-2">{activity(10).map((e) => <EntryLine key={e.id} e={e} />)}{!entries().length && <div className="cd-b mut">Belum ada.</div>}</Card>
         </div>
+        {admin && <TutupBulan />}
       </>}
     </>
   );

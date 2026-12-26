@@ -114,3 +114,6 @@ Semua yang bisa diketuk di HP minimal 44 px (tombol utama 52; chip, filter, dan 
 
 ## Deviasi stock
 Tab Deviasi (Supervisor/Admin): deviasi kurang/lebih terhadap stok sistem per area, barang, rak, dan hari, plus Excel rincian. Rumus dan batas warna: docs/DEVIASI.md. Tes: `npm run test:deviasi`.
+
+## Tutup bulan per area
+Admin menutup tiap area secara manual bila 100%: hasil bulan diarsipkan dan area langsung lanjut ke bulan berikutnya walau bulan berjalan belum berakhir. Aturan: docs/TUTUP_BULAN.md. Tes: `npm run test:tutup`.

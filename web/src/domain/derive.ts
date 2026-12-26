@@ -26,11 +26,26 @@ export function doneIn(start: number, end: number): DoneMap {
   const m = reduceDone(list, start, end);
   CD.set(key, m); return m;
 }
-function reduceDone(list: Entry[], start: number, end: number): DoneMap {
-  const m: DoneMap = {};
+/* Tutup bulan per area (docs/TUTUP_BULAN.md): area yang sudah 100% ditutup Admin, hasil periode itu diarsipkan dan SO berikutnya
+   di area itu sudah dihitung sebagai periode sesudahnya, walau periode kalender belum berganti. closes: "area|awal periode" -> catatan tutup (yang dibatalkan tidak ada). */
+function closes(list: Entry[]) {
+  const m = new Map<string, Entry>();
+  for (const e of list) if (e.a === "tutup") { const k = e.area + "|" + e.cycle; if (e.buka) m.delete(k); else m.set(k, e); }
+  return m;
+}
+const prevStart = (start: number) => { const s = primary(); return s.freq === "sekali" ? -1 : period(s, start - 1).start; };
+function reduceDone(list: Entry[], start: number, end: number, raw = false): DoneMap {
+  const m: DoneMap = {}, cl = raw ? null : closes(list), prev = cl && cl.size ? prevStart(start) : -1;
   for (const e of list) {
     const t = ts(e);
-    if (e.a === "ok") { if (t >= start && t < end) m[e.rack] = { e, first: m[e.rack] ? m[e.rack].first : t }; }
+    if (e.a === "ok") {
+      let inn = t >= start && t < end;
+      if (cl && cl.size) {
+        const cut = cl.get(e.area + "|" + start); if (inn && cut && t > ts(cut)) inn = false; /* sesudah area ditutup: milik periode berikutnya */
+        if (!inn && t < start && t < end) { const c0 = cl.get(e.area + "|" + prev); if (c0 && t > ts(c0)) inn = true; } /* area ini ditutup di periode lalu: SO sesudahnya milik periode ini */
+      }
+      if (inn) m[e.rack] = { e, first: m[e.rack] ? m[e.rack].first : t };
+    }
     else if (e.a === "batal" && m[e.rack] && ts(m[e.rack].e) >= (+(e.from as number) || 0)) delete m[e.rack];
   }
   return m;
@@ -143,11 +158,31 @@ export function mine(area?: string) {
   return area ? ML.filter(([, r]) => r.area === area) : ML.slice();
 }
 export const canWork = (c: string) => role() === "pic" && !!allRacks()[c] && areasOf(me()!.id).includes(allRacks()[c].area);
-export const curDone = () => { const p = cycle(); return doneIn(p.start, p.end); };
+/* area yang ditutup pada periode p: kode area -> catatan tutup */
+export function closedIn(p: Period, list = entries()): Map<string, Entry> {
+  const out = new Map<string, Entry>(); closes(list).forEach((e, k) => { if (e.cycle === p.start) out.set(e.area, e); }); return out;
+}
+/* hasil SO baru di area yang sudah ditutup pada periode p (periode berikutnya yang sudah dikerjakan lebih awal) */
+export function carryDone(p: Period): DoneMap {
+  const key = "carry|" + p.start + "|" + p.end, hit = (entries(), CD.get(key)); if (hit) return hit;
+  const cl = closedIn(p), at = new Map([...cl].map(([a, e]) => [a, ts(e)] as const));
+  const m = cl.size ? reduceDone(entries().filter((e) => (e.a === "ok" || e.a === "batal") && at.has(e.area) && ts(e) > at.get(e.area)!), p.start, p.end, true) : {};
+  CD.set(key, m); return m;
+}
+/* rak selesai yang dikerjakan PIC sekarang: area yang sudah ditutup mulai dari nol lagi (periode berikutnya) */
+export function workDone(p: Period): DoneMap {
+  const key = "work|" + p.start + "|" + p.end, hit = (entries(), CD.get(key)); if (hit) return hit;
+  const base = doneIn(p.start, p.end), cl = closedIn(p); if (!cl.size) return base;
+  const out: DoneMap = {}; for (const c in base) if (!cl.has(base[c].e.area)) out[c] = base[c];
+  Object.assign(out, carryDone(p)); CD.set(key, out); return out;
+}
+export const curDone = () => workDone(cycle());
 /* rak selesai pada siklus terpilih, disaring sesuai peran / filter PIC */
 export function doneList(): [string, Entry][] {
   const p = cycle(S.per), v = new Set(visibleAreas()), racks = allRacks();
-  return Object.entries(doneIn(p.start, p.end)).map(([c, g]): [string, Entry] => [c, g.e]).filter(([c, e]) => { const area = racks[c]?.area || e.area; if (role() === "pic") return v.has(area); return !S.hpic || owner(area)?.id === S.hpic; }).sort((a, b) => nat(a[0], b[0]));
+  /* hasil periode ini yang belum diadjust tetap tampil walau areanya sudah ditutup: yang lama (sebelum tutup) dan yang baru (sesudah) */
+  const src = [...Object.entries(doneIn(p.start, p.end)), ...(S.per === 0 ? Object.entries(carryDone(p)) : [])];
+  return src.map(([c, g]): [string, Entry] => [c, g.e]).filter(([c, e]) => { const area = racks[c]?.area || e.area; if (role() === "pic") return v.has(area); return !S.hpic || owner(area)?.id === S.hpic; }).sort((a, b) => nat(a[0], b[0]));
 }
 
 /* ---- SO dicicil per hari (docs/SO_HARIAN.md) ---- */
@@ -226,3 +261,22 @@ export function progress() {
     siap: belum.filter(([, r]) => !stale.has(r.area)).length, perluImport: [...new Set(belum.map(([, r]) => r.area).filter((a) => stale.has(a)))].sort(nat),
   };
 }
+
+/* ---- Tutup bulan per area (docs/TUTUP_BULAN.md) ---- */
+export const bulanKata = () => (primary().freq === "bulanan" ? "bulan" : "periode");
+/* nama periode untuk teks: "Desember 2026" bila bulanan, selain itu rentang tanggal */
+export function namaPeriode(start: number): string {
+  const s = primary(); if (s.freq === "bulanan") return new Date(start).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  const p = period(s, start + 1); return p.end === Infinity ? "sejak " + fdy(p.start) : fdy(p.start) + " – " + fdy(p.end - 1);
+}
+export interface AreaBulan { code: string; pic: string; n: number; a: number; dif: number; closed?: Entry; next: number; siap: boolean }
+/* status tiap area pada periode berjalan: rak selesai (n/a), selisih, sudah ditutup atau belum, dan progres periode berikutnya */
+export function areaBulan(): AreaBulan[] {
+  const p = cycle(), done = doneIn(p.start, p.end), cl = closedIn(p), carry = carryDone(p), by = codesByArea();
+  return conf().areas.filter((a) => a.active).map((a) => {
+    const codes = by.get(a.code) || [], got = codes.filter((c) => done[c]), n = codes.length, closed = cl.get(a.code);
+    return { code: a.code, pic: owner(a.code)?.name || "Tanpa PIC", n, a: got.length, dif: got.filter((c) => hasDif(done[c].e)).length, closed, next: codes.filter((c) => carry[c]).length, siap: !closed && n > 0 && got.length >= n };
+  }).sort((x, y) => nat(x.code, y.code));
+}
+/* arsip: penutupan yang masih berlaku, terbaru di atas */
+export function arsipTutup(): Entry[] { const l = closes(entries()); return entries().filter((e) => e.a === "tutup" && !e.buka && l.get(e.area + "|" + e.cycle) === e).reverse(); }

@@ -1,13 +1,13 @@
 import type { Alert } from "../lib/types.ts";
 import { fdt } from "../lib/util.ts";
 import { ROLE } from "../domain/config.ts";
-import { allRacks, areaObj, conf, curDone, hasDif, owner, primary, remain, summary } from "../domain/derive.ts";
+import { allRacks, areaObj, conf, cycle, doneIn, hasDif, owner, primary, remain, summary } from "../domain/derive.ts";
 import { Alerts, Bar, Card, Pill, Stats, Table } from "../components/ui.tsx";
 import { Week } from "./Home.tsx";
 import { AreaReport } from "./AreaReport.tsx";
 
 export function Dashboard({ al }: { al: Alert[] }) {
-  const racks = Object.entries(allRacks()), done = curDone(), finished = racks.filter(([c]) => done[c]);
+  const racks = Object.entries(allRacks()), done = doneIn(cycle().start, cycle().end), finished = racks.filter(([c]) => done[c]);
   const areas = conf().areas.filter((a) => a.active), free = areas.filter((a) => !owner(a.code)), active = conf().people.filter((p) => p.active);
   return (
     <>

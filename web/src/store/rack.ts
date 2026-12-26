@@ -1,7 +1,7 @@
 /* Login dan alur hitung rak */
 import type { Entry, Item } from "../lib/types.ts";
 import { clone, fdt, hashPin, r6, rid, nat } from "../lib/util.ts";
-import { allRacks, canWork, curDone, cycle, dq, hasDif, me, mine, person, progress, savedBy, staleAreas } from "../domain/derive.ts";
+import { allRacks, canWork, closedIn, curDone, cycle, dq, hasDif, me, mine, person, progress, savedBy, staleAreas } from "../domain/derive.ts";
 import { ROLE } from "../domain/config.ts";
 import { NET } from "../lib/net.ts";
 import { D, K, R, S, emit, repaint, save, type Sheet } from "./state.ts";
@@ -182,6 +182,7 @@ export async function addItem() {
 }
 export async function undoRack() {
   const sh = sheet()!; if (!(await ask("Batalkan hasil SO rak ini?\nPembatalan tetap tercatat di riwayat.", { ok: "Batalkan SO", danger: true }))) return;
-  clearDraft(sh.c); if (!canWork(sh.c)) return closeSheet(); addLog({ a: "batal", rack: sh.c, area: allRacks()[sh.c].area, rows: [], from: cycle().start }); closeSheet();
+  clearDraft(sh.c); if (!canWork(sh.c)) return closeSheet(); const d = curDone()[sh.c]?.e, geser = !!d && (Date.parse(d.t) < cycle().start || closedIn(cycle()).has(d.area)); /* hasil di area yang sudah ditutup: batalkan hanya hasil itu, arsip periode lalu tidak ikut */
+  addLog({ a: "batal", rack: sh.c, area: allRacks()[sh.c].area, rows: [], from: geser ? Date.parse(d!.t) : cycle().start }); closeSheet();
   notify("in", `SO rak ${sh.c} dibatalkan`, { detail: "Pembatalan tercatat di riwayat.", key: "rack" });
 }
